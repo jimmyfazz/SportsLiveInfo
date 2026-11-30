@@ -2,6 +2,11 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — KIPTV sports feed comparison (documentation)
+
+- Added a dated audit of KIPTV 4.1-fire sports client/source evidence, live detail endpoint samples, exact referenced SLI event-asset counts, the distinction from manifest selected-event coverage, and rights-gated SLI improvement candidates. No runtime or feed behavior changed. See [`docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md`](../docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md).
+
+
 ## 0.3.34 — 25 Nov 2026: GitHub upload timeout grows with the file; network errors name their cause
 
 The 25 Nov log under 0.3.32 showed every automatic and live publish after the 04:00 collection failing for more than an hour, always at "uploading feed files", while the earlier repository reads in the same publication succeeded:
