@@ -609,3 +609,11 @@ Written so Claude or ChatGPT can resume. Nothing was deployed and no version fil
 ## 20 Nov 2026 — owner decisions on CA-09, CA-16, CA-17, CA-18 (branch `s5-owner-calls`, no version bump)
 
 Decisions: CA-09 no change; CA-18 live refresh 15 minutes; CA-16 wrestling and sumo removed (not moved to extra); CA-17 tennis rows without a final status dropped after expected end + 30 minutes and minor tours moved to the extra tier. Implementation and rationale are in the CHANGELOG "Unreleased" entry. Live-commit budget decision: live-lane commits are marked in the growth ledger and counted against their own 60-a-day budget, exempt from the 8-a-day budget (OPERATIONS_HARDENING section 4). Results: compileall clean; `unittest discover` passes (646 tests: 633 plus 13 in `tests/test_owner_calls_20nov.py`; MemoryError line from a mock is expected). Not verified in production: live commit volume on a Saturday, and the regression gate on the first publish after the upgrade.
+
+## 30 November 2026 — KIPTV sports feed comparison
+
+- **Base:** current upstream `main` commit `65bc39e05fc1473f4fb6fb5ac37b75072feaaebf` (0.3.34); no open PRs at inspection. Shell `git fetch` could not resolve GitHub, so current upstream was verified through the connected GitHub source API.
+- **Audit:** [KIPTV Sports feed and SLI comparison](KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md). APK evidence is KIPTV 4.1-fire/v37; live endpoint status samples and public SLI assets were checked. No app run/install.
+- **Count:** public manifest says 2,931 selected/collected records; 12 referenced event assets contain 1,335 unique rows (456 core, 879 extra). Current upstream `feed.py` confirms `coverage.events` counts selected events, while `engine.py` regression logic compares per-day published asset records. This is a scope distinction, not a confirmed publication defect.
+- **Validation:** documentation-only; `git diff --check` passed locally. Test suite not run. No feed, app, Home Assistant, B1 or KIP changes.
+- **Status:** audit and references are on this documentation branch; PR and merge pending.
