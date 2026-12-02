@@ -6,10 +6,12 @@ from sportsliveinfo import feed, providers
 from sportsliveinfo.server import UI
 
 
-def payload(score):
-    return {"matches": [{"id": 101, "utcDate": "2026-12-02T19:00:00Z", "status": "FINISHED",
-                         "homeTeam": {"name": "Home FC"}, "awayTeam": {"name": "Away FC"},
-                         "competition": {"name": "Cup", "code": "CUP"}, "score": score}]}
+def payload(score, **extra):
+    match = {"id": 101, "utcDate": "2026-12-02T19:00:00Z", "status": "FINISHED",
+             "homeTeam": {"name": "Home FC"}, "awayTeam": {"name": "Away FC"},
+             "competition": {"name": "Cup", "code": "CUP"}, "score": score}
+    match.update(extra)
+    return {"matches": [match]}
 
 
 class FootballScorePeriodDetailTests(unittest.TestCase):
@@ -38,6 +40,27 @@ class FootballScorePeriodDetailTests(unittest.TestCase):
         self.assertIn("Extra time 0–0", rendered)
         self.assertNotIn("Half-time", rendered)
         self.assertNotIn("Full-time", rendered)
+
+    def test_existing_match_context_shows_clock_attendance_and_officials_locally(self):
+        event, = providers.football_data_events(json.dumps(payload({}, minute=90, injuryTime=7, attendance=16871,
+            referees=[{"name": "Referee One", "type": "REFEREE"},
+                      {"name": "Assistant Two", "type": "ASSISTANT_REFEREE_N1"}])))
+        self.assertEqual(event["football_detail"], {
+            "match_clock": {"minute": 90, "injury_time": 7}, "attendance": 16871,
+            "referees": [{"name": "Referee One", "role": "REFEREE"},
+                         {"name": "Assistant Two", "role": "ASSISTANT_REFEREE_N1"}],
+        })
+        rendered = UI._football_match_detail(event)
+        for label in ("Match clock 90+7′", "Attendance 16,871", "Referee: Referee One",
+                      "Assistant Referee N1: Assistant Two"):
+            self.assertIn(label, rendered)
+
+    def test_out_of_range_match_context_is_omitted(self):
+        event, = providers.football_data_events(json.dumps(payload({}, minute=True, injuryTime=31, attendance=250001,
+            referees=[{"name": "", "type": "REFEREE"},
+                      {"name": "Bad Role", "type": "REFEREE<script>"}])))
+        self.assertNotIn("football_detail", event)
+        self.assertEqual(UI._football_match_detail(event), "")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,11 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — local football match context
+
+- Read match clock/injury time, attendance and named officials when they are already present in football-data.org's match-list response; show them in the collapsed local match detail view and preserve football-data provenance through event fusion. The fields are bounded, private to the local UI and not added to feed assets.
+- Added valid/invalid fixture tests and a cross-source merge assertion. No new provider request or quota use.
+
 ## Unreleased — preserve Test scorecard scope through event fusion
 
 - Cross-source event merging now carries CricketData's `match` scorecard scope alongside the innings rows and observation time. The local UI continues to explain that match-wide scores repeat across Test-day rows after another source corroborates the fixture.

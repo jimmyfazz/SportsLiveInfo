@@ -19,6 +19,8 @@ def football_data_payload():
     return {"matches": [{"id": 502, "utcDate": "2026-12-02T19:00:00Z", "status": "FINISHED",
         "homeTeam": {"name": "Home FC"}, "awayTeam": {"name": "Away FC"},
         "competition": {"name": "Cup", "code": "CUP"},
+        "minute": 90, "injuryTime": 7, "attendance": 16871,
+        "referees": [{"name": "Referee One", "type": "REFEREE"}],
         "score": {"duration": "PENALTY_SHOOTOUT", "halfTime": {"homeTeam": 1, "awayTeam": 0},
                   "fullTime": {"homeTeam": 1, "awayTeam": 1}, "extraTime": {"homeTeam": 2, "awayTeam": 1},
                   "penalties": {"homeTeam": 5, "awayTeam": 4}}}]}
@@ -31,9 +33,13 @@ class ApiSportsFootballPeriodDetailTests(unittest.TestCase):
         fd_event, = providers.football_data_events(json.dumps(football_data_payload()))
         merged, = linking.merge_events([api_event, fd_event])
         self.assertEqual(merged["football_score_sources"], ["api_sports", "football_data"])
+        self.assertEqual(merged["football_other_detail_sources"], ["football_data"])
+        self.assertEqual(merged["football_detail"]["attendance"], 16871)
         rendered = UI._football_match_detail(merged)
         for label in ("Half-time 1–0", "Full-time 1–1", "Extra time 2–1", "Penalties 5–4"):
             self.assertIn(label, rendered)
+        self.assertIn("Attendance 16,871", rendered)
+        self.assertIn("Referee: Referee One", rendered)
         self.assertNotIn("football_detail", feed.EVENT_FIELDS)
 
     def test_invalid_and_missing_score_period_pairs_are_ignored(self):
