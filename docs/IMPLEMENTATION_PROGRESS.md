@@ -7,6 +7,13 @@
 **Repository:** `jimmyfazz/SportsLiveInfo` (public; it was private when this section was written on 12 November 2026).  
 **Historical v0.2 development branch:** `feat/haos-epg-coverage-openligadb-v0.2-20261112`; PR #2. Historical PR #1 delivered v0.1.0.
 
+## 2 December 2026 — local Test cricket innings detail
+
+- **Coverage evidence:** the coverage-by-sport/source report is implemented in the local Sports events page, but this checkout has no installed Home Assistant `/data/sportsliveinfo.sqlite3` snapshot. Therefore no actual saved-window provider ranking was claimed. Source inspection identified one concrete gap: `cricketdata_events` discarded compact innings scores for Test rows even when the existing `/matches` response included them.
+- **Change:** retain those existing match-wide innings summaries across the generated Test-day events and label them as match-wide/repeated in the private local UI. No new provider endpoint, quota, feed field or publication path is introduced.
+- **Validation:** focused tests pass (2/2); full offline suite passes (689 tests); `compileall` and `git diff --check` pass. Golden fixtures were regenerated with no file changes. The configured `pyflakes` check could not run because the Mac Python 3.15 environment does not have that module installed; CI has not run yet.
+- **NOT RUN:** live CricketData API, installed Home Assistant UI, current provider account coverage, or any provider-rights confirmation. Full batting/bowling/ball-by-ball and per-day Test scorecards remain separate work.
+
 ## 21 November 2026 — live budget fix, live-budget advisory, docs refresh (0.3.28, branch `s6-live-budget`; owner approved CA-09)
 
 - **Root cause (evidence):** on 21 Nov live publishes ran every 15 minutes from 08:43 to 10:13 UTC, then at 10:28 and 11:13, then none until the 12:14 collection although six events were live at 12:00. `engine.live_lane` polled the API-Sports live board every 15 minutes whenever any collected event, extra tier included, was in its window, and `LIVE_DAILY_BUDGET` was 40 calls per product a day (10 hours at 15 minutes), exhausted at about 11:13 UTC.
