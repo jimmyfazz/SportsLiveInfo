@@ -3,7 +3,7 @@ import json
 import unittest
 from datetime import datetime, timezone
 
-from sportsliveinfo import feed, providers
+from sportsliveinfo import feed, linking, providers, taxonomy
 from sportsliveinfo.server import UI
 
 
@@ -33,6 +33,19 @@ class CricketTestMatchDetailTests(unittest.TestCase):
         row = feed._event_public(self.events[0])
         self.assertNotIn("cricket_scorecard", row)
         self.assertNotIn("cricket_scorecard_scope", row)
+
+    def test_fusion_preserves_match_wide_scope_from_cricketdata(self):
+        cricket = taxonomy.classify(self.events[1])
+        corroborating = taxonomy.classify({
+            "id": "thesportsdb:test-1", "source_id": "thesportsdb", "sport": "cricket",
+            "title": "England v Example", "participants": ["England", "Example"],
+            "competition": "Sample Series", "start_utc": cricket["start_utc"],
+        })
+        merged = linking.merge_events([cricket, corroborating])
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0]["cricket_scorecard_scope"], "match")
+        self.assertIn("Match-wide figures are repeated on each Test day.",
+                      UI._cricket_scorecard(None, merged[0]))
 
 
 if __name__ == "__main__":
