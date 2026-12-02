@@ -902,6 +902,14 @@ def _football_data_minute(value):
 
 def _football_data_detail(match):
     """Normalize optional detail embedded in an existing match response; never performs a detail request."""
+    score = match.get("score") if isinstance(match.get("score"), dict) else {}
+    score_periods = {}
+    for source, target in (("halfTime", "half_time"), ("fullTime", "full_time"),
+                           ("extraTime", "extra_time"), ("penalties", "penalties")):
+        period = score.get(source) if isinstance(score.get(source), dict) else {}
+        home, away = period.get("homeTeam"), period.get("awayTeam")
+        if all(isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 for value in (home, away)):
+            score_periods[target] = [home, away]
     timeline = []
     for row in (match.get("goals") if isinstance(match.get("goals"), list) else [])[:50]:
         if not isinstance(row, dict):
@@ -970,6 +978,11 @@ def _football_data_detail(match):
         if any(key in team for key in ("formation", "coach", "starters", "bench")):
             teams.append(team)
     detail = {}
+    if score_periods:
+        detail["score_periods"] = score_periods
+    duration = score.get("duration")
+    if duration in ("REGULAR", "EXTRA_TIME", "PENALTY_SHOOTOUT"):
+        detail["duration"] = duration
     if timeline:
         detail["timeline"] = timeline
     if teams:

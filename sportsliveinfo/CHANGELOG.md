@@ -8,6 +8,11 @@
 - Added synthetic tests for parsing, invalid value rejection, cross-source fusion, rendering and feed exclusion.
 - Official Tennis API docs describe these live-board fields and separate statistics/timeline endpoints. No credentials or provider APIs were accessed; detail statistics remain an unimplemented extra-call candidate.
 
+## Unreleased — local football score periods
+
+- The existing football-data match-list response's half-time, full-time, extra-time and penalty score pairs plus duration are now bounded and shown in the local football detail panel. No extra API call is made. Knockout score periods remain outside published score fields and the existing source approval gate is unchanged.
+- Added synthetic tests for valid and rejected score-period values.
+
 ## Unreleased — KIPTV sports feed comparison (documentation)
 
 - Added a dated audit of KIPTV 4.1-fire sports client/source evidence, live detail endpoint samples, exact referenced SLI event-asset counts, the distinction from manifest selected-event coverage, and rights-gated SLI improvement candidates. No runtime or feed behavior changed. See [`docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md`](../docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md).

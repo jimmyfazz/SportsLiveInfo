@@ -1015,6 +1015,17 @@ class UI(BaseHTTPRequestHandler):
         detail = event.get("football_detail")
         if event.get("sport") != "football" or not isinstance(detail, dict):
             return ""
+        score_period_labels = (("half_time", "Half-time"), ("full_time", "Full-time"),
+                               ("extra_time", "Extra time"), ("penalties", "Penalties"))
+        score_periods = detail.get("score_periods") if isinstance(detail.get("score_periods"), dict) else {}
+        score_lines = []
+        for field, label in score_period_labels:
+            pair = score_periods.get(field)
+            if isinstance(pair, list) and len(pair) == 2 and all(
+                    isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 for value in pair):
+                score_lines.append("%s %d–%d" % (label, pair[0], pair[1]))
+        duration_labels = {"REGULAR": "Regular time", "EXTRA_TIME": "Extra time", "PENALTY_SHOOTOUT": "Penalty shootout"}
+        duration = duration_labels.get(detail.get("duration"))
         timeline = []
         for item in detail.get("timeline", [])[:100] if isinstance(detail.get("timeline"), list) else []:
             if not isinstance(item, dict):
@@ -1066,9 +1077,14 @@ class UI(BaseHTTPRequestHandler):
             if players or meta:
                 teams.append("<p><b>%s</b>%s%s</p>" % (
                     e(label), " · " + " · ".join(meta) if meta else "", "<br>".join(players)))
-        if not timeline and not teams:
+        if not timeline and not teams and not score_lines:
             return ""
         parts = []
+        if score_lines:
+            score_summary = " · ".join(score_lines)
+            if duration:
+                score_summary += " · " + duration
+            parts.append("<p>%s</p>" % e(score_summary))
         if timeline:
             parts.append("<ul>%s</ul>" % "".join(timeline))
         parts.extend(teams)
