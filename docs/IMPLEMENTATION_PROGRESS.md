@@ -13,7 +13,7 @@
 
 ## 2 December 2026 — venue artwork rights/design proposal
 
-- Added [`VENUE_ART_RIGHTS_AND_DESIGN_PROPOSAL.md`](VENUE_ART_RIGHTS_AND_DESIGN_PROPOSAL.md), a Stage 5 proposal comparing TheSportsDB with Wikimedia Commons/Wikidata across all 26 SLI taxonomy sports. It records licence and attribution gates, provider tier/key/rate-limit constraints, representative coverage gaps, venue identity risks, and a proposed Commons → TheSportsDB → existing gradient-fallback order.
+- Added [`VENUE_ART_RIGHTS_AND_DESIGN_PROPOSAL.md`](VENUE_ART_RIGHTS_AND_DESIGN_PROPOSAL.md), a Stage 5 proposal comparing TheSportsDB with Wikimedia Commons/Wikidata across all 26 SLI taxonomy sports. It records licence and attribution gates, provider tier/key/rate-limit constraints, representative coverage gaps, venue identity risks, and a proposed Commons → TheSportsDB → receiving-app gradient-fallback order.
 - TheSportsDB coverage is described qualitatively from public activity pages and contributor claims; it is not an exhaustive inventory or percentage. Commons examples establish long-tail potential only; each file still needs individual review.
 - No implementation, schema, feed, provider configuration, image download, API/provider call, or publication changed. No credentials were used.
 - Validation: documentation review and `git diff --check`. Tests, compilation, runtime verification, API calls, and rights clearance for any individual image: **NOT RUN**.

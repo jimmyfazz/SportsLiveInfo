@@ -5,7 +5,7 @@
 
 ## Recommendation
 
-Venue art should be an optional, individually rights-cleared enhancement, never a prerequisite for a usable sports card. For a future Stage 5, prefer a reviewed Commons file associated with a confidently identified Wikidata venue item; consider TheSportsDB only as a secondary candidate after its app-store subscription requirement, the specific artwork licence, and attribution are cleared. If neither source has an eligible image, use the existing crest-style gradient fallback. If rights or venue identity are uncertain, use the fallback directly.
+Venue art should be an optional, individually rights-cleared enhancement, never a prerequisite for a usable sports card. For a future Stage 5, prefer a reviewed Commons file associated with a confidently identified Wikidata venue item; consider TheSportsDB only as a secondary candidate after its app-store subscription requirement, the specific artwork licence, and attribution are cleared. If neither source has an eligible image, use the receiving app’s existing crest-style gradient fallback. If rights or venue identity are uncertain, use the fallback directly.
 
 Do not treat an image URL as a rights grant. A public feed may expose an asset only after its exact source file, rights basis, attribution, and intended redistribution/display path are documented. The provider’s venue metadata or a Wikidata match alone does not clear image rights.
 
@@ -120,7 +120,7 @@ A venue can serve several sports. Store one canonical physical venue identity wi
 
 1. **Primary: Wikimedia Commons image selected through a reviewed venue identity.** Use only after exact-file licence, attribution, depiction, and public redistribution/display review. Wikidata is an identity aid; Commons file metadata is the rights evidence.
 2. **Secondary: TheSportsDB venue image.** Consider only if that exact image’s underlying licence/source is verifiable, the planned use is permitted, attribution is complete, and any paid/app-store subscription requirement is approved. An unknown/missing source is a rejection, not a permissive default.
-3. **Final safety net: existing SLI crest-style gradient fallback.** Use when either source has no image, venue match is ambiguous, rights are incomplete, request fails, or an image is removed. Do not block event browsing while art loads.
+3. **Final safety net: the receiving app’s existing crest-style gradient fallback.** Use when either source has no image, venue match is ambiguous, rights are incomplete, request fails, or an image is removed. Do not block event browsing while art loads.
 
 Do not silently switch from one provider’s unlicensed asset to another. Persist a positive rights decision per image. An attribution requirement that cannot be met in the intended Android TV layout means that file is ineligible, even if it is otherwise discoverable.
 
