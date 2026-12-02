@@ -11,6 +11,13 @@
 - Release PR did not receive a GitHub Actions check run. The underlying code fix PR #59 passed CI; local release validation passed 693 tests, `compileall`, version consistency and 21 fixture regenerations. Recent Supervisor logs show ingress ready with no errors in the fetched window.
 - No manual sports refresh was triggered. UI verification used the authenticated Home Assistant page and contains no personal playlist/account data. See [`CURRENT_STATUS.md`](CURRENT_STATUS.md) for the live evidence and caveats.
 
+## 2 December 2026 — local event detail triage
+
+- The private events page now filters by contributing source and missing-detail categories, and summarizes competitions in the filtered local window with links back to each category. The full-snapshot coverage table remains unfiltered and labels missing values as observed gaps, not provider-wide absence.
+- Regression test covers source + missing-detail filtering and competition grouping. Validated on the combined tree: full tests, `compileall`, version consistency, feed fixture regeneration and `git diff --check` passed.
+- No provider calls, feed fields/assets, collection or publication behavior changed. Live Home Assistant UI verification NOT RUN; do not deploy until the updated page is reviewed.
+- Next: inspect sanitized existing provider payloads for sport-specific detail fields; only add mappings for documented fields in already-collected responses. Research any venue enrichment with stable IDs and terms before implementation.
+
 ## 2 December 2026 — recovered KIPTV Sports feed readiness audit
 
 - Mapped recovered KIPTV 4.1's event/live/catalog and detail models against SLI's public contract. The consumer expects more than event cards: match timeline/statistics/lineups, competition tables/results/brackets, team/player profiles, venue context, and locally resolved broadcast/play actions.

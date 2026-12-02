@@ -10,6 +10,8 @@
 
 **Recovered KIPTV consumer readiness:** [KIPTV Sports feed readiness](KIPTV_SPORTS_FEED_READINESS.md) maps recovered KIPTV 4.1 Sports data models to SLI's current contract. It is a design note only; no KIPTV-specific wire format, provider endpoint, or public feed addition has been implemented.
 
+**Current local work (not deployed):** the private Sports events page now filters by contributing source and missing-detail categories, and shows a competition overview for the filtered local window with links back to categories. It does not change collection, publication, feed assets, account data or settings. Full local tests, compilation and fixture checks are recorded in the PR; live Home Assistant UI verification remains NOT RUN.
+
 **Historical — 2 December 2026 · SportsLiveInfo 0.3.35.** Before the 0.3.36 update, the authenticated Events page showed 3,250 events from a 12:08 UTC snapshot. This earlier snapshot did not prove a post-update collection. Two app-only backups of 0.3.34 were confirmed before the 0.3.35 update. The public feed remains `sli/1.7` when scores are approved, otherwise `sli/1.6`. The public [SportsLiveInfo source repository](https://github.com/jimmyfazz/SportsLiveInfo) builds the Home Assistant App; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the public data destination. Credentials, guide programme text and App settings stay on Home Assistant.
 
 - **Historical 0.3.35 source follow-up:** merged PRs #51–#54 added local detail coverage by sport/source, CricketData's compact match-wide Test innings scope retention, and football-data's optional match clock/injury time, attendance and officials. These use existing responses and add no provider calls or public feed fields.

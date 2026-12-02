@@ -6,6 +6,8 @@
 
 - Documented how recovered KIPTV 4.1's Sports consumer models map to SLI's current feed and which catalogue, detail, multi-sport coverage, ordering and broadcast-identity gaps remain before a new reader can use the feed comprehensively. See `docs/KIPTV_SPORTS_FEED_READINESS.md`.
 - The local Sports events detail adds recent form from existing standings when available. No provider calls, schemas, public feed assets, credentials, or runtime settings changed.
+- Added contributing-source and missing-detail filters and a competition overview to the private Sports events page. The coverage table remains a full-snapshot view; filtered gaps are local observations. No provider calls, public feed fields/assets, account data or runtime settings changed.
+- Full combined-tree suite and static/fixture checks passed. Live Home Assistant UI verification NOT RUN; do not deploy before reviewing the updated page.
 
 ## 0.3.36 — Diagnostics recovery
 

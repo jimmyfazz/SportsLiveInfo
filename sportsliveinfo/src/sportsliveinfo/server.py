@@ -1311,6 +1311,47 @@ class UI(BaseHTTPRequestHandler):
         except (KeyError, TypeError, ValueError):
             return ""
 
+    @staticmethod
+    def _event_sources(event):
+        raw = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
+        return {source for source in raw if isinstance(source, str) and source}
+
+    @staticmethod
+    def _event_has_detail(event, field):
+        """Check normalized local fields only; do not infer detail from a provider or competition label."""
+        if field == "participants":
+            participants = event.get("participants")
+            return isinstance(participants, list) and any(
+                isinstance(name, str) and name.strip() and name.strip().casefold() not in ("tbc", "tbd", "unknown")
+                for name in participants)
+        if field == "score_detail":
+            football = event.get("football_detail")
+            if isinstance(football, dict) and football.get("score_periods"):
+                return True
+            for key in ("basketball_detail", "american_football_detail"):
+                detail = event.get(key)
+                if isinstance(detail, dict) and detail.get("period_scores"):
+                    return True
+            tennis = event.get("tennis_detail")
+            if isinstance(tennis, dict) and isinstance(tennis.get("set_score"), str) and tennis["set_score"].strip():
+                return True
+            return isinstance(event.get("cricket_scorecard"), list) and bool(event["cricket_scorecard"])
+        if field == "venue":
+            return isinstance(event.get("venue"), str) and bool(event["venue"].strip())
+        if field == "venue_city":
+            return isinstance(event.get("venue_city"), str) and bool(event["venue_city"].strip())
+        if field == "venue_capacity":
+            value = event.get("venue_capacity")
+            return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 2_000_000
+        if field == "competition_context":
+            return any(isinstance(event.get(key), str) and event[key].strip()
+                       for key in ("season", "round", "stage", "session", "session_label"))
+        if field == "sport_detail":
+            return any(isinstance(event.get(key), dict) and bool(event[key])
+                       for key in ("football_detail", "basketball_detail", "american_football_detail", "tennis_detail")) \
+                or (isinstance(event.get("cricket_scorecard"), list) and bool(event["cricket_scorecard"]))
+        return True
+
     def events(self, query=None):
         query = query or {}
         snapshot = self.store.snapshot("sports")
@@ -1318,6 +1359,15 @@ class UI(BaseHTTPRequestHandler):
         events = data.get("events", [])
         standings_docs = standings.documents(self.store, self.store.config())
         sport, category, text = query.get("sport", ""), query.get("category", ""), query.get("q", "").casefold()
+        source = query.get("source", "")
+        gap = query.get("gap", "")
+        detail_gaps = {
+            "participants": "Named participants", "score_detail": "Sport-specific score detail",
+            "venue": "Venue name", "venue_city": "Venue city", "venue_capacity": "Venue capacity",
+            "competition_context": "Season, round or session", "sport_detail": "Sport-specific detail",
+        }
+        if gap not in detail_gaps:
+            gap = ""
         with_guide = query.get("guide") == "1"
         uk_date = query.get("date", "")
         try:
@@ -1325,19 +1375,26 @@ class UI(BaseHTTPRequestHandler):
         except ValueError:
             uk_date = ""
         sports_present = sorted({ev.get("sport", "") for ev in events}, key=taxonomy.sport_order)
+        sources_present = sorted({source_id for ev in events for source_id in self._event_sources(ev)})
         categories_present = sorted({(ev.get("category_id", ""),
                                       "Other competitions" if ev.get("category_id") == ev.get("sport", "") + ".other"
                                       else ev.get("category_label", "")) for ev in events
                                      if not sport or ev.get("sport") == sport}, key=lambda c: c[1])
         shown = [ev for ev in events if (not sport or ev.get("sport") == sport)
                  and (not category or ev.get("category_id") == category)
+                 and (not source or source in self._event_sources(ev))
+                 and (not gap or not self._event_has_detail(ev, gap))
                  and (not uk_date or self._event_day(ev) == uk_date)
                  and (not with_guide or ev.get("broadcast_candidates") or ev.get("broadcast_verified"))
                  and (not text or text in ("%s %s %s" % (ev.get("title", ""), ev.get("competition", ""), " ".join(ev.get("participants") or []))).casefold())]
         body = '<h2>Sporting events</h2><p>Independent sports fixtures, races and sessions for the next eight UK days, de-duplicated across sources. Open an EPG match to see the service, region, guide start time and source.</p>'
-        filters = '<form method="get"><input type="hidden" name="page" value="events"><div class="formrow"><div><label for="f-sport">Sport</label><select id="f-sport" name="sport"><option value="">All sports</option>%s</select></div><div><label for="f-cat">Competition</label><select id="f-cat" name="category"><option value="">All competitions</option>%s</select></div><div><label for="f-q">Team or competition</label><input id="f-q" type="text" name="q" value="%s" placeholder="e.g. England, Arsenal, Six Nations"></div><div><label for="f-date">UK date</label><input id="f-date" name="date" type="date" value="%s"></div><label><input type="checkbox" name="guide" value="1"%s> With channel information</label><button type="submit">Filter</button></div></form>' % (
+        filters = '<form method="get"><input type="hidden" name="page" value="events"><div class="formrow"><div><label for="f-sport">Sport</label><select id="f-sport" name="sport"><option value="">All sports</option>%s</select></div><div><label for="f-cat">Competition</label><select id="f-cat" name="category"><option value="">All competitions</option>%s</select></div><div><label for="f-source">Contributing source</label><select id="f-source" name="source"><option value="">All sources</option>%s</select></div><div><label for="f-gap">Missing detail</label><select id="f-gap" name="gap"><option value="">All detail states</option>%s</select></div><div><label for="f-q">Team or competition</label><input id="f-q" type="text" name="q" value="%s" placeholder="e.g. England, Arsenal, Six Nations"></div><div><label for="f-date">UK date</label><input id="f-date" name="date" type="date" value="%s"></div><label><input type="checkbox" name="guide" value="1"%s> With channel information</label><button type="submit">Filter</button></div></form>' % (
             "".join('<option value="%s" %s>%s</option>' % (e(s), "selected" if s == sport else "", e(taxonomy.SPORTS.get(s, ("Other",))[0])) for s in sports_present),
             "".join('<option value="%s" %s>%s</option>' % (e(c), "selected" if c == category else "", e(label)) for c, label in categories_present),
+            "".join('<option value="%s" %s>%s</option>' % (e(s), "selected" if s == source else "",
+                     e(providers.SPORTS.get(s, (s.replace("_", " ").title(),))[0])) for s in sources_present),
+            "".join('<option value="%s" %s>%s</option>' % (e(key), "selected" if key == gap else "", e(label))
+                    for key, label in detail_gaps.items()),
             e(query.get("q", "")), e(uk_date), " checked" if with_guide else "")
         contributions = [row for row in data.get("sources", []) if "window_fixtures" in row]
         if contributions:
@@ -1349,6 +1406,33 @@ class UI(BaseHTTPRequestHandler):
                     e(providers.SPORTS.get(name, (name,))[0]), e(row["window_fixtures"]), e(row["exclusive_fixtures"]))
             body += '</table></details>'
         body += self._local_detail_coverage(events, data.get("sources", []))
+        body += '<p class="help">The Missing detail and Contributing source filters below apply to the event list. Coverage above remains the full local snapshot; a source-filtered gap means no contributing source supplied that field on the merged event row.</p>'
+        competition_groups = {}
+        for event in shown:
+            identity = event.get("category_id") or (str(event.get("sport") or "") + ":" + str(event.get("competition") or ""))
+            item = competition_groups.setdefault(identity, {"label": event.get("category_label") or event.get("competition") or "Other",
+                                                                "count": 0, "days": set(), "sources": set()})
+            item["count"] += 1
+            day = self._event_day(event)
+            if day:
+                item["days"].add(day)
+            item["sources"].update(self._event_sources(event))
+        if competition_groups:
+            category_ids_present = {event.get("category_id") for event in shown if event.get("category_id")}
+            summary = []
+            for identity, item in sorted(competition_groups.items(), key=lambda pair: (-pair[1]["count"], pair[1]["label"].casefold()))[:30]:
+                category_id = identity if identity in category_ids_present else ""
+                params = urllib.parse.urlencode({"page": "events", "sport": sport, "category": category_id,
+                    "source": source, "gap": gap, "q": query.get("q", ""), "date": uk_date})
+                if with_guide:
+                    params += "&guide=1"
+                date_range = (min(item["days"]) + " – " + max(item["days"])) if item["days"] else "Date unavailable"
+                label = '<a href="?%s">%s</a>' % (e(params), e(item["label"])) if category_id else e(item["label"])
+                summary.append('<tr><td>%s</td><td>%d</td><td>%s</td><td>%d</td></tr>' %
+                    (label, item["count"], e(date_range), len(item["sources"])))
+            body += '<details class="card" style="margin-bottom:14px"><summary>Competition overview · %d groups in current filters</summary><p class="help">Groups use SLI competition categories and show only the current local event snapshot. Select a row to filter the list.</p><table><tr><th>Competition</th><th>Events</th><th>UK date range</th><th>Sources</th></tr>%s</table>%s</details>' % (
+                len(competition_groups), "".join(summary),
+                '<p class="help">Showing the first 30 groups by event count.</p>' if len(competition_groups) > 30 else "")
         body += '<section class="card">%s<h3>%s of %s events</h3><p class="help">%s · Data is private on this Home Assistant instance.</p>' % (
             filters, e(len(shown)), e(len(events)), e(snapshot["updated_at"] if snapshot else "No sporting snapshot yet"))
         body += '<table><tr><th>UK start time</th><th>Category and competition</th><th>Event and sources</th><th>Channel</th></tr>'
@@ -1366,7 +1450,8 @@ class UI(BaseHTTPRequestHandler):
             for target, label in ((page - 1, "Previous"), (page + 1, "Next")):
                 if 1 <= target <= page_count:
                     params = urllib.parse.urlencode({"page": "events", "sport": sport, "category": category,
-                                                     "q": query.get("q", ""), "date": uk_date, "p": target})
+                                                     "source": source, "gap": gap, "q": query.get("q", ""),
+                                                     "date": uk_date, "p": target})
                     if with_guide:
                         params += "&guide=1"
                     links.append('<a href="?%s">%s</a>' % (e(params), label))
