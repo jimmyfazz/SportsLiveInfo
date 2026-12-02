@@ -23,6 +23,11 @@
 - Half-time, full-time, extra-time and penalty score pairs embedded in the existing API-Sports fixtures response now appear in local detail. They combine with football-data periods when both are available, without changing aggregate score approval or feed fields.
 - No additional API calls; tests cover validation, fusion, rendering and feed exclusion.
 
+## Unreleased — local NFL quarter scores
+
+- Read quarter and overtime scores from the existing API-Sports NFL games payload and show them in local match detail. The existing total-score and publication path is unchanged; the new detail remains local-only.
+- No additional provider calls; tests cover parsing, fusion, rendering, validation and feed exclusion.
+
 ## Unreleased — local API-Sports football score periods
 
 - Parse bounded half-time, full-time, extra-time and penalty score pairs already embedded in API-Sports fixtures. Event fusion preserves the available period detail from API-Sports and football-data; the local panel renders it without changing aggregate score approval or feed fields.
