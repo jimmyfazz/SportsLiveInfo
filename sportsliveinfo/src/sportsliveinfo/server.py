@@ -845,7 +845,8 @@ class UI(BaseHTTPRequestHandler):
             sport = str(event.get("sport") or "other")
             row = by_sport.setdefault(sport, {"events": 0, "participants": 0, "scores": 0, "venues": 0,
                                                "venue_locations": 0, "venue_capacities": 0,
-                                               "season_round_session": 0, "cricket_innings": 0, "combat_weight": 0})
+                                               "season_round_session": 0, "cricket_innings": 0,
+                                               "baseball_innings": 0, "combat_weight": 0})
             row["events"] += 1
             if isinstance(event.get("participants"), list) and any(event["participants"]):
                 row["participants"] += 1
@@ -864,6 +865,9 @@ class UI(BaseHTTPRequestHandler):
                 row["season_round_session"] += 1
             if event.get("sport") == "cricket" and isinstance(event.get("cricket_scorecard"), list) and event["cricket_scorecard"]:
                 row["cricket_innings"] += 1
+            baseball = event.get("baseball_detail") if isinstance(event.get("baseball_detail"), dict) else {}
+            if event.get("sport") == "baseball" and isinstance(baseball.get("innings"), list) and baseball["innings"]:
+                row["baseball_innings"] += 1
             if event.get("sport") in ("boxing", "mma") and isinstance(event.get("weight_class"), str) \
                     and event["weight_class"].strip():
                 row["combat_weight"] += 1
@@ -890,6 +894,8 @@ class UI(BaseHTTPRequestHandler):
             innings = event.get("cricket_scorecard")
             if event.get("sport") == "cricket" and isinstance(innings, list) and innings:
                 score_sources.update(["cricketdata"] if "cricketdata" in contributors else [])
+            if event.get("sport") == "baseball" and isinstance(baseball.get("innings"), list) and baseball["innings"]:
+                score_sources.update(detail_sources(event, "baseball_detail", "api_sports_baseball"))
             for source in score_sources & set(contributors):
                 by_source_sport[(sport, source)]["score_detail"] += 1
 
@@ -899,6 +905,8 @@ class UI(BaseHTTPRequestHandler):
                 other_sources.update(ids)
             if any(tennis.get(key) not in (None, "", []) for key in ("game_points", "server", "surface", "level", "tournament_country")):
                 other_sources.update(detail_sources(event, "tennis_detail", "tennis_api"))
+            if isinstance(baseball.get("team_stats"), dict) and baseball["team_stats"]:
+                other_sources.update(detail_sources(event, "baseball_detail", "api_sports_baseball"))
             for source in other_sources & set(contributors):
                 by_source_sport[(sport, source)]["other_detail"] += 1
 
@@ -915,10 +923,11 @@ class UI(BaseHTTPRequestHandler):
             data = by_sport[sport]
             label = taxonomy.SPORTS.get(sport, (sport.replace("_", " ").title(),))[0]
             rows.append("<tr><td>%s</td><td>%d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td>"
-                        "<td>%d / %d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td></tr>" % (
+                        "<td>%d / %d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td></tr>" % (
                             e(label), data["events"], data["participants"], data["events"], data["scores"], data["events"],
                             data["venues"], data["events"], data["season_round_session"], data["events"],
-                            data["cricket_innings"], data["events"], data["combat_weight"], data["events"],
+                            data["cricket_innings"], data["events"], data["baseball_innings"], data["events"],
+                            data["combat_weight"], data["events"],
                             data["venue_locations"], data["events"], data["venue_capacities"], data["events"]))
         source_meta = {row.get("id"): row for row in (source_rows or []) if isinstance(row, dict) and row.get("id")}
 
@@ -942,7 +951,7 @@ class UI(BaseHTTPRequestHandler):
         return ('<details class="card" style="margin-bottom:14px"><summary>Detail-field coverage in this local snapshot</summary>'
                 '<p class="help">Counts cover event rows collected in this local window, not provider-wide coverage. Missing means the field was not present in these saved rows; it does not prove the provider lacks it. Score detail counts period/set/innings breakdowns and is separate from approved aggregate scores. Last collected is the source snapshot time.</p>'
                 '<table><tr><th>Sport</th><th>Events</th><th>Participants</th><th>Approved scores</th><th>Venue</th>'
-                '<th>Season / round / session</th><th>Cricket innings</th><th>Combat weight class</th>'
+                '<th>Season / round / session</th><th>Cricket innings</th><th>Baseball innings</th><th>Combat weight class</th>'
                 '<th>Venue city</th><th>Venue capacity</th></tr>%s</table>'
                 '<h4>Coverage by sport and source</h4><table><tr><th>Sport</th><th>Source</th><th>Events</th>'
                 '<th>Score detail</th><th>Other match detail</th><th>Venue city</th><th>Capacity</th><th>Last collected</th>'
@@ -981,6 +990,9 @@ class UI(BaseHTTPRequestHandler):
         nfl_detail = self._american_football_match_detail(event)
         if nfl_detail:
             details.append(nfl_detail)
+        baseball_detail = self._baseball_match_detail(event)
+        if baseball_detail:
+            details.append(baseball_detail)
         venue = event.get("venue")
         venue_parts = [value.strip() for value in (venue, event.get("venue_city"), event.get("venue_country") or event.get("country"))
                        if isinstance(value, str) and value.strip()]
@@ -1075,6 +1087,44 @@ class UI(BaseHTTPRequestHandler):
                     isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 999 for value in pair):
                 items.append("%s %d–%d" % (label, pair[0], pair[1]))
         return "American football periods · " + " · ".join(items) if items else ""
+
+    @staticmethod
+    def _baseball_match_detail(event):
+        """Render inning runs plus hits/errors already included in API-Sports games, locally only."""
+        if event.get("sport") != "baseball" or not isinstance(event.get("baseball_detail"), dict):
+            return ""
+        detail = event["baseball_detail"]
+        items = []
+        stats = detail.get("team_stats") if isinstance(detail.get("team_stats"), dict) else {}
+        home = stats.get("home") if isinstance(stats.get("home"), dict) else {}
+        away = stats.get("away") if isinstance(stats.get("away"), dict) else {}
+        for field, label in (("hits", "Hits"), ("errors", "Errors")):
+            pair = (home.get(field), away.get(field))
+            values = [value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 else None
+                      for value in pair]
+            if any(value is not None for value in values):
+                items.append("%s %s–%s" % (label, "—" if values[0] is None else values[0],
+                                            "—" if values[1] is None else values[1]))
+        innings = detail.get("innings") if isinstance(detail.get("innings"), list) else []
+        inning_items = []
+        for row in innings[:21]:
+            if not isinstance(row, dict):
+                continue
+            label = str(row.get("inning", "")).strip().lower()
+            if not (label == "extra" or label.isdigit() and len(label) <= 2 and 1 <= int(label) <= 20):
+                continue
+            pair = row.get("runs")
+            if not isinstance(pair, list) or len(pair) != 2:
+                continue
+            values = [value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 else None
+                      for value in pair]
+            if all(value is None for value in values):
+                continue
+            inning_items.append("%s: %s–%s" % ("Extra" if label == "extra" else "Inn. " + label,
+                "—" if values[0] is None else values[0], "—" if values[1] is None else values[1]))
+        if inning_items:
+            items.append("Runs by inning " + ", ".join(inning_items))
+        return "Baseball · " + " · ".join(items) if items else ""
 
     @staticmethod
     def _local_standings_summary(event, standings_docs):
@@ -1335,7 +1385,9 @@ class UI(BaseHTTPRequestHandler):
             tennis = event.get("tennis_detail")
             if isinstance(tennis, dict) and isinstance(tennis.get("set_score"), str) and tennis["set_score"].strip():
                 return True
-            return isinstance(event.get("cricket_scorecard"), list) and bool(event["cricket_scorecard"])
+            baseball = event.get("baseball_detail")
+            return (isinstance(event.get("cricket_scorecard"), list) and bool(event["cricket_scorecard"])) \
+                or (isinstance(baseball, dict) and bool(baseball.get("innings")))
         if field == "venue":
             return isinstance(event.get("venue"), str) and bool(event["venue"].strip())
         if field == "venue_city":
@@ -1348,7 +1400,8 @@ class UI(BaseHTTPRequestHandler):
                        for key in ("season", "round", "stage", "session", "session_label"))
         if field == "sport_detail":
             return any(isinstance(event.get(key), dict) and bool(event[key])
-                       for key in ("football_detail", "basketball_detail", "american_football_detail", "tennis_detail")) \
+                       for key in ("football_detail", "basketball_detail", "american_football_detail", "tennis_detail",
+                                   "baseball_detail")) \
                 or (isinstance(event.get("cricket_scorecard"), list) and bool(event["cricket_scorecard"]))
         return True
 
