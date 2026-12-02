@@ -659,6 +659,27 @@ class IngressExpansionTests(unittest.TestCase):
         self.assertEqual(filtered.count('value="basketball.other"'), 1)
         self.assertIn("2 of 2 events", filtered)
 
+    def test_events_source_gap_filters_and_competition_overview(self):
+        events = [
+            taxonomy.classify(ev(id="a", competition="Premier League", competition_code="fd:PL",
+                                 participants=["Arsenal", "Chelsea"], source_id="football_data",
+                                 sources=["football_data", "api_sports"], venue="Emirates Stadium")),
+            taxonomy.classify(ev(id="b", competition="Premier League", competition_code="fd:PL",
+                                 participants=["Liverpool", "Everton"], source_id="api_sports",
+                                 sources=["api_sports"])),
+        ]
+        self.store.save_snapshot("sports", {"events": events})
+
+        page = self.get("?page=events&sport=football&source=api_sports&gap=venue")
+
+        self.assertIn("1 of 2 events", page)
+        self.assertIn('value="api_sports" selected', page)
+        self.assertIn('value="venue" selected', page)
+        self.assertIn("Competition overview · 1 groups", page)
+        self.assertIn("UK date range", page)
+        self.assertIn("Premier League", page)
+        self.assertIn("category=football.premier_league", page)
+
     def test_guide_displays_zero_and_excludes_full_coverage_from_gaps(self):
         self.store.save_snapshot("epg-quality:farleyflex", {
             "channels": 2, "full_coverage_channels": {"24h": 1, "72h": 0},

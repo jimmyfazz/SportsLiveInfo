@@ -2,6 +2,12 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — local event detail triage
+
+- Added contributing-source and missing-detail filters to the private Sports events page, plus a competition overview for the currently filtered local window. The coverage table remains a full-snapshot report; missing fields are not presented as provider-wide unavailability.
+- No provider calls, public feed fields/assets, account data or runtime settings changed. Full suite passed (694 tests on this checkout), `compileall`, version consistency, fixture regeneration and `git diff --check` passed. Live Home Assistant UI and provider calls NOT RUN; do not deploy before verifying the updated UI.
+- Next: compare sanitized provider list payloads with normalized fields; add sport-specific mappings only for documented fields already present in collected responses. New endpoint calls and stable-ID venue enrichment require provider plan/terms review.
+
 ## 0.3.36 — Diagnostics recovery
 
 ### Release summary
