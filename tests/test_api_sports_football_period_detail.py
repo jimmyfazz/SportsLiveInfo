@@ -30,6 +30,7 @@ class ApiSportsFootballPeriodDetailTests(unittest.TestCase):
         self.assertEqual(api_event["football_detail"]["score_periods"]["half_time"], [1, 0])
         fd_event, = providers.football_data_events(json.dumps(football_data_payload()))
         merged, = linking.merge_events([api_event, fd_event])
+        self.assertEqual(merged["football_score_sources"], ["api_sports", "football_data"])
         rendered = UI._football_match_detail(merged)
         for label in ("Half-time 1–0", "Full-time 1–1", "Extra time 2–1", "Penalties 5–4"):
             self.assertIn(label, rendered)
