@@ -715,3 +715,10 @@ Decisions: CA-09 no change; CA-18 live refresh 15 minutes; CA-16 wrestling and s
 - **Validation:** focused synthetic provenance tests pass (3/3); full unit suite passes (674 tests); `compileall`, feed-fixture generation, version check and `git diff --check` pass. `pyflakes` was not run because it is not installed in this environment. No live provider calls or Home Assistant UI verification.
 - **PR check follow-up:** GitHub Actions initially stopped at pyflakes on duplicate `circuit_id` keys in the Jolpica event literal; removed the redundant key. Full local suite passes again. CI rerun pending.
 - **Status:** working-tree implementation on the detail branch; review and commit pending.
+
+## 2 December 2026 — local tennis live-board detail
+
+- **Changes:** the existing Tennis API live-board response is now inspected for optional set score, current game points, server indicator and tournament surface/level/country. SLI shows validated fields in its local sports events page and preserves them through event fusion. No new endpoint/call; `tennis_detail` remains outside public and private feed event allowlists.
+- **Provider research:** current official Tennis API docs describe the embedded fields and separate statistics/point-by-point endpoints available across plans. Those endpoints need new calls and were not added. Tennis source redistribution terms remain unrecorded, so the improvement is local-only.
+- **Validation:** focused synthetic tests pass (4/4); full repository suite passes (678 tests); `compileall`, feed-fixture generation, version check and `git diff --check` pass. `pyflakes` is unavailable locally; PR CI will run it. No provider API or Home Assistant UI verification.
+- **Status:** working-tree implementation on the tennis detail branch; review and commit pending.

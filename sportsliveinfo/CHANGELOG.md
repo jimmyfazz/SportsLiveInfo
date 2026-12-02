@@ -2,6 +2,12 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — local tennis match detail
+
+- Tennis board rows now retain optional embedded set score, current game points, serving indicator, court surface and tournament level/country, and show them in the local Sports events page. No extra provider call is made. The detail remains outside both feed assets pending recorded redistribution rights.
+- Added synthetic tests for parsing, invalid value rejection, cross-source fusion, rendering and feed exclusion.
+- Official Tennis API docs describe these live-board fields and separate statistics/timeline endpoints. No credentials or provider APIs were accessed; detail statistics remain an unimplemented extra-call candidate.
+
 ## Unreleased — KIPTV sports feed comparison (documentation)
 
 - Added a dated audit of KIPTV 4.1-fire sports client/source evidence, live detail endpoint samples, exact referenced SLI event-asset counts, the distinction from manifest selected-event coverage, and rights-gated SLI improvement candidates. No runtime or feed behavior changed. See [`docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md`](../docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md).
