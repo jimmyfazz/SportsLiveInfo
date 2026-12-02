@@ -9,7 +9,7 @@
 - Before update, two app-only backups of 0.3.36 were confirmed (`f2f30efa`, `50d20e5c`); neither was removed. Home Assistant now reports 0.3.37, started, no update pending. Supervisor log: `Ingress HTTP ready on internal port 8099`.
 - The authenticated Sports events page shows 3,344 rows from the retained 17:06 UTC snapshot. Combined `api_sports` source and missing venue-capacity filters return 676 events in 13 competition groups. The filter interaction is verified; this is not evidence of a fresh collection.
 - No sports refresh or feed publish was triggered. A post-update diagnostics page check was NOT RUN. No TV/device verification was performed.
-- Local checkout is consolidated on clean `main` at the release merge commit. Next data-quality step: inspect sanitized responses already saved by SLI to identify additional sport-specific detail fields available without expanding provider calls; keep any added fields local until rights and publication scope are established.
+- Local checkout is consolidated on clean `main` at the release merge commit. Storage audit: SLI retains normalized per-source events and merged events, not raw provider response bodies. Retrospective analysis can verify only fields that survived normalization. Further parser-gap work needs a controlled, quota-aware source sample; do not retain raw provider bodies or publish added detail without rights approval.
 
 ## 2 December 2026 — 0.3.36 deployment verified
 
