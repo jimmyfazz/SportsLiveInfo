@@ -18,6 +18,14 @@
 - Added [`KIPTV_SPORTS_FEED_READINESS.md`](KIPTV_SPORTS_FEED_READINESS.md) with evidence boundaries, a field-by-field map, staged SLI work, and compatibility/rights gates. No KIPTV code, API calls, public assets, or schemas changed.
 - Validation: documentation review and `git diff --check`. Tests, compilation, live providers, current KIPTV artifact/runtime, and provider-rights recheck: NOT RUN.
 
+## 2 December 2026 — local football team-form detail (branch `codex/football-result-history`)
+
+- **Request / observable result:** carry the KIPTV-style recent football form into SLI's local event detail, showing each team's latest available W/D/L sequence only when a fresh standings row exactly matches the event's competition and participant.
+- **Baseline:** `origin/main` at `44ae499`; the existing local detail already joins exact-competition standings and team positions, and the standings decoder validates optional form as W/D/L.
+- **Change:** append up to the five newest form letters from those existing standings rows to the existing collapsed table detail. The sequence is labelled oldest to newest and follows the standings asset's observation time. No new provider calls, storage, schema, feed or publication behavior.
+- **Validation:** focused form tests pass (3/3); full offline suite passes (696 tests); `compileall` and `git diff --check` pass. Golden fixtures regenerated with no asset changes.
+- **NOT RUN:** pyflakes is unavailable in the current Python 3.15 environment; live football-data/standings payloads, Home Assistant browser verification, Android TV consumer changes, or feed publication. The display is local only and introduces no new rights scope.
+
 **Updated:** 12 November 2026  
 **Repository:** `jimmyfazz/SportsLiveInfo` (public; it was private when this section was written on 12 November 2026).  
 **Historical v0.2 development branch:** `feat/haos-epg-coverage-openligadb-v0.2-20261112`; PR #2. Historical PR #1 delivered v0.1.0.
