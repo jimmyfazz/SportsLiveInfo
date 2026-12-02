@@ -546,7 +546,7 @@ class IngressExpansionTests(unittest.TestCase):
         sources = self.get("?page=sources")
         self.assertNotIn("shared-secret", sources)
         self.assertIn("EPG Share HK1", sources)
-        self.assertIn("Setanta", sources)
+        self.assertNotIn("Georgia · EPGShare GE1", sources)
 
     def test_source_cards_show_remaining_budget_and_latest_failure(self):
         self.store.save_snapshot("epg:farleyflex", {"programmes": []})

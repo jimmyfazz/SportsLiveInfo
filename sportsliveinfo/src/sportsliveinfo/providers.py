@@ -44,7 +44,6 @@ EPG = {
     # International sports lineups named in the B1G 10 Nov sports-coverage register entry.
     "epgshare_hk": ("Hong Kong · EPG Share HK1 — Now Sports/beIN (verify)", "https://epgshare01.online/epgshare01/epg_ripper_HK1.xml.gz"),
     "iptv_epg_hk": ("Hong Kong · EPGShare HK1 (rerouted from iptv-epg.org 23 Nov 2026; verify)", "https://epgshare01.online/epgshare01/epg_ripper_HK1.xml.gz"),
-    "iptv_epg_ge": ("Georgia · EPGShare GE1 — Setanta (rerouted from iptv-epg.org 23 Nov 2026; verify)", "https://epgshare01.online/epgshare01/epg_ripper_GE1.xml.gz"),
     "epgshare_my": ("Malaysia · EPG Share MY1 — Astro (verify)", "https://epgshare01.online/epgshare01/epg_ripper_MY1.xml.gz"),
     # Matt Huisman regional guides (path pattern reported in community forums).
     "mjh_nz": ("New Zealand free-to-air · Matt Huisman", "https://raw.githubusercontent.com/matthuisman/i.mjh.nz/master/nz/epg.xml.gz"),
@@ -149,7 +148,7 @@ EPG_FAMILY = {
     "mjh_skysportnow_nz": "mjh", "mjh_kayo_au": "mjh", "epgtalk_uk": "schedules_direct",
     "epgtalk_sports": "schedules_direct",
     **{f"iptv_epg_{market}": "epgshare" for market in ("gb", "au", "de", "it", "es", "nl", "ca")},
-    "iptv_epg_fr": "epgshare", "iptv_epg_hk": "epgshare", "iptv_epg_ge": "epgshare",
+    "iptv_epg_fr": "epgshare", "iptv_epg_hk": "epgshare",
 }
 UNVERIFIED_LINEAGE_FAMILIES = frozenset({"epgshare", "iptv_epg_org", "fazzani_grab", "doblem", "iptv_org"})
 EPG["epgshare_bein"] = ("beIN Sports MENA (Arabic/English) · EPG Share BEIN1 (verify)",
