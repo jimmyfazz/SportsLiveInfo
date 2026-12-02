@@ -2,64 +2,71 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
-## Unreleased — local football match context
+## 0.3.35 — Sport detail and coverage
+
+### Release summary
+
+- Packages the local sport/source detail coverage and the cricket and football local-detail improvements listed below. No provider calls, feed schema changes or redistribution scope were added; the feed version string changes to `0.3.35`.
+- Release gate and Home Assistant deployment evidence are recorded in `docs/CURRENT_STATUS.md`. Deployment verification is pending.
+
+### local football match context
 
 - Read match clock/injury time, attendance and named officials when they are already present in football-data.org's match-list response; show them in the collapsed local match detail view and preserve football-data provenance through event fusion. The fields are bounded, private to the local UI and not added to feed assets.
 - Added valid/invalid fixture tests and a cross-source merge assertion. No new provider request or quota use.
 
-## Unreleased — preserve Test scorecard scope through event fusion
+### preserve Test scorecard scope through event fusion
 
 - Cross-source event merging now carries CricketData's `match` scorecard scope alongside the innings rows and observation time. The local UI continues to explain that match-wide scores repeat across Test-day rows after another source corroborates the fixture.
 - Added a two-source regression case; no feed field or provider call was added.
 
-## Unreleased — local Test cricket innings summary
+### local Test cricket innings summary
 
 - CricketData's existing `/matches` compact innings scores are now retained for multi-day Test events as match-wide local detail and clearly labelled as repeated on each day row. No extra provider call is made; the scorecard and scope stay outside both GitHub feed variants.
 - The repository has no installed Home Assistant snapshot database, so actual local source coverage could not be measured in this session.
-- Focused tests pass (3/3), the full offline suite passes (690 tests), and golden fixtures regenerate without changes. Local pyflakes and Home Assistant UI verification were not available.
+- Focused tests pass (3/3), and the full offline suite passes (692 tests). The 21 golden assets regenerate with only the publisher-version revision change. Local pyflakes and Home Assistant UI verification were not available.
 
-## Unreleased — local tennis match detail
+### local tennis match detail
 
 - Tennis board rows now retain optional embedded set score, current game points, serving indicator, court surface and tournament level/country, and show them in the local Sports events page. No extra provider call is made. The detail remains outside both feed assets pending recorded redistribution rights.
 - Added synthetic tests for parsing, invalid value rejection, cross-source fusion, rendering and feed exclusion.
 - Official Tennis API docs describe these live-board fields and separate statistics/timeline endpoints. No credentials or provider APIs were accessed; detail statistics remain an unimplemented extra-call candidate.
 
-## Unreleased — local football score periods
+### local football score periods
 
 - The existing football-data match-list response's half-time, full-time, extra-time and penalty score pairs plus duration are now bounded and shown in the local football detail panel. No extra API call is made. Knockout score periods remain outside published score fields and the existing source approval gate is unchanged.
 - Added synthetic tests for valid and rejected score-period values.
 
-## Unreleased — local basketball quarter scores
+### local basketball quarter scores
 
 - API-Sports basketball quarter and overtime scores already present in its games response are now shown in local match detail. Integer-pair validation is strict; no follow-up request is made, and the detail remains excluded from feed assets and publication rights paths.
 - Added tests for parsing, event fusion, rendering, invalid values and feed exclusion.
 
-## Unreleased — local API-Sports football score periods
+### local API-Sports football score periods
 
 - Half-time, full-time, extra-time and penalty score pairs embedded in the existing API-Sports fixtures response now appear in local detail. They combine with football-data periods when both are available, without changing aggregate score approval or feed fields.
 - No additional API calls; tests cover validation, fusion, rendering and feed exclusion.
 
-## Unreleased — local NFL quarter scores
+### local NFL quarter scores
 
 - Read quarter and overtime scores from the existing API-Sports NFL games payload and show them in local match detail. The existing total-score and publication path is unchanged; the new detail remains local-only.
 - No additional provider calls; tests cover parsing, fusion, rendering, validation and feed exclusion.
 
-## Unreleased — local API-Sports football score periods
+### local API-Sports football score periods
 
 - Parse bounded half-time, full-time, extra-time and penalty score pairs already embedded in API-Sports fixtures. Event fusion preserves the available period detail from API-Sports and football-data; the local panel renders it without changing aggregate score approval or feed fields.
 - No additional API calls; synthetic tests cover validation, fusion and local rendering.
 
-## Unreleased — local sport-detail coverage report
+### local sport-detail coverage report
 
 - The Sporting events page now breaks down score-detail and other-detail presence by sport and contributing source, including event denominators, missing counts, venue facts and source snapshot freshness.
 - Coverage is explicitly local-window-only; missing fields are not presented as provider-wide unavailability. No provider calls or feed fields were added.
 
-## Unreleased — KIPTV sports feed comparison (documentation)
+### KIPTV sports feed comparison (documentation)
 
 - Added a dated audit of KIPTV 4.1-fire sports client/source evidence, live detail endpoint samples, exact referenced SLI event-asset counts, the distinction from manifest selected-event coverage, and rights-gated SLI improvement candidates. No runtime or feed behavior changed. See [`docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md`](../docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md).
 - Checked official CricketData and API-Sports documentation/terms for the proposed detail work. The APIs document richer payloads, but public-feed redistribution permission is not established; details remain blocked pending written rights and verified account plan/quota. See [`docs/SLI_SPORT_DETAIL_ADAPTER_MATRIX.md`](../docs/SLI_SPORT_DETAIL_ADAPTER_MATRIX.md).
 
-## Unreleased — published sports detail coverage
+### published sports detail coverage
 
 - Added `coverage.published_window` to distinguish event rows actually present in listed daily assets from the legacy selected-snapshot total. It reports core/extra/history rows, per-day totals and published standings competitions.
 - Added `coverage.published_window.details_by_sport`, which counts event rows carrying each currently published detail field and includes current live/live-score row counts. The compatibility rules explicitly state that zero means absent from published rows, not proof the upstream lacks data.
@@ -69,7 +76,7 @@
 - Added the `event_source_coverage` capability and compatibility rule so consumers can inspect which approved source families contribute rows without mistaking this for per-field provenance.
 - This makes current detail coverage measurable and provides a baseline for the next stage: optional typed detail payloads from approved sources.
 
-## Unreleased — local cricket innings summary
+### local cricket innings summary
 
 - The existing CricketData `/matches` response's compact innings score array is now normalized and shown in the local Home Assistant Sports events page for non-Test formats. Source observation time is preserved through event fusion. This adds no provider calls and does not add the detail to either GitHub feed; public/remote publication remains blocked pending explicit rights.
 - The same local page now surfaces existing season, round/stage, session, venue/country, combat weight-class and PPV-marker fields. Match scores use existing score-source approvals; PPV is not presented as stream entitlement. No feed/schema changes or provider calls.
