@@ -415,8 +415,18 @@ def merge_events(events):
         primary = dict(rows[0])
         football_detail = next((r.get("football_detail") for r in rows
                                 if r.get("source_id") == "football_data" and isinstance(r.get("football_detail"), dict)), None)
-        if football_detail:
-            primary["football_detail"] = football_detail
+        api_football_detail = next((r.get("football_detail") for r in rows
+                                    if r.get("source_id") == "api_sports" and isinstance(r.get("football_detail"), dict)), None)
+        if football_detail or api_football_detail:
+            detail = dict(football_detail or {})
+            api_periods = api_football_detail.get("score_periods") if api_football_detail else None
+            periods = dict(api_periods) if isinstance(api_periods, dict) else {}
+            fd_periods = detail.get("score_periods")
+            if isinstance(fd_periods, dict):
+                periods.update(fd_periods)
+            if periods:
+                detail["score_periods"] = periods
+            primary["football_detail"] = detail
         tennis_detail = next((r.get("tennis_detail") for r in rows
                               if r.get("source_id") == "tennis_api" and isinstance(r.get("tennis_detail"), dict)), None)
         if tennis_detail:
