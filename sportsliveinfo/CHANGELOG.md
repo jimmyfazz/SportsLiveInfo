@@ -2,24 +2,25 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
-## Unreleased — local event detail triage
+## Unreleased — KIPTV Sports readiness and local detail
 
-- Added contributing-source and missing-detail filters to the private Sports events page, plus a competition overview for the currently filtered local window. The coverage table remains a full-snapshot report; missing fields are not presented as provider-wide unavailability.
-- No provider calls, public feed fields/assets, account data or runtime settings changed. Full suite passed (694 tests on this checkout), `compileall`, version consistency, fixture regeneration and `git diff --check` passed. Live Home Assistant UI and provider calls NOT RUN; do not deploy before verifying the updated UI.
-- Next: compare sanitized provider list payloads with normalized fields; add sport-specific mappings only for documented fields already present in collected responses. New endpoint calls and stable-ID venue enrichment require provider plan/terms review.
+- Documented how recovered KIPTV 4.1's Sports consumer models map to SLI's current feed and which catalogue, detail, multi-sport coverage, ordering and broadcast-identity gaps remain before a new reader can use the feed comprehensively. See `docs/KIPTV_SPORTS_FEED_READINESS.md`.
+- The local Sports events detail adds recent form from existing standings when available. No provider calls, schemas, public feed assets, credentials, or runtime settings changed.
+- Added contributing-source and missing-detail filters and a competition overview to the private Sports events page. The coverage table remains a full-snapshot view; filtered gaps are local observations. No provider calls, public feed fields/assets, account data or runtime settings changed.
+- Full combined-tree suite and static/fixture checks passed. Live Home Assistant UI verification NOT RUN; do not deploy before reviewing the updated page.
 
 ## 0.3.36 — Diagnostics recovery
 
 ### Release summary
 
 - Packages the disabled-source health-alert recovery fix and retires the unavailable Georgia GE1 EPGShare endpoint. No new provider requests or feed schema changes; cached guide data is retained.
-- The merged code fix passed the 693-test suite and GitHub Actions. This release raises the Home Assistant App version to 0.3.36; deployment and post-update diagnostics are pending.
+- The code fix passed the 693-test suite and GitHub Actions on PR #59. Release PR #61 did not receive a GitHub Actions run; local release validation passed. Version 0.3.36 is installed and running. Post-update diagnostics show a healthy collector and publisher, no failing sources, and 3,344 events in the Sports events page (see [current status](../docs/CURRENT_STATUS.md)).
 
 ### diagnostics follow-up
 
 - Health now limits source-failure alerts to currently enabled providers, so old failures from disabled or retired sources clear instead of lingering indefinitely.
 - Retired the Georgia EPGShare GE1 catalog entry after the live collector recorded HTTP 404 and the publisher index contained no GE1 file. Cached data is not deleted; the unavailable source is no longer selectable or retried.
-- Offline validation: full suite passed (693 tests), `compileall` passed, and all 21 feed fixtures regenerated. No Home Assistant update was made.
+- Offline validation: full suite passed (693 tests), `compileall` passed, and all 21 feed fixtures regenerated. Post-update Home Assistant verification is recorded in [current status](../docs/CURRENT_STATUS.md).
 
 ## 0.3.35 — Sport detail and coverage
 

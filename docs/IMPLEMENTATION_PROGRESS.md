@@ -3,14 +3,6 @@
 > **Current documentation context — reviewed 12 November 2026.** Experimental v0.3.1 source is present (13 Nov code audit fixes: see docs/archive/CODE_AUDIT_AND_FIXES_2026-11-13.md). Current source/test evidence and open deployment gates are centralized in CURRENT_STATUS; historical version receipts elsewhere are not current pass claims.
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](CURRENT_STATUS.md).
 
-## 2 December 2026 — actionable sport detail triage
-
-- **Evidence:** the installed 0.3.36 event page shows 3,344 rows. Its detail coverage says venue capacity is absent on 965 football rows, cricket innings are absent on 37 cricket rows, tennis score detail is present on 79/585 rows, venue names on 5/31 motorsport rows, and golf venue names on 0/28 rows. These are local-window gaps, not provider-wide availability claims.
-- **Existing code audit:** local renderers already cover football match context, CricketData innings, tennis score/status, basketball periods, NFL quarters, generic venue/city/capacity facts and football standings. Existing source adapters only retain values present in their current list responses. There is no evidence in the checked-in fixtures to justify adding paid/detail endpoints or a name-only stadium join. Prior research in this file records Wikidata as CC0 but notes no stable identifier match in the current SLI venue records.
-- **Local change, not deployed:** the events table now has contributing-source and missing-detail filters, plus a filtered competition overview with row links. A regression test covers source + missing-detail filtering and overview grouping. Full suite passed (694 tests on this checkout); `compileall`, version check, fixture regeneration and `git diff --check` passed. This is local-only; it does not change collection, publication, feed size or account data.
-- **NOT RUN:** live Home Assistant UI verification, live provider calls or rights review for new data. No test fixtures from the live account are committed.
-- **Next packages:** (1) obtain owner-approved sanitized samples or a local payload export to compare provider fields to normalized fields; (2) add sport-specific decoders only where documented, present in existing payloads and covered by synthetic tests; (3) research a stable-ID-first venue enrichment path and its terms; (4) competition/season profiles beyond existing football standings; (5) operational actions for feed-history compaction need owner-controlled maintenance because squashing the public data repo rewrites history. Dictionary splitting/reader size already has an 8 MiB guard and multipart path; do not change its wire contract without B1 interoperability review.
-
 ## 2 December 2026 — 0.3.36 deployment verified
 
 - Release commit `b82b8cd4f88049b3bc236d3d6249253faab8977b` (PR #61) is installed on the connected Home Assistant. App-only backup `654799e8` was made from 0.3.35 first.
@@ -18,6 +10,28 @@
 - The old disabled-Georgia `iptv_epg_ge` failure alert cleared. Remaining advisories are dictionary size (83% of the 8 MiB reader cap) and public feed history growth (about 8.97 GB/year at the measured rate). Live status still shows API-Sports basketball/hockey backoff and TheSportsDB partial results; these remain provider limits/backoff, not verified release regressions.
 - Release PR did not receive a GitHub Actions check run. The underlying code fix PR #59 passed CI; local release validation passed 693 tests, `compileall`, version consistency and 21 fixture regenerations. Recent Supervisor logs show ingress ready with no errors in the fetched window.
 - No manual sports refresh was triggered. UI verification used the authenticated Home Assistant page and contains no personal playlist/account data. See [`CURRENT_STATUS.md`](CURRENT_STATUS.md) for the live evidence and caveats.
+
+## 2 December 2026 — local event detail triage
+
+- The private events page now filters by contributing source and missing-detail categories, and summarizes competitions in the filtered local window with links back to each category. The full-snapshot coverage table remains unfiltered and labels missing values as observed gaps, not provider-wide absence.
+- Regression test covers source + missing-detail filtering and competition grouping. Validated on the combined tree: full tests, `compileall`, version consistency, feed fixture regeneration and `git diff --check` passed.
+- No provider calls, feed fields/assets, collection or publication behavior changed. Live Home Assistant UI verification NOT RUN; do not deploy until the updated page is reviewed.
+- Next: inspect sanitized existing provider payloads for sport-specific detail fields; only add mappings for documented fields in already-collected responses. Research any venue enrichment with stable IDs and terms before implementation.
+
+## 2 December 2026 — recovered KIPTV Sports feed readiness audit
+
+- Mapped recovered KIPTV 4.1's event/live/catalog and detail models against SLI's public contract. The consumer expects more than event cards: match timeline/statistics/lineups, competition tables/results/brackets, team/player profiles, venue context, and locally resolved broadcast/play actions.
+- Confirmed the main contract gaps: SLI day events are a useful browse foundation, but the public feed does not yet provide the full team/league catalog or KIPTV's detail asset families. Existing local SLI detail rendering is not evidence those fields are in the public projection.
+- Added [`KIPTV_SPORTS_FEED_READINESS.md`](KIPTV_SPORTS_FEED_READINESS.md) with evidence boundaries, a field-by-field map, staged SLI work, and compatibility/rights gates. No KIPTV code, API calls, public assets, or schemas changed.
+- Validation: documentation review and `git diff --check`. Tests, compilation, live providers, current KIPTV artifact/runtime, and provider-rights recheck: NOT RUN.
+
+## 2 December 2026 — local football team-form detail (branch `codex/football-result-history`)
+
+- **Request / observable result:** carry the KIPTV-style recent football form into SLI's local event detail, showing each team's latest available W/D/L sequence only when a fresh standings row exactly matches the event's competition and participant.
+- **Baseline:** `origin/main` at `44ae499`; the existing local detail already joins exact-competition standings and team positions, and the standings decoder validates optional form as W/D/L.
+- **Change:** append up to the five newest form letters from those existing standings rows to the existing collapsed table detail. The sequence is labelled oldest to newest and follows the standings asset's observation time. No new provider calls, storage, schema, feed or publication behavior.
+- **Validation:** focused form tests pass (3/3); full offline suite passes (696 tests); `compileall` and `git diff --check` pass. Golden fixtures regenerated with no asset changes.
+- **NOT RUN:** pyflakes is unavailable in the current Python 3.15 environment; live football-data/standings payloads, Home Assistant browser verification, Android TV consumer changes, or feed publication. The display is local only and introduces no new rights scope.
 
 **Updated:** 12 November 2026  
 **Repository:** `jimmyfazz/SportsLiveInfo` (public; it was private when this section was written on 12 November 2026).  
@@ -780,4 +794,4 @@ Audited the connected 0.3.35 health page: the scheduler and ingress are healthy;
 
 # 2 December 2026 — 0.3.36 release preparation
 
-Prepared App version 0.3.36 from the merged diagnostics fix. The release PR includes the required version metadata, changelog, refreshed publisher-version fixtures and deployment status. Home Assistant remains on 0.3.35 until the release PR passes CI, is merged and is installed after an app-only backup.
+Prepared App version 0.3.36 from the merged diagnostics fix. The release PR included the required version metadata, changelog and refreshed publisher-version fixtures. Deployment and post-update verification are recorded above.

@@ -24,6 +24,8 @@ Legend: `[C]` Codex lead; `[L]` Claude Code lead; `[B]` both review; `[O]` owner
 
 **Current validation:** all 88 offline tests pass on Python 3.12.15. HTTP handler tests use an in-memory transport because this runner denies loopback binds; CI and actual loopback validation remain follow-ups. See [receipt and next steps](CURRENT_STATUS.md). Historic all-TODO and old pass counts do not describe this baseline. Source/installation remains PRIVATE; daily feed PUBLIC.
 
+**Recovered KIPTV consumer readiness:** [KIPTV Sports feed readiness](KIPTV_SPORTS_FEED_READINESS.md) maps the recovered 4.1 Sports models to SLI. The current feed is a useful event-card foundation, but the separate match, catalog, results/bracket, team/player, venue, H2H and highlight families remain consumer-facing gaps. This audit is not an implementation or public-use approval.
+
 ## 0 — prerequisite contract, package, dev tooling (merge in order)
 
 - **CORE-001 [C,B]** Create `pyproject.toml`, Python 3.12+ src-layout, package import, `python -m sportsliveinfo` CLI, lint/typecheck/test config and offline CI. Acceptance: fresh clone import, `--help`, synthetic offline smoke; no required credentials. No third-party network calls.

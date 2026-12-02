@@ -1089,6 +1089,7 @@ class UI(BaseHTTPRequestHandler):
         rows = [row for group in document.get("groups", []) if isinstance(group, dict)
                 for row in group.get("rows", []) if isinstance(row, dict)]
         positions = []
+        forms = []
         for participant in participants:
             key = metadata.participant_key(str(participant or ""))
             matches = [row for row in rows if key and metadata.participant_key(str(row.get("participant") or "")) == key]
@@ -1100,9 +1101,15 @@ class UI(BaseHTTPRequestHandler):
                 return ""
             suffix = "th" if 10 <= position % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(position % 10, "th")
             positions.append("%s %d%s (%d pts)" % (participant, position, suffix, points))
+            form = row.get("form")
+            if isinstance(form, str) and re.fullmatch(r"[WDL]{1,10}", form):
+                recent = form[-5:]
+                forms.append("%s %s" % (participant, " ".join(recent)))
         quality = "" if document.get("table_complete") is True else ", partial table"
-        return "Table %s: %s vs %s%s, updated %s" % (
-            document.get("season", ""), positions[0], positions[1], quality, when(document.get("observed_at")))
+        context = "Table %s: %s vs %s" % (document.get("season", ""), positions[0], positions[1])
+        if forms:
+            context += "; Recent form (oldest to newest): " + " · ".join(forms)
+        return "%s%s, updated %s" % (context, quality, when(document.get("observed_at")))
 
     def _cricket_scorecard(self, event):
         """Render compact CricketData innings scores only inside the local Home Assistant admin UI."""
