@@ -3,6 +3,14 @@
 > **Current documentation context — reviewed 12 November 2026.** Experimental v0.3.1 source is present (13 Nov code audit fixes: see docs/archive/CODE_AUDIT_AND_FIXES_2026-11-13.md). Current source/test evidence and open deployment gates are centralized in CURRENT_STATUS; historical version receipts elsewhere are not current pass claims.
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](CURRENT_STATUS.md).
 
+## 2 December 2026 — 0.3.37 release and Home Assistant verification
+
+- PR #66 merged as `e2cd459d2b979cfb5264c5d6a80c6b0654e29367`; release CI passed. The candidate passed 697 local tests, compileall, version consistency and fixture regeneration.
+- Before update, two app-only backups of 0.3.36 were confirmed (`f2f30efa`, `50d20e5c`); neither was removed. Home Assistant now reports 0.3.37, started, no update pending. Supervisor log: `Ingress HTTP ready on internal port 8099`.
+- The authenticated Sports events page shows 3,344 rows from the retained 17:06 UTC snapshot. Combined `api_sports` source and missing venue-capacity filters return 676 events in 13 competition groups. The filter interaction is verified; this is not evidence of a fresh collection.
+- No sports refresh or feed publish was triggered. A post-update diagnostics page check was NOT RUN. No TV/device verification was performed.
+- Local checkout is consolidated on clean `main` at the release merge commit. Storage audit: SLI retains normalized per-source events and merged events, not raw provider response bodies. Retrospective analysis can verify only fields that survived normalization. Further parser-gap work needs a controlled, quota-aware source sample; do not retain raw provider bodies or publish added detail without rights approval.
+
 ## 2 December 2026 — 0.3.36 deployment verified
 
 - Release commit `b82b8cd4f88049b3bc236d3d6249253faab8977b` (PR #61) is installed on the connected Home Assistant. App-only backup `654799e8` was made from 0.3.35 first.
