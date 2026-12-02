@@ -221,7 +221,8 @@ class GoldenFixtureContractTests(unittest.TestCase):
         self.assertTrue(any(s["id"] == "ge.setanta.sports.1" for s in channels["services"]))
         self.assertTrue(any(f["id"] == "now_sports_hk" for f in channels["families"]))
         guide_ids = {g["id"] for g in channels["guide_catalogue"]}
-        self.assertTrue({"epgshare_hk", "iptv_epg_ge", "mjh_nz", "mjh_au_sydney"} <= guide_ids)
+        self.assertTrue({"epgshare_hk", "mjh_nz", "mjh_au_sydney"} <= guide_ids)
+        self.assertNotIn("iptv_epg_ge", guide_ids)  # GE1 is missing from the upstream index (HTTP 404).
         self.assertNotIn("mjh_sky_uk", guide_ids)
         self.assertFalse(any(g["automatic_fallback"] for g in channels["guide_catalogue"]))
 
