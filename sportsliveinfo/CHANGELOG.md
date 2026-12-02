@@ -13,6 +13,11 @@
 - The existing football-data match-list response's half-time, full-time, extra-time and penalty score pairs plus duration are now bounded and shown in the local football detail panel. No extra API call is made. Knockout score periods remain outside published score fields and the existing source approval gate is unchanged.
 - Added synthetic tests for valid and rejected score-period values.
 
+## Unreleased — local basketball quarter scores
+
+- API-Sports basketball quarter and overtime scores already present in its games response are now shown in local match detail. Integer-pair validation is strict; no follow-up request is made, and the detail remains excluded from feed assets and publication rights paths.
+- Added tests for parsing, event fusion, rendering, invalid values and feed exclusion.
+
 ## Unreleased — KIPTV sports feed comparison (documentation)
 
 - Added a dated audit of KIPTV 4.1-fire sports client/source evidence, live detail endpoint samples, exact referenced SLI event-asset counts, the distinction from manifest selected-event coverage, and rights-gated SLI improvement candidates. No runtime or feed behavior changed. See [`docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md`](../docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md).

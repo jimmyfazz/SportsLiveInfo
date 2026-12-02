@@ -895,6 +895,9 @@ class UI(BaseHTTPRequestHandler):
         tennis_detail = self._tennis_match_detail(event)
         if tennis_detail:
             details.append(tennis_detail)
+        basketball_detail = self._basketball_match_detail(event)
+        if basketball_detail:
+            details.append(basketball_detail)
         venue = event.get("venue")
         venue_parts = [value.strip() for value in (venue, event.get("venue_city"), event.get("venue_country") or event.get("country"))
                        if isinstance(value, str) and value.strip()]
@@ -953,6 +956,24 @@ class UI(BaseHTTPRequestHandler):
             if isinstance(value, str) and value.strip():
                 items.append(label + " " + value.strip()[:60])
         return "Tennis · " + " · ".join(items) if items else ""
+
+    @staticmethod
+    def _basketball_match_detail(event):
+        """Render quarter scores already present in the API-Sports games response, locally only."""
+        if event.get("sport") != "basketball" or not isinstance(event.get("basketball_detail"), dict):
+            return ""
+        scores = event["basketball_detail"].get("period_scores")
+        if not isinstance(scores, dict):
+            return ""
+        labels = (("quarter_1", "Q1"), ("quarter_2", "Q2"), ("quarter_3", "Q3"),
+                  ("quarter_4", "Q4"), ("over_time", "OT"))
+        items = []
+        for key, label in labels:
+            pair = scores.get(key)
+            if isinstance(pair, list) and len(pair) == 2 and all(
+                    isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 999 for value in pair):
+                items.append("%s %d–%d" % (label, pair[0], pair[1]))
+        return "Basketball periods · " + " · ".join(items) if items else ""
 
     @staticmethod
     def _local_standings_summary(event, standings_docs):

@@ -1173,6 +1173,19 @@ def api_sports_games_events(data, source_id, sport):
             score = _score_of(points.get("home"), points.get("away"), short, event["status_normalized"])
             if score and sport in SCORE_SPORTS:
                 event["score"] = score
+            # Basketball quarter scores are already embedded in the games response. Keep them
+            # local-only for the admin detail view; do not add a follow-up request or feed field.
+            if sport == "basketball":
+                quarter_scores = {}
+                home_periods = points.get("home") if isinstance(points.get("home"), dict) else {}
+                away_periods = points.get("away") if isinstance(points.get("away"), dict) else {}
+                for key in ("quarter_1", "quarter_2", "quarter_3", "quarter_4", "over_time"):
+                    home_value, away_value = home_periods.get(key), away_periods.get(key)
+                    if all(isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 999
+                           for value in (home_value, away_value)):
+                        quarter_scores[key] = [home_value, away_value]
+                if quarter_scores:
+                    event["basketball_detail"] = {"period_scores": quarter_scores}
             crests = _api_sports_crests(source_id, teams)
             if crests:
                 event["participant_crests"] = crests

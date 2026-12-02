@@ -421,6 +421,11 @@ def merge_events(events):
                               if r.get("source_id") == "tennis_api" and isinstance(r.get("tennis_detail"), dict)), None)
         if tennis_detail:
             primary["tennis_detail"] = tennis_detail
+        basketball_detail = next((r.get("basketball_detail") for r in rows
+                                  if r.get("source_id") == "api_sports_basketball"
+                                  and isinstance(r.get("basketball_detail"), dict)), None)
+        if primary.get("sport") == "basketball" and basketball_detail:
+            primary["basketball_detail"] = basketball_detail
         # Preserve venue facts present on an event source, but only borrow a fact when contributors agree.
         # This keeps the display useful without turning a cross-provider disagreement into a guessed location.
         for field in ("venue_city", "venue_capacity"):
