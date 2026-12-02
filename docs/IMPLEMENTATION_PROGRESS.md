@@ -3,6 +3,13 @@
 > **Current documentation context — reviewed 12 November 2026.** Experimental v0.3.1 source is present (13 Nov code audit fixes: see docs/archive/CODE_AUDIT_AND_FIXES_2026-11-13.md). Current source/test evidence and open deployment gates are centralized in CURRENT_STATUS; historical version receipts elsewhere are not current pass claims.
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](CURRENT_STATUS.md).
 
+## 2 December 2026 — recovered KIPTV Sports feed readiness audit
+
+- Mapped recovered KIPTV 4.1's event/live/catalog and detail models against SLI's public contract. The consumer expects more than event cards: match timeline/statistics/lineups, competition tables/results/brackets, team/player profiles, venue context, and locally resolved broadcast/play actions.
+- Confirmed the main contract gaps: SLI day events are a useful browse foundation, but the public feed does not yet provide the full team/league catalog or KIPTV's detail asset families. Existing local SLI detail rendering is not evidence those fields are in the public projection.
+- Added [`KIPTV_SPORTS_FEED_READINESS.md`](KIPTV_SPORTS_FEED_READINESS.md) with evidence boundaries, a field-by-field map, staged SLI work, and compatibility/rights gates. No KIPTV code, API calls, public assets, or schemas changed.
+- Validation: documentation review and `git diff --check`. Tests, compilation, live providers, current KIPTV artifact/runtime, and provider-rights recheck: NOT RUN.
+
 **Updated:** 12 November 2026  
 **Repository:** `jimmyfazz/SportsLiveInfo` (public; it was private when this section was written on 12 November 2026).  
 **Historical v0.2 development branch:** `feat/haos-epg-coverage-openligadb-v0.2-20261112`; PR #2. Historical PR #1 delivered v0.1.0.

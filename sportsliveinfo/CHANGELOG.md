@@ -2,18 +2,23 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — recovered KIPTV Sports readiness audit
+
+- Documented how recovered KIPTV 4.1's Sports consumer models map to SLI's current feed and which catalogue, detail, multi-sport coverage, ordering and broadcast-identity gaps remain before a new reader can use the feed comprehensively.
+- Documentation only. No provider calls, schemas, public feed assets, credentials, or runtime settings changed. See `docs/KIPTV_SPORTS_FEED_READINESS.md`.
+
 ## 0.3.36 — Diagnostics recovery
 
 ### Release summary
 
 - Packages the disabled-source health-alert recovery fix and retires the unavailable Georgia GE1 EPGShare endpoint. No new provider requests or feed schema changes; cached guide data is retained.
-- The merged code fix passed the 693-test suite and GitHub Actions. This release raises the Home Assistant App version to 0.3.36; deployment and post-update diagnostics are pending.
+- The merged code fix passed the 693-test suite and GitHub Actions. Version 0.3.36 was installed after app-only backup `654799e8`; post-update diagnostics showed a successful collection and publish with no failing sources.
 
 ### diagnostics follow-up
 
 - Health now limits source-failure alerts to currently enabled providers, so old failures from disabled or retired sources clear instead of lingering indefinitely.
 - Retired the Georgia EPGShare GE1 catalog entry after the live collector recorded HTTP 404 and the publisher index contained no GE1 file. Cached data is not deleted; the unavailable source is no longer selectable or retried.
-- Offline validation: full suite passed (693 tests), `compileall` passed, and all 21 feed fixtures regenerated. No Home Assistant update was made.
+- Offline validation: full suite passed (693 tests), `compileall` passed, and all 21 feed fixtures regenerated. Home Assistant update verification is recorded in `docs/CURRENT_STATUS.md`.
 
 ## 0.3.35 — Sport detail and coverage
 
