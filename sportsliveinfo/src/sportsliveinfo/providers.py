@@ -1214,8 +1214,8 @@ def api_sports_games_events(data, source_id, sport):
             score = _score_of(points.get("home"), points.get("away"), short, event["status_normalized"])
             if score and sport in SCORE_SPORTS:
                 event["score"] = score
-            # Basketball and NFL quarter scores are embedded in their games responses. Keep them
-            # local-only for the admin detail view; do not add a follow-up request or feed field.
+            # Basketball/NFL periods and Baseball innings are embedded in their games responses.
+            # Keep sport detail local-only; do not add a follow-up request or feed field.
             if sport in ("basketball", "american_football"):
                 quarter_scores = {}
                 home_periods = points.get("home") if isinstance(points.get("home"), dict) else {}
@@ -1229,6 +1229,10 @@ def api_sports_games_events(data, source_id, sport):
                 if quarter_scores:
                     detail_key = "american_football_detail" if sport == "american_football" else "basketball_detail"
                     event[detail_key] = {"period_scores": quarter_scores}
+            if sport == "baseball":
+                baseball_detail = _api_sports_baseball_detail(points)
+                if baseball_detail:
+                    event["baseball_detail"] = baseball_detail
             crests = _api_sports_crests(source_id, teams)
             if crests:
                 event["participant_crests"] = crests
@@ -1239,6 +1243,52 @@ def api_sports_games_events(data, source_id, sport):
         except (ValueError, KeyError, TypeError, OverflowError):
             continue
     return events
+
+
+def _api_sports_baseball_detail(scores):
+    """Normalize innings, hits and errors already embedded in API-Sports games rows; local-only."""
+    if not isinstance(scores, dict):
+        return None
+    sides = {side: scores.get(side) if isinstance(scores.get(side), dict) else {}
+             for side in ("home", "away")}
+    detail = {}
+    side_stats = {}
+    for side, values in sides.items():
+        stats = {}
+        for field in ("hits", "errors"):
+            value = values.get(field)
+            if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99:
+                stats[field] = value
+        if stats:
+            side_stats[side] = stats
+    if side_stats:
+        detail["team_stats"] = side_stats
+
+    innings_by_side = {}
+    for side, values in sides.items():
+        raw_innings = values.get("innings") if isinstance(values.get("innings"), dict) else {}
+        innings_by_side[side] = {str(key).strip().lower(): value for key, value in raw_innings.items()}
+    inning_keys = set()
+    for innings in innings_by_side.values():
+        for key in innings:
+            text = str(key).strip().lower()
+            if text == "extra" or text.isdigit() and len(text) <= 2 and 1 <= int(text) <= 20:
+                inning_keys.add(text)
+
+    def inning_order(value):
+        return (1, 0) if value == "extra" else (0, int(value))
+
+    rows = []
+    for key in sorted(inning_keys, key=inning_order)[:21]:
+        pair = []
+        for side in ("home", "away"):
+            value = innings_by_side[side].get(key)
+            pair.append(value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 else None)
+        if any(value is not None for value in pair):
+            rows.append({"inning": key, "runs": pair})
+    if rows:
+        detail["innings"] = rows
+    return detail or None
 
 
 def api_sports_mma_events(data, source_id="api_sports_mma"):
