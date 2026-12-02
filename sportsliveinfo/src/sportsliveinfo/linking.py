@@ -413,6 +413,47 @@ def merge_events(events):
     for rows in groups.values():
         rows.sort(key=_quality)
         primary = dict(rows[0])
+        football_detail = next((r.get("football_detail") for r in rows
+                                if r.get("source_id") == "football_data" and isinstance(r.get("football_detail"), dict)), None)
+        if football_detail:
+            primary["football_detail"] = football_detail
+        # Preserve venue facts present on an event source, but only borrow a fact when contributors agree.
+        # This keeps the display useful without turning a cross-provider disagreement into a guessed location.
+        for field in ("venue_city", "venue_capacity"):
+            provenance_field = field + "_source_ids"
+            def fact_value(row):
+                value = row.get(field)
+                if field == "venue_city":
+                    return value.strip()[:100] if isinstance(value, str) and value.strip() else None
+                return value if isinstance(value, int) and not isinstance(value, bool) \
+                    and 1 <= value <= 2_000_000 else None
+
+            if primary.get(field) not in (None, ""):
+                primary_value = fact_value(primary)
+                source_ids = set()
+                for row in rows:
+                    if primary_value is None or fact_value(row) != primary_value:
+                        continue
+                    row_sources = row.get(provenance_field)
+                    if isinstance(row_sources, list):
+                        source_ids.update(source for source in row_sources if isinstance(source, str) and source)
+                    elif isinstance(row.get("source_id"), str) and row["source_id"]:
+                        source_ids.add(row["source_id"])
+                primary[provenance_field] = sorted(source_ids)
+                continue
+            contributors = [(row, fact_value(row)) for row in rows if fact_value(row) is not None]
+            candidates = [value for _, value in contributors]
+            values = set(candidates)
+            if len(values) == 1:
+                primary[field] = next(iter(values))
+                source_ids = set()
+                for row, _ in contributors:
+                    row_sources = row.get(provenance_field)
+                    if isinstance(row_sources, list):
+                        source_ids.update(source for source in row_sources if isinstance(source, str) and source)
+                    elif isinstance(row.get("source_id"), str) and row["source_id"]:
+                        source_ids.add(row["source_id"])
+                primary[provenance_field] = sorted(source_ids)
         sources = sorted({r["source_id"] for r in rows})
         families = sorted({SPORT_FAMILY.get(s, s) for s in sources})
         starts = {r["source_id"]: r["start_utc"] for r in rows}
@@ -431,6 +472,12 @@ def merge_events(events):
         primary.pop("score", None)
         if scores:
             primary["scores"] = scores
+        cricket_detail = next((r for r in rows if r.get("source_id") == "cricketdata"
+                               and isinstance(r.get("cricket_scorecard"), list) and r["cricket_scorecard"]), None)
+        if primary.get("sport") == "cricket" and cricket_detail:
+            primary["cricket_scorecard"] = cricket_detail["cricket_scorecard"]
+            if cricket_detail.get("cricket_scorecard_observed_at"):
+                primary["cricket_scorecard_observed_at"] = cricket_detail["cricket_scorecard_observed_at"]
         if len(rows) > 1 and primary.get("sport") in SCORE_SPORTS and any(r["source_id"] in SCORE_ELIGIBLE for r in rows):
             primary["score_align"] = align
         primary.update({

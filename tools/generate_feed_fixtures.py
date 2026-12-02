@@ -89,11 +89,13 @@ SNAPSHOTS = {
     ],
     "jolpica": [
         _e(id="f1:2026:22:race", source_id="jolpica", sport="motorsport", competition="Formula 1", event_type="race", session="race",
-           title="Las Vegas Grand Prix", start_utc="2026-11-21T06:00:00+00:00", venue="Las Vegas Strip Circuit", country="USA"),
+           title="Las Vegas Grand Prix", season="2026", round="22", circuit_id="sample_circuit",
+           start_utc="2026-11-21T06:00:00+00:00", venue="Las Vegas Strip Circuit", country="USA"),
     ],
     "openf1": [
         _e(id="openf1:9999", source_id="openf1", sport="motorsport", competition="Formula 1", event_type="Race", session="race",
-           title="Formula 1 United States — Race", start_utc="2026-11-21T06:00:00+00:00", end_utc="2026-11-21T08:00:00+00:00"),
+           title="Formula 1 United States — Race", season="2026", circuit_id="sample_circuit",
+           start_utc="2026-11-21T06:00:00+00:00", end_utc="2026-11-21T08:00:00+00:00"),
     ],
     "cricketdata": [
         _e(id="cricketdata:ash1:d%d" % d, source_id="cricketdata", sport="cricket", competition="The Ashes 2026-27", match_type="test",

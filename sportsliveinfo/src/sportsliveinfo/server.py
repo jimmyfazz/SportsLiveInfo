@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import __version__, coverage, dictionary, feed, health, linking, providers, taxonomy
+from . import __version__, coverage, dictionary, feed, health, linking, metadata, providers, standings, taxonomy
 from .storage import utcnow
 
 LOGGER = logging.getLogger(__name__)
@@ -795,7 +795,7 @@ class UI(BaseHTTPRequestHandler):
             e(first.get("channel_name", "")), e(first_market),
             " +%d" % (len(candidates) - 1) if len(candidates) > 1 else "", "".join(items))
 
-    def _event_row(self, event, fmt="%d %b %H:%M %Z", show_sport=False):
+    def _event_row(self, event, fmt="%d %b %H:%M %Z", show_sport=False, standings_docs=None):
         sources = event.get("sources") or [event.get("source_id", "")]
         if event.get("origin") == "guide_listing":
             # Not from an event source: the TV guides list it as live (private, never published).
@@ -814,9 +814,237 @@ class UI(BaseHTTPRequestHandler):
             category = "%s · %s" % (event.get("sport_label") or taxonomy.SPORTS.get(event.get("sport"), ("Other",))[0], category)
         competition = event.get("competition", "")
         sub = "" if not competition or competition == event.get("category_label") else competition
+        detail = (self._local_event_detail(event, standings_docs) + self._cricket_scorecard(event)
+                  + self._football_match_detail(event)) if show_sport else ""
         return '<tr><td>%s%s</td><td>%s<br><small>%s</small></td><td>%s%s</td><td>%s</td></tr>' % (
-            e(self._uk_time(event, fmt)), pill, e(event.get("title", "")), e(confidence),
+            e(self._uk_time(event, fmt)), pill, e(event.get("title", "")), e(confidence) + detail,
             e(category), ('<br><small>%s</small>' % e(sub)) if sub else "", self._channel_cell(event))
+
+    def _local_detail_coverage(self, events):
+        """Summarize real local event-field presence without claiming provider-wide availability."""
+        if not events:
+            return ""
+        approvals = feed.score_approvals(self.store.config())
+        by_sport = {}
+        for event in events:
+            sport = str(event.get("sport") or "other")
+            row = by_sport.setdefault(sport, {"events": 0, "participants": 0, "scores": 0, "venues": 0,
+                                               "venue_locations": 0, "venue_capacities": 0,
+                                               "season_round_session": 0, "cricket_innings": 0, "combat_weight": 0})
+            row["events"] += 1
+            if isinstance(event.get("participants"), list) and any(event["participants"]):
+                row["participants"] += 1
+            if feed.published_score(event, list((event.get("scores") or {}).values()), approvals,
+                                    event.get("status_normalized"), final_only=False):
+                row["scores"] += 1
+            if isinstance(event.get("venue"), str) and event["venue"].strip():
+                row["venues"] += 1
+            if isinstance(event.get("venue_city"), str) and event["venue_city"].strip():
+                row["venue_locations"] += 1
+            if isinstance(event.get("venue_capacity"), int) and not isinstance(event.get("venue_capacity"), bool) \
+                    and 1 <= event["venue_capacity"] <= 2_000_000:
+                row["venue_capacities"] += 1
+            if any(isinstance(event.get(key), str) and event[key].strip()
+                   for key in ("season", "round", "stage", "session", "session_label")):
+                row["season_round_session"] += 1
+            if event.get("sport") == "cricket" and isinstance(event.get("cricket_scorecard"), list) and event["cricket_scorecard"]:
+                row["cricket_innings"] += 1
+            if event.get("sport") in ("boxing", "mma") and isinstance(event.get("weight_class"), str) \
+                    and event["weight_class"].strip():
+                row["combat_weight"] += 1
+        rows = []
+        for sport in sorted(by_sport, key=taxonomy.sport_order):
+            data = by_sport[sport]
+            label = taxonomy.SPORTS.get(sport, (sport.replace("_", " ").title(),))[0]
+            rows.append("<tr><td>%s</td><td>%d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td>"
+                        "<td>%d / %d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td></tr>" % (
+                            e(label), data["events"], data["participants"], data["events"], data["scores"], data["events"],
+                            data["venues"], data["events"], data["season_round_session"], data["events"],
+                            data["cricket_innings"], data["events"], data["combat_weight"], data["events"],
+                            data["venue_locations"], data["events"], data["venue_capacities"], data["events"]))
+        return ('<details class="card" style="margin-bottom:14px"><summary>Detail-field availability in this local snapshot</summary>'
+                '<p class="help">Counts are event rows in this collected window, not provider-wide coverage. Scores count only when their source passes the existing score approval gate. A missing field here does not prove the upstream lacks it.</p>'
+                '<table><tr><th>Sport</th><th>Events</th><th>Participants</th><th>Approved scores</th><th>Venue</th>'
+                '<th>Season / round / session</th><th>Cricket innings</th><th>Combat weight class</th>'
+                '<th>Venue city</th><th>Venue capacity</th></tr>%s</table></details>') % "".join(rows)
+
+    def _local_event_detail(self, event, standings_docs=None):
+        """Show only already-collected, owner-approved local event details; this does not change feed output."""
+        details = []
+        score = feed.published_score(event, list((event.get("scores") or {}).values()),
+                                     feed.score_approvals(self.store.config()),
+                                     event.get("status_normalized"), final_only=False)
+        participants = event.get("participants") or []
+        if score and len(participants) == 2:
+            label = "%s %d–%d %s" % (participants[0], score["home"], score["away"], participants[1])
+            if score.get("period"):
+                label += " · " + score["period"]
+            details.append(label)
+        season = event.get("season")
+        if isinstance(season, str) and season.strip():
+            details.append("Season " + season.strip())
+        round_stage = event.get("round") or event.get("stage")
+        if isinstance(round_stage, str) and round_stage.strip():
+            details.append(round_stage.strip())
+        session = event.get("session_label") or event.get("session")
+        if isinstance(session, str) and session.strip():
+            details.append(session.strip())
+        if event.get("sport") in ("boxing", "mma") and isinstance(event.get("weight_class"), str):
+            if event["weight_class"].strip():
+                details.append(event["weight_class"].strip())
+        venue = event.get("venue")
+        venue_parts = [value.strip() for value in (venue, event.get("venue_city"), event.get("venue_country") or event.get("country"))
+                       if isinstance(value, str) and value.strip()]
+        if venue_parts:
+            details.append(" · ".join(venue_parts))
+        city_sources = self._venue_fact_sources(event, "venue_city")
+        if event.get("venue_city") and city_sources:
+            details.append("Location source: " + ", ".join(city_sources))
+        capacity = event.get("venue_capacity")
+        if isinstance(capacity, int) and not isinstance(capacity, bool) and 1 <= capacity <= 2_000_000:
+            capacity_label = "Venue capacity %s" % format(capacity, ",")
+            capacity_sources = self._venue_fact_sources(event, "venue_capacity")
+            if capacity_sources:
+                capacity_label += " · source: " + ", ".join(capacity_sources)
+            details.append(capacity_label)
+        if event.get("ppv") is True:
+            details.append("PPV event marker")
+        table_note = self._local_standings_summary(event, standings_docs)
+        output = "<br><small>%s</small>" % e(" · ".join(details)) if details else ""
+        if table_note:
+            output += '<br><details><summary>Current table positions</summary><small>%s</small></details>' % e(table_note)
+        return output
+
+    @staticmethod
+    def _venue_fact_sources(event, field):
+        labels = {
+            "api_sports": "API-Sports", "football_data": "football-data.org",
+            "openligadb": "OpenLigaDB", "thesportsdb": "TheSportsDB",
+        }
+        raw = event.get(field + "_source_ids")
+        if not isinstance(raw, list):
+            raw = [event.get("source_id")]
+        return sorted({labels.get(source, source) for source in raw if isinstance(source, str) and source})
+
+    @staticmethod
+    def _local_standings_summary(event, standings_docs):
+        """Link a football event to a current table by exact competition and unique normalized team names."""
+        if event.get("sport") != "football" or not event.get("competition_id") or not standings_docs:
+            return ""
+        document = next((doc for doc in standings_docs
+                         if doc.get("competition_id") == event.get("competition_id")), None)
+        participants = event.get("participants")
+        if not document or not isinstance(participants, list) or len(participants) != 2:
+            return ""
+        rows = [row for group in document.get("groups", []) if isinstance(group, dict)
+                for row in group.get("rows", []) if isinstance(row, dict)]
+        positions = []
+        for participant in participants:
+            key = metadata.participant_key(str(participant or ""))
+            matches = [row for row in rows if key and metadata.participant_key(str(row.get("participant") or "")) == key]
+            if len(matches) != 1:
+                return ""
+            row = matches[0]
+            position, points = row.get("position"), row.get("points")
+            if not isinstance(position, int) or not isinstance(points, int):
+                return ""
+            suffix = "th" if 10 <= position % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(position % 10, "th")
+            positions.append("%s %d%s (%d pts)" % (participant, position, suffix, points))
+        quality = "" if document.get("table_complete") is True else ", partial table"
+        return "Table %s: %s vs %s%s, updated %s" % (
+            document.get("season", ""), positions[0], positions[1], quality, when(document.get("observed_at")))
+
+    def _cricket_scorecard(self, event):
+        """Render compact CricketData innings scores only inside the local Home Assistant admin UI."""
+        rows = event.get("cricket_scorecard")
+        if event.get("sport") != "cricket" or not isinstance(rows, list) or not rows:
+            return ""
+        items = []
+        for row in rows[:12]:
+            if not isinstance(row, dict):
+                continue
+            label = row.get("inning") if isinstance(row.get("inning"), str) else "Innings"
+            parts = []
+            for key, shown in (("runs", "runs"), ("wickets", "wickets")):
+                value = row.get(key)
+                if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                    parts.append("%d %s" % (value, shown))
+            overs = row.get("overs")
+            if isinstance(overs, str) and re.fullmatch(r"\d{1,3}(?:\.\d{1,2})?", overs):
+                parts.append("%s overs" % overs)
+            if parts:
+                items.append("<li>%s: %s</li>" % (e(label), e(" · ".join(parts))))
+        if not items:
+            return ""
+        observed = when(event.get("cricket_scorecard_observed_at"))
+        return ('<br><details><summary>Innings scores · CricketData (local only)</summary><ul>%s</ul>'
+                '<small>Source update: %s · Compact summary only; no ball-by-ball or full scorecard.</small></details>') % (
+                    "".join(items), e(observed))
+
+    @staticmethod
+    def _football_match_detail(event):
+        """Render detail already present in the football-data match-list payload; no follow-up request is made."""
+        detail = event.get("football_detail")
+        if event.get("sport") != "football" or not isinstance(detail, dict):
+            return ""
+        timeline = []
+        for item in detail.get("timeline", [])[:100] if isinstance(detail.get("timeline"), list) else []:
+            if not isinstance(item, dict):
+                continue
+            minute = item.get("minute")
+            minute_label = ("%d%s′" % (minute, "+%d" % item["extra_minute"] if isinstance(item.get("extra_minute"), int)
+                                         and not isinstance(item.get("extra_minute"), bool) and item["extra_minute"] else "")
+                            if isinstance(minute, int) and not isinstance(minute, bool) else "")
+            kind = item.get("kind")
+            if kind == "goal":
+                text = "Goal: " + (item.get("player") or "")
+                if item.get("detail") and item["detail"] != "REGULAR":
+                    text += " · " + item["detail"].replace("_", " ").title()
+                if item.get("assist"):
+                    text += " (assist: " + item["assist"] + ")"
+            elif kind == "booking":
+                text = (item.get("detail") or "Card").replace("_", " ").title() + ": " + (item.get("player") or "")
+            elif kind == "substitution":
+                text = "Substitution: %s → %s" % (item.get("player_out") or "", item.get("player_in") or "")
+            else:
+                continue
+            if item.get("team"):
+                text += " · " + item["team"]
+            timeline.append("<li>%s%s</li>" % (e(minute_label), (" · " if minute_label else "") + e(text)))
+        teams = []
+        for side in detail.get("teams", [])[:2] if isinstance(detail.get("teams"), list) else []:
+            if not isinstance(side, dict):
+                continue
+            label = side.get("name") or ("Home" if side.get("side") == "home" else "Away")
+            players = []
+            for field, title in (("starters", "Starting XI"), ("bench", "Bench")):
+                entries = side.get(field) if isinstance(side.get(field), list) else []
+                names = []
+                for player in entries[:30]:
+                    if not isinstance(player, dict) or not isinstance(player.get("name"), str):
+                        continue
+                    value = player["name"]
+                    if isinstance(player.get("shirt"), int) and not isinstance(player.get("shirt"), bool):
+                        value = "%d. %s" % (player["shirt"], value)
+                    if isinstance(player.get("position"), str) and player["position"]:
+                        value += " · " + player["position"]
+                    names.append(e(value))
+                if names:
+                    players.append("<small><b>%s</b>: %s</small>" % (e(title), ", ".join(names)))
+            meta = []
+            for field, title in (("formation", "Formation"), ("coach", "Coach")):
+                if isinstance(side.get(field), str) and side[field]:
+                    meta.append("%s %s" % (title, e(side[field])))
+            if players or meta:
+                teams.append("<p><b>%s</b>%s%s</p>" % (
+                    e(label), " · " + " · ".join(meta) if meta else "", "<br>".join(players)))
+        if not timeline and not teams:
+            return ""
+        parts = []
+        if timeline:
+            parts.append("<ul>%s</ul>" % "".join(timeline))
+        parts.extend(teams)
+        return '<br><details><summary>Match detail · football-data.org (local only)</summary>%s</details>' % "".join(parts)
 
     def today(self, query=None):
         snapshot = self.store.snapshot("today")
@@ -892,6 +1120,7 @@ class UI(BaseHTTPRequestHandler):
         snapshot = self.store.snapshot("sports")
         data = snapshot["data"] if snapshot else {}
         events = data.get("events", [])
+        standings_docs = standings.documents(self.store, self.store.config())
         sport, category, text = query.get("sport", ""), query.get("category", ""), query.get("q", "").casefold()
         with_guide = query.get("guide") == "1"
         uk_date = query.get("date", "")
@@ -923,6 +1152,7 @@ class UI(BaseHTTPRequestHandler):
                 body += '<tr><td>%s</td><td>%s</td><td>%s</td></tr>' % (
                     e(providers.SPORTS.get(name, (name,))[0]), e(row["window_fixtures"]), e(row["exclusive_fixtures"]))
             body += '</table></details>'
+        body += self._local_detail_coverage(events)
         body += '<section class="card">%s<h3>%s of %s events</h3><p class="help">%s · Data is private on this Home Assistant instance.</p>' % (
             filters, e(len(shown)), e(len(events)), e(snapshot["updated_at"] if snapshot else "No sporting snapshot yet"))
         body += '<table><tr><th>UK start time</th><th>Category and competition</th><th>Event and sources</th><th>Channel</th></tr>'
@@ -933,7 +1163,8 @@ class UI(BaseHTTPRequestHandler):
         except ValueError:
             page = 1
         start = (page - 1) * page_size
-        body += ''.join(self._event_row(ev, show_sport=True) for ev in shown[start:start + page_size]) + '</table>'
+        body += ''.join(self._event_row(ev, show_sport=True, standings_docs=standings_docs)
+                        for ev in shown[start:start + page_size]) + '</table>'
         if page_count > 1:
             links = []
             for target, label in ((page - 1, "Previous"), (page + 1, "Next")):

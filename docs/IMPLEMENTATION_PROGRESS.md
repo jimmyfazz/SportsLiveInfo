@@ -617,3 +617,100 @@ Decisions: CA-09 no change; CA-18 live refresh 15 minutes; CA-16 wrestling and s
 - **Count:** public manifest says 2,931 selected/collected records; 12 referenced event assets contain 1,335 unique rows (456 core, 879 extra). Current upstream `feed.py` confirms `coverage.events` counts selected events, while `engine.py` regression logic compares per-day published asset records. This is a scope distinction, not a confirmed publication defect.
 - **Validation:** documentation-only; `git diff --check` passed locally. Test suite not run. No feed, app, Home Assistant, B1 or KIP changes.
 - **Status:** audit and references are on this documentation branch; PR and merge pending.
+
+## 30 November 2026 — KIPTV detail parity follow-up
+
+- **Branch:** `codex/kiptv-sli-detail-followup-20261130`, based on fetched upstream `b0864f2` (0.3.34). This is a documentation-only follow-up to the existing audit; it does not change provider code, feed data, schema, B1 or KIP.
+- **Original APK runtime:** KIPTV 4.1-fire/v37 was installed and launched on a clean, separate Android TV API 34 AVD (`emulator-5556`). Sports screen capture at 1920×1080 confirmed the top nav, date rail, featured event, competition rails and event cards, with D-pad movement through the date/competition rails. The run did not open an event detail. No credentials or playlist data were entered. Temporary captures remain outside Git.
+- **Reconstruction:** owner-reported source-rebuild commit `a5c985a` has a clean assemble and 16/16 unit tests, with a connected screen/navigation slice, but no real backend or playback. It is explicitly recorded as reconstructed-project evidence, not original KIPTV parity; details are in `docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md`.
+- **Proposal:** add measured per-sport/per-detail coverage, then an additive sparse detail contract for event/competition/team/person data, typed for each sport and source/time/rights aware. Keep compact event rows, size caps, source quota and broadcast-confidence gates. The full staged proposal and unsupported claims are documented in the audit addendum.
+- **Validation:** documentation-only; `git diff --check` passed; no test suite run and no feed publication. Host DNS currently failed for `sports.kiptv.app`, so its latest catalog could not be revalidated.
+- **Status:** local worktree update; not pushed or merged.
+
+## 1 December 2026 — SLI published detail coverage baseline
+
+- **Branch:** `codex/sports-detail-pipeline-20261201`, based on the local KIPTV audit follow-up commit, itself based on fetched upstream `b0864f2` (0.3.34).
+- **Changes:** `feed.py` now reports exact rows in listed event day assets (`published_window`) separately from legacy selected-snapshot totals, including per-day/core/extra/history counts and published standings competitions. It reports per-sport presence counts for currently emitted detail fields, plus event IDs represented in the optional live and live-score overlay. The event adapters preserve explicit season labels where supplied and publish F1 circuit IDs/rounds; no season or circuit value is inferred from dates/names.
+- **Contract/docs:** added optional manifest capabilities `published_window_coverage` and `event_detail_coverage`; extended manifest and event schemas, the SLI contract, changelog and KIPTV audit. `sli/1.7` remains backward-compatible; existing readers ignore the additions.
+- **Data/risk:** no provider calls, keys, external datasets, feed publication, Home Assistant deployment, B1 or KIP changes. This establishes coverage measurement and enriches existing event data; timelines, match statistics, lineups, competition/team/person profiles and sport-specific results are still not collected.
+- **Validation:** schema JSON parses, `git diff --check` passes, and `tools/generate_feed_fixtures.py` regenerated both manifests and the changed synthetic F1 event assets. The test suite was not run (per task instructions); provider-specific and B1 interop tests remain required before release.
+- **Status:** implementation committed locally as `a6f48f5`; not pushed or merged.
+
+## 1 December 2026 — SLI source contribution coverage
+
+- **Changes:** extended `coverage.published_window` with per-source published row appearances by sport and `multi_source_rows`. A merged event is counted once for each listed contributor; totals are intentionally non-additive and no merged detail field is attributed to an individual provider.
+- **Contract:** added `event_source_coverage` and an explicit compatibility rule; regenerated the synthetic manifests.
+- **Validation:** JSON parse, fixture generation and `git diff --check`; no tests run. No provider calls or publication.
+- **Status:** follow-up implementation in the existing feature branch; pending review and commit.
+
+## 1 December 2026 — SLI standings asset summaries
+
+- **Changes:** `coverage.published_window.standings_tables` now summarizes each listed standings asset with source season, provider, observation timestamp, team/expected counts, completeness, optional matchday and group count. The table payload remains solely in the existing per-competition asset.
+- **Contract:** added `standings_summary` and a compatibility rule; updated manifest schema, feed contract, audit and changelog.
+- **Validation:** fixtures regenerated; schema JSON parses and `git diff --check` passes. Synthetic output includes both a complete Premier League table and an explicitly incomplete Champions League table. No test suite or provider calls.
+- **Status:** working-tree follow-up on `codex/sports-detail-pipeline-20261201`; not committed, pushed or published.
+
+## 1 December 2026 — sport detail adapter inventory
+
+- **Changes:** added `docs/SLI_SPORT_DETAIL_ADAPTER_MATRIX.md`, a code-derived inventory of what current event adapters emit and the highest-value detail not mapped yet across cricket, tennis, football, team sports, motorsport, combat sports, golf, racing and esports.
+- **Evidence limits:** no live provider payloads or current terms were checked. The matrix distinguishes source-code omission from upstream unavailability and sets cricket innings/scorecards, tennis set scores and bounded API-Sports detail as candidate work, gated on provider contract/rights review.
+- **Validation:** documentation review and `git diff --check`; no tests, provider calls or publishing.
+- **Status:** local documentation follow-up; not committed, pushed or merged.
+
+## 2 December 2026 — provider detail and publication-rights check
+
+- **Finding:** official CricketData documentation demonstrates that its matches payload can carry innings scores (`r`, `w`, `o`, `inning`) and its Fantasy Scorecard API can carry batting/bowling/catching/extras/totals. SLI's current cricket decoder discards these fields. API-Sports documents fixture events, lineups and statistics endpoints beyond the current fixture decoder.
+- **Publication gate:** CricketData terms describe personal/non-commercial site use and proprietary materials with copying/distribution restricted absent express written permission. API-Sports terms say no publication license is provided and the user must obtain applicable authorizations. Neither provider's API documentation alone establishes rights to redistribute detailed match data from SLI's public feed. The matrix now records this as a concrete blocker, not a technical gap to bypass.
+- **Action:** do not add provider detail calls or publish scorecards/lineups/statistics until written rights for this public-feed use, the configured plan's endpoint access, and source-specific quota are established. No API key or provider account was accessed.
+- **Validation:** official documentation/terms reviewed and linked in `docs/SLI_SPORT_DETAIL_ADAPTER_MATRIX.md`; `git diff --check` passed. No provider calls, tests or publication.
+- **Status:** local documentation update on the existing detail branch; not committed, pushed or merged.
+
+## 2 December 2026 — local CricketData innings summary
+
+- **Changes:** the existing `/matches` decoder now normalizes provider-supplied innings labels, runs, wickets and overs for one-day cricket formats. The source observation time is retained through event fusion. The local Home Assistant “Sports events” page renders an expandable, escaped innings summary.
+- **Boundary:** this is local UI display only. No new provider request is made; Test match rows are skipped because they represent one row per day while the innings data is match-wide. The detail is absent from both public and private GitHub feed assets until publication rights for remote use are established.
+- **Validation:** Python syntax compilation, schema JSON parsing and `git diff --check` passed. No unit tests, live API calls or feed publication.
+- **Status:** working-tree implementation on the detail branch; review and commit pending.
+
+## 2 December 2026 — local sports event detail summaries
+
+- **Changes:** the local Sports events page now surfaces collected season, round/stage, session, venue/country, combat weight class and PPV marker fields. Match scores use the existing `score_approvals`/eligible-source check before display. Cricket innings summary remains a separate expandable section.
+- **Boundary:** local Ingress UI only; no new network calls and no feed/schema changes. PPV is labeled as an event marker, not stream availability.
+- **Validation:** Python syntax compilation and `git diff --check`; no unit tests, provider calls or publication.
+- **Status:** working-tree implementation on the detail branch; review and commit pending.
+
+## 2 December 2026 — local per-sport detail coverage panel
+
+- **Changes:** the Sports events page now has a collapsed summary table for each sport in the local snapshot: event counts and rows containing participants, approved scores, venue, season/round/session, CricketData innings or combat-sport weight class.
+- **Evidence boundary:** counts describe this collected local window only; they are not provider completeness claims. Score rows are calculated through the existing approval gate. No feed/schema changes or new provider calls.
+- **Validation:** Python syntax compilation and `git diff --check`; no test suite or UI runtime verification.
+- **Status:** working-tree implementation on the detail branch; review and commit pending.
+
+## 2 December 2026 — local event-to-standings context
+
+- **Changes:** the Sports events page now offers a collapsed “Current table positions” detail for football events where the competition ID exactly matches a fresh enabled standings asset and both participant names resolve uniquely after SLI's team-name normalization. It displays positions, points, season, source observation time and marks incomplete tables as partial.
+- **Safety:** ambiguous team-name matches and unsupported competitions show no table context. Uses the existing cached standings snapshot and respects the standings kill switch/age limit; no new provider calls and no feed/schema changes.
+- **Validation:** Python syntax compilation and `git diff --check`; no test suite or Home Assistant runtime verification.
+- **Status:** working-tree implementation on the detail branch; review and commit pending.
+
+## 2 December 2026 — local venue location and capacity
+
+- **Changes:** API-Sports fixture adapters retain an explicit venue city and capacity when supplied; OpenLigaDB retains its explicit stadium city; TheSportsDB retains explicit event city/capacity fields when present. Event fusion fills a missing city/capacity only when contributing source rows agree. The local Sports events page displays venue, city, known venue/event country and explicit capacity, and its coverage table counts city/capacity availability.
+- **Evidence boundary:** fixture feeds rarely contain venue capacities; no number is inferred from attendance or venue name. Competition country is not treated as venue country. No venue lookup endpoint or extra request was added. These fields remain local-only and are excluded by the feed event-field allowlist.
+- **Validation:** Python syntax compilation and `git diff --check`; no tests, provider calls or Home Assistant UI runtime verification.
+- **Status:** working-tree implementation on the detail branch; review and commit pending.
+
+## 2 December 2026 — optional football match detail and provider review
+
+- **Changes:** the existing football-data match response is now inspected for already-included goals, cards, substitutions, lineups, formation, coach and bench, and shown as a local-only expandable match detail when present. Normalization is bounded; fusion preserves that exact provider's detail. No detail endpoint/request was added. `football_detail` is not in the feed allowlist.
+- **Provider research:** the adapter matrix now compares official docs, access/pricing and terms for football-data.org, API-Sports, Sportmonks, Sportradar, DataGolf, OpenF1, CricketData and Wikidata venue data. API-Sports terms disclaim publication licensing; Sportmonks requires prior written consent for data storage/distribution; DataGolf downstream rights are unknown; Wikidata is CC0 but identity matching and completeness remain unresolved. Paid tiers were researched only; no account was created or money spent.
+- **Evidence boundary:** football-data.org key tier/current payload availability are unknown; no credentials or provider APIs were accessed. The plan and any account rights are not inferred from the docs.
+- **Validation:** Python syntax compilation and `git diff --check`; no tests, provider calls or Home Assistant UI runtime verification.
+- **Status:** working-tree implementation on the detail branch; review and commit pending.
+
+## 2 December 2026 — venue fact provenance and Wikidata feasibility
+
+- **Changes:** existing venue city/capacity values from API-Sports, TheSportsDB and OpenLigaDB now retain source IDs per field. Event fusion carries those IDs with the existing exact-agreement rule, and the local events page names the source. These are local-only fields outside the feed allowlist; no provider requests were added.
+- **Provider research:** API-Sports documents stable venue IDs and a venue lookup endpoint (recommended daily refresh); Wikidata provides CC0 structured data including capacity, but its query service has rate limits and no shared stable identifier was found in SLI's current venue records. Automatic name-only joining is deferred. The adapter matrix records this boundary.
+- **Validation:** focused synthetic provenance tests pass (3/3); full unit suite passes (674 tests); `compileall`, feed-fixture generation, version check and `git diff --check` pass. `pyflakes` was not run because it is not installed in this environment. No live provider calls or Home Assistant UI verification.
+- **Status:** working-tree implementation on the detail branch; review and commit pending.
