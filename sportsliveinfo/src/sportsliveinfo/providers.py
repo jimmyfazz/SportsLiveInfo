@@ -491,6 +491,29 @@ def _epoch(value):
     return datetime.fromtimestamp(int(value), tz=timezone.utc).isoformat(timespec="seconds")
 
 
+def _season_label(value):
+    """Conservative season label from an explicit provider season value, or None when unavailable."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        return str(value) if 1800 <= value <= 2200 else None
+    if isinstance(value, str):
+        label = value.strip()
+        return label if label and len(label) <= 40 else None
+    if isinstance(value, dict):
+        year = value.get("year")
+        if isinstance(year, int) and not isinstance(year, bool) and 1800 <= year <= 2200:
+            return str(year)
+        start = value.get("startDate") or value.get("start_date")
+        end = value.get("endDate") or value.get("end_date")
+        if isinstance(start, str) and re.match(r"^\d{4}", start):
+            start_year = start[:4]
+            if isinstance(end, str) and re.match(r"^\d{4}", end) and end[:4] != start_year:
+                return "%s/%s" % (start_year, end[2:4])
+            return start_year
+    return None
+
+
 _LIVE = {"1h", "2h", "ht", "et", "bt", "p", "pt", "live", "in_play", "paused", "int", "q1", "q2", "q3", "q4", "ot",
          "in progress", "1st half", "2nd half", "half time", "halftime", "extra time", "break time", "penalty in progress"}
 _FINISHED = {"ft", "aet", "pen", "finished", "match finished", "after over time", "after penalties", "awarded", "awd", "wo", "aw",
@@ -790,12 +813,13 @@ def f1_events(data):
                 else:
                     continue
                 events.append({"id": f"f1:{season}:{round_}:{kind}", "sport": "motorsport", "competition": "Formula 1", "event_type": kind,
+                               "season": season, "round": round_, "circuit_id": str(circuit.get("circuitId") or ""),
                                "session": _F1_SESSIONS[kind],
                                "title": "%s — %s" % (race.get("raceName", "Formula 1"), _F1_LABELS[kind]),
                                "start_utc": utc.isoformat(timespec="seconds"), "start_precision": precision,
                                # The calendar gives no end time or result, so a session is only ever "scheduled" here.
                                "status_normalized": "scheduled",
-                               "venue": circuit.get("circuitName", ""), "circuit_id": circuit.get("circuitId", ""), "country": location.get("country", ""),
+                               "venue": circuit.get("circuitName", ""), "country": location.get("country", ""),
                                "source_id": "jolpica", "broadcasts": [], "broadcast_verified": False})
         except (KeyError, ValueError, TypeError):
             continue
@@ -820,7 +844,9 @@ def openf1_events(data, now=None):
                 continue
             place = row.get("country_name") or row.get("location") or ""
             event = {"id": "openf1:%s" % row["session_key"], "sport": "motorsport", "competition": "Formula 1",
-                     "event_type": name, "session": session, "title": ("Formula 1 %s — %s" % (place, name)) if place else "Formula 1 — %s" % name,
+                     "event_type": name, "session": session, "season": _season_label(row.get("year")),
+                     "circuit_id": str(row.get("circuit_key")) if row.get("circuit_key") not in (None, "") else None,
+                     "title": ("Formula 1 %s — %s" % (place, name)) if place else "Formula 1 — %s" % name,
                      "start_utc": _utc(row["date_start"]), "start_precision": "scheduled", "status_normalized": "scheduled",
                      "venue": row.get("circuit_short_name") or row.get("location") or "", "country": row.get("country_name") or "",
                      "source_id": "openf1", "broadcasts": [], "broadcast_verified": False}
@@ -835,6 +861,120 @@ def openf1_events(data, now=None):
         except (KeyError, ValueError, TypeError):
             continue
     return events
+
+
+def _venue_capacity(value):
+    """Return a plausible explicitly supplied venue capacity; do not infer it from attendance or seating text."""
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        return None
+    try:
+        capacity = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return capacity if 1 <= capacity <= 2_000_000 else None
+
+
+def _set_venue_fact(event, field, value):
+    """Attach a validated venue fact with its exact contributing provider (local metadata only)."""
+    if value in (None, ""):
+        return
+    event[field] = value
+    source_id = event.get("source_id")
+    if isinstance(source_id, str) and source_id:
+        event[field + "_source_ids"] = [source_id]
+
+
+def _football_data_name(value):
+    if isinstance(value, dict):
+        value = value.get("name")
+    return value.strip()[:100] if isinstance(value, str) and value.strip() else ""
+
+
+def _football_data_minute(value):
+    if isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if 0 <= number <= 150 else None
+
+
+def _football_data_detail(match):
+    """Normalize optional detail embedded in an existing match response; never performs a detail request."""
+    timeline = []
+    for row in (match.get("goals") if isinstance(match.get("goals"), list) else [])[:50]:
+        if not isinstance(row, dict):
+            continue
+        player = _football_data_name(row.get("scorer"))
+        team = _football_data_name(row.get("team"))
+        if not player and not team:
+            continue
+        item = {"kind": "goal", "minute": _football_data_minute(row.get("minute")),
+                "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
+                "player": player, "detail": str(row.get("type") or "")[:40]}
+        assist = _football_data_name(row.get("assist"))
+        if assist:
+            item["assist"] = assist
+        timeline.append(item)
+    for row in (match.get("bookings") if isinstance(match.get("bookings"), list) else [])[:50]:
+        if not isinstance(row, dict):
+            continue
+        player, team = _football_data_name(row.get("player")), _football_data_name(row.get("team"))
+        if not player and not team:
+            continue
+        timeline.append({"kind": "booking", "minute": _football_data_minute(row.get("minute")),
+                         "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
+                         "player": player, "detail": str(row.get("card") or "Card")[:40]})
+    for row in (match.get("substitutions") if isinstance(match.get("substitutions"), list) else [])[:50]:
+        if not isinstance(row, dict):
+            continue
+        player_out, player_in = _football_data_name(row.get("playerOut")), _football_data_name(row.get("playerIn"))
+        team = _football_data_name(row.get("team"))
+        if not player_out and not player_in:
+            continue
+        timeline.append({"kind": "substitution", "minute": _football_data_minute(row.get("minute")),
+                         "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
+                         "player_out": player_out, "player_in": player_in})
+    timeline.sort(key=lambda item: (item.get("minute") is None, item.get("minute") or 0,
+                                    item.get("extra_minute") or 0))
+    teams = []
+    for side, label in (("homeTeam", "home"), ("awayTeam", "away")):
+        source = match.get(side) if isinstance(match.get(side), dict) else {}
+        team = {"side": label, "name": _football_data_name(source.get("name"))}
+        formation = source.get("formation")
+        if isinstance(formation, str) and formation.strip():
+            team["formation"] = formation.strip()[:30]
+        coach = _football_data_name(source.get("coach"))
+        if coach:
+            team["coach"] = coach
+        for field, target in (("lineup", "starters"), ("bench", "bench")):
+            players = source.get(field) if isinstance(source.get(field), list) else []
+            cleaned = []
+            for player in players[:30]:
+                if not isinstance(player, dict):
+                    continue
+                name = _football_data_name(player)
+                if not name:
+                    continue
+                entry = {"name": name}
+                role = player.get("position")
+                if isinstance(role, str) and role.strip():
+                    entry["position"] = role.strip()[:30]
+                shirt = player.get("shirtNumber")
+                if isinstance(shirt, int) and not isinstance(shirt, bool) and 0 <= shirt <= 99:
+                    entry["shirt"] = shirt
+                cleaned.append(entry)
+            if cleaned:
+                team[target] = cleaned
+        if any(key in team for key in ("formation", "coach", "starters", "bench")):
+            teams.append(team)
+    detail = {}
+    if timeline:
+        detail["timeline"] = timeline
+    if teams:
+        detail["teams"] = teams
+    return detail or None
 
 
 def football_data_events(data):
@@ -855,6 +995,7 @@ def football_data_events(data):
             competition = m.get("competition") or {}
             raw_status = m.get("status", "SCHEDULED")
             event = ({"id": "football-data:%s" % m["id"], "sport": "football", "competition": competition.get("name", ""),
+                           "season": _season_label(m.get("season")),
                            "competition_code": "fd:%s" % competition["code"] if competition.get("code") else None,
                            "competition_country": (m.get("area") or competition.get("area") or {}).get("name", ""),
                            "event_type": "match", "title": f"{home} v {away}", "participants": [home, away],
@@ -873,6 +1014,9 @@ def football_data_events(data):
                      if raw_status == "FINISHED" and result.get("duration") == "REGULAR" else None)
             if score:
                 event["score"] = score
+            detail = _football_data_detail(m)
+            if detail:
+                event["football_detail"] = detail
             events.append(event)
         except (ValueError, KeyError, TypeError):
             continue
@@ -935,6 +1079,7 @@ def api_sports_events(data):
             league = row.get("league") or {}
             short = (fixture.get("status") or {}).get("short", "NS")
             event = ({"id": f"api-sports:{fixture['id']}", "sport": "football", "competition": league.get("name", ""),
+                           "season": _season_label(league.get("season")),
                            "competition_code": "as:%s" % league["id"] if league.get("id") else None,
                            "competition_country": league.get("country") or "",
                            "event_type": "match", "title": f"{home} v {away}", "participants": [home, away],
@@ -943,6 +1088,12 @@ def api_sports_events(data):
                            "status": short, "status_normalized": status_of(short), "round": league.get("round") or "",
                            "venue": (fixture.get("venue") or {}).get("name") or "",
                            "source_id": "api_sports", "broadcasts": [], "broadcast_verified": False})
+            venue = fixture.get("venue") if isinstance(fixture.get("venue"), dict) else {}
+            if isinstance(venue.get("city"), str) and venue["city"].strip():
+                _set_venue_fact(event, "venue_city", venue["city"].strip()[:100])
+            capacity = _venue_capacity(venue.get("capacity"))
+            if capacity is not None:
+                _set_venue_fact(event, "venue_capacity", capacity)
             goals = row.get("goals") or {}
             score = _score_of(goals.get("home"), goals.get("away"), short, event["status_normalized"])
             if score:
@@ -990,7 +1141,7 @@ def api_sports_games_events(data, source_id, sport):
             country = row.get("country") or league.get("country") or {}
             short = (game.get("status") or {}).get("short", "NS")
             event = ({"id": "%s:%s" % (source_id.replace("_", "-"), game["id"]), "sport": sport,
-                           "competition": league.get("name", ""),
+                           "competition": league.get("name", ""), "season": _season_label(league.get("season")),
                            "competition_code": "as-%s:%s" % (sport, league["id"]) if league.get("id") else None,
                            "competition_country": country.get("name", "") if isinstance(country, dict) else str(country),
                            "event_type": "match", "title": f"{home} v {away}", "participants": [home, away],
@@ -999,6 +1150,12 @@ def api_sports_games_events(data, source_id, sport):
                            "round": str(row.get("week") or game.get("week") or game.get("stage") or ""),
                            "venue": (game.get("venue") or {}).get("name", "") if isinstance(game.get("venue"), dict) else "",
                            "source_id": source_id, "broadcasts": [], "broadcast_verified": False})
+            venue = game.get("venue") if isinstance(game.get("venue"), dict) else {}
+            if isinstance(venue.get("city"), str) and venue["city"].strip():
+                _set_venue_fact(event, "venue_city", venue["city"].strip()[:100])
+            capacity = _venue_capacity(venue.get("capacity"))
+            if capacity is not None:
+                _set_venue_fact(event, "venue_capacity", capacity)
             points = row.get("scores") if isinstance(row.get("scores"), dict) else {}
             score = _score_of(points.get("home"), points.get("away"), short, event["status_normalized"])
             if score and sport in SCORE_SPORTS:
@@ -1209,7 +1366,8 @@ def thesportsdb_events(data):
             if sport.casefold() == "fighting" and re.search(r"\bboxing\b", f"{league} {title}", re.I):
                 sport = "boxing"
             events.append({"id": "thesportsdb:%s" % row["idEvent"], "sport": sport,
-                           "competition": league, "competition_country": row.get("strCountry") or "",
+                           "competition": league, "season": _season_label(row.get("strSeason")),
+                           "competition_country": row.get("strCountry") or "",
                            "event_type": "match" if len(participants) == 2 else "event",
                            "title": title, "participants": participants,
                            "start_utc": when.astimezone(timezone.utc).isoformat(timespec="seconds"), "start_precision": precision,
@@ -1217,6 +1375,12 @@ def thesportsdb_events(data):
                            "status": raw_status, "status_normalized": status_of(raw_status),
                            "round": str(row.get("intRound") or ""), "venue": row.get("strVenue") or "",
                            "source_id": "thesportsdb", "broadcasts": [], "broadcast_verified": False})
+            city = row.get("strCity")
+            if isinstance(city, str) and city.strip():
+                _set_venue_fact(events[-1], "venue_city", city.strip()[:100])
+            capacity = _venue_capacity(row.get("intVenueCapacity") or row.get("venueCapacity"))
+            if capacity is not None:
+                _set_venue_fact(events[-1], "venue_capacity", capacity)
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
     return events
@@ -1271,6 +1435,12 @@ def cricketdata_events(data, horizon_days=8, now=None):
                     "event_type": match_type or "match", "participants": teams,
                     "status": str(row.get("status") or "")[:120], "status_normalized": state,
                     "venue": row.get("venue") or "", "source_id": "cricketdata", "broadcasts": [], "broadcast_verified": False}
+            # The documented /matches endpoint can include a compact innings score array. Preserve it for the
+            # owner's private personal-use feed only; the public event projection deliberately drops it. Test matches
+            # expand into one row per playing day, so their match-wide innings must wait for a parent-match detail asset.
+            innings = _cricket_innings(row.get("score"))
+            if match_type != "test" and innings:
+                base["cricket_scorecard"] = innings
             title = " v ".join(teams) if len(teams) == 2 else head
             days = 5 if match_type == "test" else 1
             ended = bool(row.get("matchEnded"))
@@ -1293,6 +1463,44 @@ def cricketdata_events(data, horizon_days=8, now=None):
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
     return events
+
+
+def _cricket_innings(value):
+    """Normalize the documented CricketData compact score array without inventing missing values."""
+    if not isinstance(value, list):
+        return []
+
+    def integer(raw):
+        if isinstance(raw, bool):
+            return None
+        if isinstance(raw, int) and raw >= 0:
+            return raw
+        if isinstance(raw, str) and re.fullmatch(r"\d{1,6}", raw.strip()):
+            return int(raw.strip())
+        return None
+
+    innings = []
+    for item in value[:12]:
+        if not isinstance(item, dict):
+            continue
+        row = {}
+        label = item.get("inning")
+        if isinstance(label, str) and label.strip():
+            row["inning"] = label.strip()[:120]
+        runs = integer(item.get("r"))
+        wickets = integer(item.get("w"))
+        overs = item.get("o")
+        if runs is not None:
+            row["runs"] = runs
+        if wickets is not None:
+            row["wickets"] = wickets
+        if not isinstance(overs, bool) and isinstance(overs, (int, float, str)):
+            text = str(overs).strip()
+            if re.fullmatch(r"\d{1,3}(?:\.\d{1,2})?", text):
+                row["overs"] = text
+        if any(key in row for key in ("runs", "wickets", "overs")):
+            innings.append(row)
+    return innings
 
 
 def openligadb_events(data, league=None):
@@ -1338,6 +1546,9 @@ def openligadb_events(data, league=None):
                 "venue": (m.get("location") or {}).get("locationStadium") or "",
                 "source_id": "openligadb", "broadcasts": [], "broadcast_verified": False,
             })
+            city = (m.get("location") or {}).get("locationCity")
+            if isinstance(city, str) and city.strip():
+                _set_venue_fact(events[-1], "venue_city", city.strip()[:100])
         except (TypeError, KeyError, ValueError):
             continue
     return events

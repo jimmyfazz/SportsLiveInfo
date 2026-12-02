@@ -742,8 +742,13 @@ class Engine:
             try:
                 rows = self._request(name, item, daily_limit)
                 observed = utcnow()      # contract sli/1.6 §1: when this status was read from the source
-                scopes.setdefault(scope, []).extend(dict(r, fetch_scope=scope, status_observed_at=observed)
-                                                    for r in rows)
+                stamped = []
+                for row in rows:
+                    item_row = dict(row, fetch_scope=scope, status_observed_at=observed)
+                    if name == "cricketdata" and item_row.get("cricket_scorecard"):
+                        item_row["cricket_scorecard_observed_at"] = observed
+                    stamped.append(item_row)
+                scopes.setdefault(scope, []).extend(stamped)
             except QuotaExhausted as exc:
                 errors[scope] = (str(exc) if str(exc).startswith("Provider quota")
                                  else "Local daily request budget exhausted")

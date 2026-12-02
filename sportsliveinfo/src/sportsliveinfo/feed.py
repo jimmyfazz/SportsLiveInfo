@@ -49,7 +49,8 @@ LONDON = ZoneInfo("Europe/London")
 EVENT_FIELDS = (
     "id", "sport", "sport_label", "category_id", "category_label", "category_priority", "competition", "competition_id",
     "competition_country", "event_type", "session", "match_type", "day_number", "weight_class", "title", "participants",
-    "participants_short", "start_utc", "end_utc", "start_precision", "status_normalized", "round", "stage", "venue",
+    "participants_short", "season", "start_utc", "end_utc", "start_precision", "status_normalized", "round", "stage",
+    "venue", "circuit_id",
     "country", "tags", "sources", "fixture_confidence", "corroboration", "start_conflict", "broadcast_verified",
     "status_observed_at", "expected_end_utc", "tier", "participant_crests",
 )
@@ -915,6 +916,109 @@ def asset_budget(assets, skipped=()):
             "near_limit": sorted(near, key=lambda r: -r["bytes"]), "skipped": sorted(skipped)}
 
 
+def published_window_coverage(window, by_day, extra_by_day, history_rows, assets, live_doc=None):
+    """Count exactly the event rows whose day assets made it into this manifest, plus detail-field presence.
+
+    ``coverage.events`` predates the tiered window and continues to count the selected snapshot for compatibility.
+    These additive summaries are derived from successful event assets, so operators/readers can distinguish collected
+    rows from published rows. A missing field count means only that the published rows do not carry that field; it does
+    not prove that an upstream source has no such detail.
+    """
+    included = {asset.get("kind") for asset in assets}
+    published = []
+    daily = []
+    for day in window:
+        core = list(by_day.get(day, [])) if "events:" + day in included else []
+        extra = list(extra_by_day.get(day, [])) if "events_extra:" + day in included else []
+        published.extend(core)
+        published.extend(extra)
+        daily.append({"date": day, "core": len(core), "extra": len(extra), "total": len(core) + len(extra)})
+
+    event_ids_by_sport = {}
+    fields_by_sport = {}
+    source_rows = {}
+    multi_source_rows = 0
+    for event in published:
+        sport = str(event.get("sport") or "other")
+        event_ids_by_sport.setdefault(sport, set()).add(event.get("id"))
+        sources = sorted({value for value in event.get("sources", [])
+                          if isinstance(value, str) and value.strip()}) if isinstance(event.get("sources"), list) else []
+        if len(sources) > 1:
+            multi_source_rows += 1
+        for source in sources:
+            source_coverage = source_rows.setdefault(source, {"published_event_rows": 0, "by_sport": {}})
+            source_coverage["published_event_rows"] += 1
+            source_coverage["by_sport"][sport] = source_coverage["by_sport"].get(sport, 0) + 1
+        fields = fields_by_sport.setdefault(sport, {
+            "event_rows": 0, "competitions": set(), "participants": 0, "participant_ids": 0,
+            "participant_crests": 0, "competition_logo": 0, "score": 0, "venue": 0,
+            "round_or_stage": 0, "season": 0, "circuit_id": 0, "broadcast_links": 0, "ppv": 0, "session": 0,
+        })
+        fields["event_rows"] += 1
+        if event.get("competition_id"):
+            fields["competitions"].add(event["competition_id"])
+        participants = event.get("participants")
+        if isinstance(participants, list) and participants:
+            fields["participants"] += 1
+        participant_ids = event.get("participant_ids")
+        if isinstance(participant_ids, list) and any(isinstance(value, str) and value for value in participant_ids):
+            fields["participant_ids"] += 1
+        crests = event.get("participant_crests")
+        if isinstance(crests, list) and any(isinstance(value, dict) for value in crests):
+            fields["participant_crests"] += 1
+        if isinstance(event.get("competition_logo"), dict):
+            fields["competition_logo"] += 1
+        if isinstance(event.get("score"), dict):
+            fields["score"] += 1
+        if isinstance(event.get("venue"), str) and event["venue"].strip():
+            fields["venue"] += 1
+        if any(isinstance(event.get(key), str) and event[key].strip() for key in ("round", "stage")):
+            fields["round_or_stage"] += 1
+        if isinstance(event.get("season"), str) and event["season"].strip():
+            fields["season"] += 1
+        if isinstance(event.get("circuit_id"), str) and event["circuit_id"].strip():
+            fields["circuit_id"] += 1
+        links = event.get("broadcast_links")
+        if isinstance(links, list) and links:
+            fields["broadcast_links"] += 1
+        if event.get("ppv") is True:
+            fields["ppv"] += 1
+        if any(isinstance(event.get(key), str) and event[key].strip() for key in ("session", "session_label")):
+            fields["session"] += 1
+
+    if "live" in included and isinstance(live_doc, dict):
+        live_rows = live_doc.get("events") if isinstance(live_doc.get("events"), list) else []
+    else:
+        live_rows = []
+    sports = {}
+    for sport in sorted(fields_by_sport):
+        fields = fields_by_sport[sport]
+        sports[sport] = {
+            "event_rows": fields["event_rows"],
+            "competition_count": len(fields["competitions"]),
+            "field_rows": {key: value for key, value in fields.items()
+                           if key not in ("event_rows", "competitions")},
+            "live_rows": sum(1 for row in live_rows if row.get("id") in event_ids_by_sport.get(sport, set())),
+            "live_score_rows": sum(1 for row in live_rows
+                                    if row.get("id") in event_ids_by_sport.get(sport, set())
+                                    and isinstance(row.get("score"), dict)),
+        }
+    history_asset_present = any(asset.get("kind", "").startswith("events:") and asset.get("history") is True
+                                for asset in assets)
+    core_total = sum(row["core"] for row in daily)
+    extra_total = sum(row["extra"] for row in daily)
+    return {
+        "total_rows": core_total + extra_total,
+        "core_rows": core_total,
+        "extra_rows": extra_total,
+        "history_rows": len(history_rows) if history_asset_present else 0,
+        "by_day": daily,
+        "details_by_sport": sports,
+        "source_rows": source_rows,
+        "multi_source_rows": multi_source_rows,
+    }
+
+
 def build_feed(store, now=None, previous_revision=None, private=False):
     """Return (manifest_dict, {path: bytes}) without any network IO.
 
@@ -1094,6 +1198,14 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     by_sport = {}
     for event in events:
         by_sport[event["sport"]] = by_sport.get(event["sport"], 0) + 1
+    published_coverage = published_window_coverage(window, by_day, extra_by_day, history_rows, assets, live_doc)
+    published_coverage["standings_competitions"] = sorted(d["competition_id"] for d in standings_docs)
+    published_coverage["standings_tables"] = [
+        {key: doc[key] for key in ("competition_id", "season", "source", "observed_at", "teams",
+                                    "expected_teams", "table_complete", "matchday") if key in doc}
+        | {"group_count": len(doc.get("groups", []))}
+        for doc in sorted(standings_docs, key=lambda item: item["competition_id"])
+    ]
     corroborated_links = sum(link.get("status") == "guide_corroborated"
                              for e in events for link in e.get("broadcast_links") or [])
     core = sum(e["tier"] == "core" for e in events)
@@ -1139,6 +1251,15 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                           "display_state_rule": DISPLAY_STATE_RULE,
                           "history_rule": HISTORY_RULE,
                           "time_precision_rule": TIME_PRECISION_RULE,
+                          "published_window_coverage_rule": "coverage.published_window counts event rows in successfully "
+                              "listed events:<date> and events_extra:<date> assets for window.from..window.to. It excludes "
+                              "the separately counted history asset, today ID indexes, live overlays and unlisted/omitted "
+                              "assets. Legacy coverage.events, coverage.by_sport and coverage.tiers keep their selected-snapshot scope.",
+                          "event_detail_coverage_rule": "coverage.published_window.details_by_sport counts only non-empty "
+                              "fields present in published day rows; it does not imply that an upstream has no data when "
+                              "a count is zero. live_rows and live_score_rows count newer optional live-asset rows by event id.",
+                          "event_source_coverage_rule": "coverage.published_window.source_rows counts each contributing source's appearances in published rows; merged rows appear once under each source and these counts are non-additive. It does not assign merged fields to individual sources.",
+                          "standings_coverage_rule": "coverage.published_window.standings_tables summarizes only listed standings assets; table_complete and observed_at retain the source document's meaning. It contains no copied standings rows.",
                           "starting_soon_minutes": int(STARTING_SOON.total_seconds() // 60),
                           "live_max_age_minutes": int(LIVE_MAX_AGE.total_seconds() // 60),
                           "live_end_grace_minutes": int(LIVE_END_GRACE.total_seconds() // 60)},
@@ -1155,7 +1276,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                     "expires_at": (now + timedelta(hours=48)).isoformat(timespec="seconds")},
         "capabilities": ["taxonomy", "channel_registry", "channel_families", "guide_catalogue", "events_by_day",
                          "today", "source_health", "fixture_corroboration", "status_observed_at", "event_tiers",
-                         "event_history", "display_state"]
+                         "event_history", "display_state", "published_window_coverage", "event_detail_coverage",
+                         "event_source_coverage", "standings_summary"]
                         + (["channel_identity"] if identity_doc else [])
                         + ["channel_hints"]
                         + (["channel_dictionary"] if dictionary_doc else [])
@@ -1175,6 +1297,7 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                         + (["f1_weekends"] if any(e.get("weekend_id") for e in events) else []),
         "assets": assets,
         "coverage": {"events": len(events), "today": len(todays), "by_sport": dict(sorted(by_sport.items())),
+                     "published_window": published_coverage,
                      "tiers": {"core": core, "extra": len(events) - core},
                      "today_extra": len(extra_by_day.get(window[0], [])),
                      "corroborated": sum(e.get("fixture_confidence") == "corroborated" for e in events),

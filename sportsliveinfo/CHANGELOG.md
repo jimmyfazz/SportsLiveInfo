@@ -5,6 +5,28 @@
 ## Unreleased — KIPTV sports feed comparison (documentation)
 
 - Added a dated audit of KIPTV 4.1-fire sports client/source evidence, live detail endpoint samples, exact referenced SLI event-asset counts, the distinction from manifest selected-event coverage, and rights-gated SLI improvement candidates. No runtime or feed behavior changed. See [`docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md`](../docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md).
+- Checked official CricketData and API-Sports documentation/terms for the proposed detail work. The APIs document richer payloads, but public-feed redistribution permission is not established; details remain blocked pending written rights and verified account plan/quota. See [`docs/SLI_SPORT_DETAIL_ADAPTER_MATRIX.md`](../docs/SLI_SPORT_DETAIL_ADAPTER_MATRIX.md).
+
+## Unreleased — published sports detail coverage
+
+- Added `coverage.published_window` to distinguish event rows actually present in listed daily assets from the legacy selected-snapshot total. It reports core/extra/history rows, per-day totals and published standings competitions.
+- Added `coverage.published_window.details_by_sport`, which counts event rows carrying each currently published detail field and includes current live/live-score row counts. The compatibility rules explicitly state that zero means absent from published rows, not proof the upstream lacks data.
+- Retained explicit provider season labels on supported competition events and added F1 circuit IDs, calendar round/season and OpenF1 circuit keys to the event whitelist. No date-based season guess or venue-name-derived circuit ID is emitted.
+- Added manifest capabilities `published_window_coverage` and `event_detail_coverage`. Existing readers ignore these additive manifest and event fields; the `sli/1.7` contract remains backward-compatible. No provider calls, external data, rights approvals or publication behavior changed.
+- Added source-appearance coverage by provider and sport, plus the number of published rows merged from multiple sources. Counts are explicitly non-additive and do not assign merged fields to a provider.
+- Added the `event_source_coverage` capability and compatibility rule so consumers can inspect which approved source families contribute rows without mistaking this for per-field provenance.
+- This makes current detail coverage measurable and provides a baseline for the next stage: optional typed detail payloads from approved sources.
+
+## Unreleased — local cricket innings summary
+
+- The existing CricketData `/matches` response's compact innings score array is now normalized and shown in the local Home Assistant Sports events page for non-Test formats. Source observation time is preserved through event fusion. This adds no provider calls and does not add the detail to either GitHub feed; public/remote publication remains blocked pending explicit rights.
+- The same local page now surfaces existing season, round/stage, session, venue/country, combat weight-class and PPV-marker fields. Match scores use existing score-source approvals; PPV is not presented as stream entitlement. No feed/schema changes or provider calls.
+- Added a collapsed per-sport local detail coverage table (participants, approved scores, venue, season/round/session, cricket innings, combat weight class) to guide source-gap work. Counts describe only the collected local window, not upstream completeness.
+- Football event rows can now show current league positions and points when a fresh, enabled standings asset matches the exact competition and both team names uniquely. Partial tables are labeled; uncertain links are omitted. No new provider calls or feed changes.
+- Venue display now keeps explicit fixture city and capacity values where providers include them, and merges missing values only when source rows agree. The local page shows city/country/capacity and venue-field coverage; it does not mistake competition country for venue country or infer seating capacity. No additional venue lookups or feed changes.
+- Venue city/capacity now retain per-field local source IDs through safe event fusion and show their source in the local events page. These fields stay excluded from the feed allowlist. No provider calls added.
+- Removed a duplicate Formula 1 circuit identifier in the Jolpica fixture decoder found by the PR lint gate; emitted value remains the normalized identifier.
+- Optional football-data goals, cards, substitutions, lineups, coach, formation and bench already present in the existing response are now retained for the local Home Assistant match detail panel. No follow-up API calls are made; fields are excluded from feeds. Provider access/terms comparisons are documented in `docs/SLI_SPORT_DETAIL_ADAPTER_MATRIX.md`.
 
 
 ## 0.3.34 — 25 Nov 2026: GitHub upload timeout grows with the file; network errors name their cause
