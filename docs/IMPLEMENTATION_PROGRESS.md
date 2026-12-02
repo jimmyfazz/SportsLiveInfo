@@ -810,9 +810,10 @@ Audited the connected 0.3.35 health page: the scheduler and ingress are healthy;
 
 Prepared App version 0.3.36 from the merged diagnostics fix. The release PR included the required version metadata, changelog and refreshed publisher-version fixtures. Deployment and post-update verification are recorded above.
 
-## 2 December 2026 — local baseball match detail
+## 2 December 2026 — 0.3.38 release candidate: local baseball match detail
 
-- Source audit found an actionable gap in the API-Sports Baseball games adapter: its existing response includes inning-by-inning runs and team hits/errors, but SLI retained only the aggregate score. The official Baseball API documentation shows these fields in its `games` response sample.
-- Added bounded local normalization, event-fusion retention, local rendering and explicit sport/source coverage counts. Null/unknown values are not converted to zero; inning keys and numeric values are bounded. Detail remains outside public feed assets; no new API requests or quota use.
-- Added synthetic tests for parsing, validation (including oversized inning keys), event fusion, rendering, coverage classification and feed exclusion. Targeted tests: 3 pass. Full offline suite: 700 pass; `compileall`, version check and fixture regeneration pass. Local `pyflakes` is unavailable; CI pending. Home Assistant/live-key verification: NOT RUN.
-- Source: [API-Sports Baseball games documentation](https://api-sports.io/documentation/baseball/v1). Current provider account coverage remains unverified.
+- PR #68 merged as `4f9de67c69da3468ed448c703d1465aa7de06d8c`. API-Sports Baseball games responses already contain inning runs and team hits/errors; SLI previously kept only aggregate scores.
+- The parser now bounds and preserves innings/stats, event fusion retains the exact source detail, and the private Sports events page renders it and counts coverage by sport/source. Null/unknown values remain unknown. The detail is excluded from both feed variants. No new provider calls or quota use.
+- Version 0.3.38 candidate is prepared. Validation: 700 offline tests, `compileall`, version consistency, all 21 fixtures, local `git diff --check`, and PR CI passed; local `pyflakes` unavailable (CI lint passed).
+- Home Assistant still runs 0.3.37. Baseball provider coverage and Home Assistant UI verification: NOT RUN; wait for the versioned update and next collection before claiming live availability.
+- Source: [API-Sports Baseball games documentation](https://api-sports.io/documentation/baseball/v1).

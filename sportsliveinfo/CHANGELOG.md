@@ -2,7 +2,14 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
-## Unreleased — Local baseball match detail
+## 0.3.38 — Baseball inning detail
+
+### Release summary
+
+- Versioned package for the local Baseball detail improvement from PR #68. No new provider calls, quotas, feed schema fields or redistribution scope.
+- Validation: 700 offline tests pass; `compileall`, version consistency and all 21 fixture regenerations pass. Feature PR CI passed, including lint. Release PR CI and Home Assistant deployment are pending.
+
+### Local baseball match detail
 
 - API-Sports Baseball game responses already include per-inning runs, hits and errors. SLI now retains bounded inning/team details through event fusion and shows them in the local Sports events page and detail-coverage report. This adds no endpoint calls and no public feed fields.
 - Added synthetic decoder, fusion, rendering, detail-gap and feed-exclusion tests. Live provider coverage and Home Assistant UI verification remain pending.
