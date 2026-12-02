@@ -761,3 +761,7 @@ Decisions: CA-09 no change; CA-18 live refresh 15 minutes; CA-16 wrestling and s
 # 2 December 2026 — live diagnostics follow-up
 
 Audited the connected 0.3.35 health page: the scheduler and ingress are healthy; the 14:03 collection was degraded by the Georgia GE1 EPG endpoint (HTTP 404), while the 14:04 publication succeeded. The selected-source table no longer included Georgia after it was disabled, but health still showed its three earlier failures. Fixed health to consider only currently enabled sources and retired the absent GE1 endpoint from the selectable catalogue; retained cached data. Live API-Sports backoff, TheSportsDB 429/request-budget deferrals, feed-asset size and repository-history growth are separate constraints, not collector code failures. No new provider requests or HA changes were made during this follow-up. Validation: full offline suite 693/693, targeted disable/recovery test passed, `compileall` and `git diff --check` passed, and 21 feed fixtures regenerated.
+
+# 2 December 2026 — 0.3.36 release preparation
+
+Prepared App version 0.3.36 from the merged diagnostics fix. The release PR includes the required version metadata, changelog, refreshed publisher-version fixtures and deployment status. Home Assistant remains on 0.3.35 until the release PR passes CI, is merged and is installed after an app-only backup.
