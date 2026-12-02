@@ -1149,6 +1149,24 @@ class UI(BaseHTTPRequestHandler):
                 score_lines.append("%s %d–%d" % (label, pair[0], pair[1]))
         duration_labels = {"REGULAR": "Regular time", "EXTRA_TIME": "Extra time", "PENALTY_SHOOTOUT": "Penalty shootout"}
         duration = duration_labels.get(detail.get("duration"))
+        facts = []
+        clock = detail.get("match_clock") if isinstance(detail.get("match_clock"), dict) else {}
+        minute = clock.get("minute")
+        if isinstance(minute, int) and not isinstance(minute, bool) and 0 <= minute <= 150:
+            injury = clock.get("injury_time")
+            clock_label = str(minute) + ("+%d" % injury if isinstance(injury, int) and not isinstance(injury, bool)
+                                           and 1 <= injury <= 30 else "") + "′"
+            facts.append("Match clock " + clock_label)
+        attendance = detail.get("attendance")
+        if isinstance(attendance, int) and not isinstance(attendance, bool) and 0 <= attendance <= 250_000:
+            facts.append("Attendance " + format(attendance, ","))
+        officials = []
+        for official in detail.get("referees", [])[:10] if isinstance(detail.get("referees"), list) else []:
+            if not isinstance(official, dict):
+                continue
+            name, role = official.get("name"), official.get("role")
+            if isinstance(name, str) and name.strip() and isinstance(role, str) and re.fullmatch(r"[A-Z0-9_]{1,40}", role):
+                officials.append((role.replace("_", " ").title(), name.strip()[:100]))
         timeline = []
         for item in detail.get("timeline", [])[:100] if isinstance(detail.get("timeline"), list) else []:
             if not isinstance(item, dict):
@@ -1200,9 +1218,13 @@ class UI(BaseHTTPRequestHandler):
             if players or meta:
                 teams.append("<p><b>%s</b>%s%s</p>" % (
                     e(label), " · " + " · ".join(meta) if meta else "", "<br>".join(players)))
-        if not timeline and not teams and not score_lines:
+        if not timeline and not teams and not score_lines and not facts and not officials:
             return ""
         parts = []
+        if facts:
+            parts.append("<p>%s</p>" % e(" · ".join(facts)))
+        if officials:
+            parts.append("<p>%s</p>" % e(" · ".join("%s: %s" % item for item in officials)))
         if score_lines:
             score_summary = " · ".join(score_lines)
             if duration:

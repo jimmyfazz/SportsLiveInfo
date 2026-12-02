@@ -7,6 +7,14 @@
 **Repository:** `jimmyfazz/SportsLiveInfo` (public; it was private when this section was written on 12 November 2026).  
 **Historical v0.2 development branch:** `feat/haos-epg-coverage-openligadb-v0.2-20261112`; PR #2. Historical PR #1 delivered v0.1.0.
 
+## 2 December 2026 — local football match context
+
+- **Evidence:** official football-data.org v4 Match documentation shows optional `minute`, `injuryTime`, `attendance` and `referees` fields on the match resource. SLI already collects match-list responses, but did not retain these fields.
+- **Change:** parse bounded clock, attendance and official data when present in the existing response, preserve `football-data.org` provenance during cross-source fusion, and render the facts in the local-only match detail disclosure. No extra endpoint, API call, quota use or feed field.
+- **Validation:** focused football detail/fusion tests pass (6); full offline suite passes (692); `compileall` and `git diff --check` pass. Golden fixtures regenerated with no file changes. Local pyflakes is unavailable; CI is pending.
+- **NOT RUN:** live football-data account/payload or Home Assistant UI. Optional fields may be absent by competition or plan tier.
+- **Source:** [official v4 Match resource](https://docs.football-data.org/general/v4/match.html).
+
 ## 2 December 2026 — local Test cricket innings detail
 
 - **Coverage evidence:** the coverage-by-sport/source report is implemented in the local Sports events page, but this checkout has no installed Home Assistant `/data/sportsliveinfo.sqlite3` snapshot. Therefore no actual saved-window provider ranking was claimed. Source inspection identified one concrete gap: `cricketdata_events` discarded compact innings scores for Test rows even when the existing `/matches` response included them.
