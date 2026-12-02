@@ -7,7 +7,7 @@
 ### Release summary
 
 - Packages the local sport/source detail coverage and the cricket and football local-detail improvements listed below. No provider calls, feed schema changes or redistribution scope were added; the feed version string changes to `0.3.35`.
-- Release gate and Home Assistant deployment evidence are recorded in `docs/CURRENT_STATUS.md`. Deployment verification is pending.
+- The 0.3.35 update is running in the connected Home Assistant instance; the Supervisor log confirms ingress readiness. Page-level visual verification remains pending because authenticated Ingress is not available through the current browser/proxy connection. See `docs/CURRENT_STATUS.md`.
 
 ### local football match context
 
