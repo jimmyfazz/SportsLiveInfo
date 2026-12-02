@@ -12,13 +12,13 @@
 ### Release summary
 
 - Packages the disabled-source health-alert recovery fix and retires the unavailable Georgia GE1 EPGShare endpoint. No new provider requests or feed schema changes; cached guide data is retained.
-- The merged code fix passed the 693-test suite and GitHub Actions. Version 0.3.36 was installed after app-only backup `654799e8`; post-update diagnostics showed a successful collection and publish with no failing sources.
+- The code fix passed the 693-test suite and GitHub Actions on PR #59. Release PR #61 did not receive a GitHub Actions run; local release validation passed. Version 0.3.36 is installed and running. Post-update diagnostics show a healthy collector and publisher, no failing sources, and 3,344 events in the Sports events page (see [current status](../docs/CURRENT_STATUS.md)).
 
 ### diagnostics follow-up
 
 - Health now limits source-failure alerts to currently enabled providers, so old failures from disabled or retired sources clear instead of lingering indefinitely.
 - Retired the Georgia EPGShare GE1 catalog entry after the live collector recorded HTTP 404 and the publisher index contained no GE1 file. Cached data is not deleted; the unavailable source is no longer selectable or retried.
-- Offline validation: full suite passed (693 tests), `compileall` passed, and all 21 feed fixtures regenerated. Home Assistant update verification is recorded in `docs/CURRENT_STATUS.md`.
+- Offline validation: full suite passed (693 tests), `compileall` passed, and all 21 feed fixtures regenerated. Post-update Home Assistant verification is recorded in [current status](../docs/CURRENT_STATUS.md).
 
 ## 0.3.35 — Sport detail and coverage
 

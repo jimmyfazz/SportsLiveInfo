@@ -3,6 +3,14 @@
 > **Current documentation context — reviewed 12 November 2026.** Experimental v0.3.1 source is present (13 Nov code audit fixes: see docs/archive/CODE_AUDIT_AND_FIXES_2026-11-13.md). Current source/test evidence and open deployment gates are centralized in CURRENT_STATUS; historical version receipts elsewhere are not current pass claims.
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](CURRENT_STATUS.md).
 
+## 2 December 2026 — 0.3.36 deployment verified
+
+- Release commit `b82b8cd4f88049b3bc236d3d6249253faab8977b` (PR #61) is installed on the connected Home Assistant. App-only backup `654799e8` was made from 0.3.35 first.
+- Supervisor read-back: 0.3.36, started, watchdog on, no update pending. Authenticated UI: ingress healthy; collection completed 17:06 GMT with 71/71 sources; publishing succeeded 17:37 GMT; no currently failing sources. Sports events page shows 3,344 events from snapshot 17:06 UTC.
+- The old disabled-Georgia `iptv_epg_ge` failure alert cleared. Remaining advisories are dictionary size (83% of the 8 MiB reader cap) and public feed history growth (about 8.97 GB/year at the measured rate). Live status still shows API-Sports basketball/hockey backoff and TheSportsDB partial results; these remain provider limits/backoff, not verified release regressions.
+- Release PR did not receive a GitHub Actions check run. The underlying code fix PR #59 passed CI; local release validation passed 693 tests, `compileall`, version consistency and 21 fixture regenerations. Recent Supervisor logs show ingress ready with no errors in the fetched window.
+- No manual sports refresh was triggered. UI verification used the authenticated Home Assistant page and contains no personal playlist/account data. See [`CURRENT_STATUS.md`](CURRENT_STATUS.md) for the live evidence and caveats.
+
 ## 2 December 2026 — recovered KIPTV Sports feed readiness audit
 
 - Mapped recovered KIPTV 4.1's event/live/catalog and detail models against SLI's public contract. The consumer expects more than event cards: match timeline/statistics/lineups, competition tables/results/brackets, team/player profiles, venue context, and locally resolved broadcast/play actions.
@@ -779,4 +787,4 @@ Audited the connected 0.3.35 health page: the scheduler and ingress are healthy;
 
 # 2 December 2026 — 0.3.36 release preparation
 
-Prepared App version 0.3.36 from the merged diagnostics fix. The release PR includes the required version metadata, changelog, refreshed publisher-version fixtures and deployment status. Home Assistant remains on 0.3.35 until the release PR passes CI, is merged and is installed after an app-only backup.
+Prepared App version 0.3.36 from the merged diagnostics fix. The release PR included the required version metadata, changelog and refreshed publisher-version fixtures. Deployment and post-update verification are recorded above.
