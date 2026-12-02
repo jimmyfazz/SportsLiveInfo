@@ -25,6 +25,7 @@
 - Football event rows can now show current league positions and points when a fresh, enabled standings asset matches the exact competition and both team names uniquely. Partial tables are labeled; uncertain links are omitted. No new provider calls or feed changes.
 - Venue display now keeps explicit fixture city and capacity values where providers include them, and merges missing values only when source rows agree. The local page shows city/country/capacity and venue-field coverage; it does not mistake competition country for venue country or infer seating capacity. No additional venue lookups or feed changes.
 - Venue city/capacity now retain per-field local source IDs through safe event fusion and show their source in the local events page. These fields stay excluded from the feed allowlist. No provider calls added.
+- Removed a duplicate Formula 1 circuit identifier in the Jolpica fixture decoder found by the PR lint gate; emitted value remains the normalized identifier.
 - Optional football-data goals, cards, substitutions, lineups, coach, formation and bench already present in the existing response are now retained for the local Home Assistant match detail panel. No follow-up API calls are made; fields are excluded from feeds. Provider access/terms comparisons are documented in `docs/SLI_SPORT_DETAIL_ADAPTER_MATRIX.md`.
 
 

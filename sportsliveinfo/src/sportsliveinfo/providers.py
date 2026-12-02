@@ -819,7 +819,7 @@ def f1_events(data):
                                "start_utc": utc.isoformat(timespec="seconds"), "start_precision": precision,
                                # The calendar gives no end time or result, so a session is only ever "scheduled" here.
                                "status_normalized": "scheduled",
-                               "venue": circuit.get("circuitName", ""), "circuit_id": circuit.get("circuitId", ""), "country": location.get("country", ""),
+                               "venue": circuit.get("circuitName", ""), "country": location.get("country", ""),
                                "source_id": "jolpica", "broadcasts": [], "broadcast_verified": False})
         except (KeyError, ValueError, TypeError):
             continue
