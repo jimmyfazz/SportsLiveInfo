@@ -801,3 +801,10 @@ Audited the connected 0.3.35 health page: the scheduler and ingress are healthy;
 # 2 December 2026 — 0.3.36 release preparation
 
 Prepared App version 0.3.36 from the merged diagnostics fix. The release PR included the required version metadata, changelog and refreshed publisher-version fixtures. Deployment and post-update verification are recorded above.
+
+## 2 December 2026 — local baseball match detail
+
+- Source audit found an actionable gap in the API-Sports Baseball games adapter: its existing response includes inning-by-inning runs and team hits/errors, but SLI retained only the aggregate score. The official Baseball API documentation shows these fields in its `games` response sample.
+- Added bounded local normalization, event-fusion retention, local rendering and explicit sport/source coverage counts. Null/unknown values are not converted to zero; inning keys and numeric values are bounded. Detail remains outside public feed assets; no new API requests or quota use.
+- Added synthetic tests for parsing, validation (including oversized inning keys), event fusion, rendering, coverage classification and feed exclusion. Targeted tests: 3 pass. Full offline suite: 700 pass; `compileall`, version check and fixture regeneration pass. Local `pyflakes` is unavailable; CI pending. Home Assistant/live-key verification: NOT RUN.
+- Source: [API-Sports Baseball games documentation](https://api-sports.io/documentation/baseball/v1). Current provider account coverage remains unverified.
