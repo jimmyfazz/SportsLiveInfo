@@ -2,11 +2,16 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — preserve Test scorecard scope through event fusion
+
+- Cross-source event merging now carries CricketData's `match` scorecard scope alongside the innings rows and observation time. The local UI continues to explain that match-wide scores repeat across Test-day rows after another source corroborates the fixture.
+- Added a two-source regression case; no feed field or provider call was added.
+
 ## Unreleased — local Test cricket innings summary
 
 - CricketData's existing `/matches` compact innings scores are now retained for multi-day Test events as match-wide local detail and clearly labelled as repeated on each day row. No extra provider call is made; the scorecard and scope stay outside both GitHub feed variants.
 - The repository has no installed Home Assistant snapshot database, so actual local source coverage could not be measured in this session.
-- Focused tests pass (2/2), the full offline suite passes (689 tests), and golden fixtures regenerate without changes. Local pyflakes and Home Assistant UI verification were not available.
+- Focused tests pass (3/3), the full offline suite passes (690 tests), and golden fixtures regenerate without changes. Local pyflakes and Home Assistant UI verification were not available.
 
 ## Unreleased — local tennis match detail
 

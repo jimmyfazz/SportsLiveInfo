@@ -505,6 +505,8 @@ def merge_events(events):
                                and isinstance(r.get("cricket_scorecard"), list) and r["cricket_scorecard"]), None)
         if primary.get("sport") == "cricket" and cricket_detail:
             primary["cricket_scorecard"] = cricket_detail["cricket_scorecard"]
+            if cricket_detail.get("cricket_scorecard_scope") == "match":
+                primary["cricket_scorecard_scope"] = "match"
             if cricket_detail.get("cricket_scorecard_observed_at"):
                 primary["cricket_scorecard_observed_at"] = cricket_detail["cricket_scorecard_observed_at"]
         if len(rows) > 1 and primary.get("sport") in SCORE_SPORTS and any(r["source_id"] in SCORE_ELIGIBLE for r in rows):

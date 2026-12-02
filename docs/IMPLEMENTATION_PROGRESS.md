@@ -14,6 +14,13 @@
 - **Validation:** focused tests pass (2/2); full offline suite passes (689 tests); `compileall` and `git diff --check` pass. Golden fixtures were regenerated with no file changes. The configured `pyflakes` check could not run because the Mac Python 3.15 environment does not have that module installed; CI has not run yet.
 - **NOT RUN:** live CricketData API, installed Home Assistant UI, current provider account coverage, or any provider-rights confirmation. Full batting/bowling/ball-by-ball and per-day Test scorecards remain separate work.
 
+## 2 December 2026 — preserve Test scorecard scope through event fusion
+
+- **Root cause:** `linking.merge_events` copied CricketData's compact innings rows and observed-at timestamp to a corroborated cricket event, but discarded `cricket_scorecard_scope`. On a Test fixture contributed by another provider, the local page therefore showed match-wide figures without the explanatory note.
+- **Change:** event fusion now carries the `match` scope from the CricketData row along with the innings and timestamp. This remains local-only and does not change provider calls or either GitHub feed projection.
+- **Validation:** focused cricket detail suite passes (3 tests), full offline suite passes (690 tests), `compileall` and golden fixture regeneration pass; generated fixtures are unchanged. Local pyflakes is unavailable; CI pending.
+- **NOT RUN:** live provider, installed Home Assistant UI or deployment. The real HA snapshot database remains unavailable from this source checkout.
+
 ## 21 November 2026 — live budget fix, live-budget advisory, docs refresh (0.3.28, branch `s6-live-budget`; owner approved CA-09)
 
 - **Root cause (evidence):** on 21 Nov live publishes ran every 15 minutes from 08:43 to 10:13 UTC, then at 10:28 and 11:13, then none until the 12:14 collection although six events were live at 12:00. `engine.live_lane` polled the API-Sports live board every 15 minutes whenever any collected event, extra tier included, was in its window, and `LIVE_DAILY_BUDGET` was 40 calls per product a day (10 hours at 15 minutes), exhausted at about 11:13 UTC.
