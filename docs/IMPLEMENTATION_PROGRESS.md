@@ -722,3 +722,10 @@ Decisions: CA-09 no change; CA-18 live refresh 15 minutes; CA-16 wrestling and s
 - **Provider research:** current official Tennis API docs describe the embedded fields and separate statistics/point-by-point endpoints available across plans. Those endpoints need new calls and were not added. Tennis source redistribution terms remain unrecorded, so the improvement is local-only.
 - **Validation:** focused synthetic tests pass (4/4); full repository suite passes (678 tests); `compileall`, feed-fixture generation, version check and `git diff --check` pass. `pyflakes` is unavailable locally; PR CI will run it. No provider API or Home Assistant UI verification.
 - **Status:** working-tree implementation on the tennis detail branch; review and commit pending.
+
+## 2 December 2026 — local football score-period detail
+
+- **Changes:** SLI now parses bounded integer pairs for half-time, full-time, extra-time and penalties from the existing football-data match-list response, plus its recognized duration value. The local match panel labels each period separately. This does not add score fields or change score approvals in either feed.
+- **Evidence:** the official match schema documents those score objects and duration; no provider API call was made. Terms/public redistribution remain unrecorded, so this stays local-only.
+- **Validation:** focused synthetic tests pass (2/2); full repository suite passes (680 tests); `compileall`, feed-fixture generation, version check and `git diff --check` pass. `pyflakes` is unavailable locally; PR CI will run it. No Home Assistant UI verification.
+- **Status:** working-tree implementation on the sports-detail branch; review and commit pending.
