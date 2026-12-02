@@ -105,6 +105,19 @@ class ThresholdTests(HealthCase):
         self.assertTrue(report["ok"])                                # advisory: /healthz stays 200
         self.assertEqual(report["snapshot"]["token_days_left"], 3.0)
 
+    def test_disabling_source_clears_its_latched_failure_after_hold(self):
+        # Existing jobs can outlive a source being switched off or retired.
+        self.store.configure({"sports": {"api_sports": True}})
+        for _ in range(3):
+            self.store.job("api_sports", "failed", "boom")
+        self.assertIn("source_failing:api_sports", self.codes(self.evaluate(D(12))))
+        self.store.configure({"sports": {"api_sports": False}})
+        recovering = self.evaluate(D(12, 1))
+        alert = next(row for row in recovering["incidents"] if row["code"] == "source_failing:api_sports")
+        self.assertTrue(alert["recovering"])
+        self.assertNotIn("api_sports", [row["name"] for row in recovering["snapshot"]["failing_sources"]])
+        self.assertNotIn("source_failing:api_sports", self.codes(self.evaluate(D(12, 11))))
+
     def test_threshold_setting(self):
         self.assertEqual(health.stall_threshold_hours(env={"SLI_STALL_HOURS": "5"}), 5.0)
         self.assertEqual(health.stall_threshold_hours(env={"SLI_STALL_HOURS": "junk"}), 3.0)

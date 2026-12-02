@@ -2,6 +2,12 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — diagnostics follow-up
+
+- Health now limits source-failure alerts to currently enabled providers, so old failures from disabled or retired sources clear instead of lingering indefinitely.
+- Retired the Georgia EPGShare GE1 catalog entry after the live collector recorded HTTP 404 and the publisher index contained no GE1 file. Cached data is not deleted; the unavailable source is no longer selectable or retried.
+- Offline validation: full suite passed (693 tests), `compileall` passed, and all 21 feed fixtures regenerated. No Home Assistant update was made.
+
 ## 0.3.35 — Sport detail and coverage
 
 ### Release summary

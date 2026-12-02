@@ -154,8 +154,15 @@ def snapshot(store, now=None, *, started_at=None):
         gate.setdefault("blocked_at", last_outcome["time"])
     sources = []
     by_source = {}
+    enabled_sources = {
+        name
+        for section in (conf.get("sports") or {}, conf.get("epg") or {})
+        for name, enabled in section.items()
+        if enabled is True
+    }
     for row in jobs:
-        if row["provider"] not in NON_SOURCE_JOBS and not row["state"].startswith("test_"):
+        if (row["provider"] in enabled_sources and row["provider"] not in NON_SOURCE_JOBS
+                and not row["state"].startswith("test_")):
             by_source.setdefault(row["provider"], []).append(row)
     for name, rows in sorted(by_source.items()):
         fails = _consecutive_failures(rows)
