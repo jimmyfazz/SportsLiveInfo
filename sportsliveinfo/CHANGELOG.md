@@ -2,7 +2,15 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
-## Unreleased — KIPTV Sports readiness and local detail
+## 0.3.37 — Local event-detail triage
+
+### Release summary
+
+- Adds local filters for contributing source and missing detail, plus a competition overview for the filtered event window. The full coverage table remains a full-snapshot view. No provider calls, public feed schema/assets, account data or runtime behavior changed.
+- Football recent form is shown locally when a fresh standings row exactly matches the event competition and team. No additional provider calls or feed fields.
+- Validation: 697 offline tests passed on the release candidate; `compileall`, version consistency and 21 feed-fixture regeneration passed. Local `pyflakes` is unavailable. Live Home Assistant verification is pending the backed-up update.
+
+### KIPTV Sports readiness and local detail
 
 - Documented how recovered KIPTV 4.1's Sports consumer models map to SLI's current feed and which catalogue, detail, multi-sport coverage, ordering and broadcast-identity gaps remain before a new reader can use the feed comprehensively. See `docs/KIPTV_SPORTS_FEED_READINESS.md`.
 - The local Sports events detail adds recent form from existing standings when available. No provider calls, schemas, public feed assets, credentials, or runtime settings changed.

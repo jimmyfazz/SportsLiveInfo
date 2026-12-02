@@ -18,6 +18,12 @@
 - No provider calls, feed fields/assets, collection or publication behavior changed. Live Home Assistant UI verification NOT RUN; do not deploy until the updated page is reviewed.
 - Next: inspect sanitized existing provider payloads for sport-specific detail fields; only add mappings for documented fields in already-collected responses. Research any venue enrichment with stable IDs and terms before implementation.
 
+## 2 December 2026 — 0.3.37 release candidate
+
+- Packages the merged PR #64 football form and PR #65 event-source/detail filters and competition overview. No upstream sports requests, public feed contract, fixtures beyond version metadata, or HA account data were added.
+- Validation on the candidate: full offline suite passed (697 tests), `compileall`, version consistency and all 21 golden feed fixtures passed; local `pyflakes` is not installed. One earlier full-suite run had transient failures; the focused failure check and full rerun passed.
+- The connected app remains at 0.3.36 pending release. Backup → store refresh → update → version/log check follows the 15 November handover. Home Assistant UI verification of the new filters is still pending.
+
 ## 2 December 2026 — recovered KIPTV Sports feed readiness audit
 
 - Mapped recovered KIPTV 4.1's event/live/catalog and detail models against SLI's public contract. The consumer expects more than event cards: match timeline/statistics/lineups, competition tables/results/brackets, team/player profiles, venue context, and locally resolved broadcast/play actions.
