@@ -729,3 +729,10 @@ Decisions: CA-09 no change; CA-18 live refresh 15 minutes; CA-16 wrestling and s
 - **Evidence:** the official match schema documents those score objects and duration; no provider API call was made. Terms/public redistribution remain unrecorded, so this stays local-only.
 - **Validation:** focused synthetic tests pass (2/2); full repository suite passes (680 tests); `compileall`, feed-fixture generation, version check and `git diff --check` pass. `pyflakes` is unavailable locally; PR CI will run it. No Home Assistant UI verification.
 - **Status:** working-tree implementation on the sports-detail branch; review and commit pending.
+
+## 2 December 2026 — local detail coverage by sport and source
+
+- **Changes:** the local Sporting events coverage panel now breaks score-period/set/innings detail, other match detail, venue city and capacity out by sport and contributing source. It reports event denominators, missing counts/rates and each source snapshot's last-success timestamp. Football detail fusion now retains per-source provenance for score periods versus timeline/lineup detail.
+- **Evidence boundary:** counts are from the current saved local event window. Missing means absent in those saved rows, not proof of source-wide unavailability. The report and provenance remain private/local; no feed fields or provider calls were added.
+- **Validation:** focused report/provenance tests pass; full repository suite passes (687 tests); `compileall` and `git diff --check` pass. No live provider call or Home Assistant UI runtime verification.
+- **Status:** working-tree implementation on the detail branch; review and commit pending.

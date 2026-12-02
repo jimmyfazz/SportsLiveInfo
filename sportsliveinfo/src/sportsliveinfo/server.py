@@ -820,12 +820,27 @@ class UI(BaseHTTPRequestHandler):
             e(self._uk_time(event, fmt)), pill, e(event.get("title", "")), e(confidence) + detail,
             e(category), ('<br><small>%s</small>' % e(sub)) if sub else "", self._channel_cell(event))
 
-    def _local_detail_coverage(self, events):
-        """Summarize real local event-field presence without claiming provider-wide availability."""
+    def _local_detail_coverage(self, events, source_rows=None):
+        """Summarize local event detail by sport/source and source-snapshot freshness."""
         if not events:
             return ""
         approvals = feed.score_approvals(self.store.config())
         by_sport = {}
+        by_source_sport = {}
+
+        def detail_sources(event, field, expected_source):
+            detail = event.get(field)
+            if not isinstance(detail, dict) or not detail:
+                return []
+            contributors = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
+            return [expected_source] if expected_source in contributors else []
+
+        def valid_fact_sources(event, field):
+            raw = event.get(field + "_source_ids")
+            sources = raw if isinstance(raw, list) else [event.get("source_id")]
+            contributors = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
+            return [source for source in sources if isinstance(source, str) and source in contributors]
+
         for event in events:
             sport = str(event.get("sport") or "other")
             row = by_sport.setdefault(sport, {"events": 0, "participants": 0, "scores": 0, "venues": 0,
@@ -852,6 +867,49 @@ class UI(BaseHTTPRequestHandler):
             if event.get("sport") in ("boxing", "mma") and isinstance(event.get("weight_class"), str) \
                     and event["weight_class"].strip():
                 row["combat_weight"] += 1
+
+            contributors = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
+            contributors = sorted({source for source in contributors if isinstance(source, str) and source})
+            for source in contributors:
+                by_source_sport.setdefault((sport, source), {"events": 0, "score_detail": 0, "other_detail": 0,
+                    "venue_locations": 0, "venue_capacities": 0})["events"] += 1
+
+            score_sources = set()
+            football = event.get("football_detail") if isinstance(event.get("football_detail"), dict) else {}
+            if isinstance(football.get("score_periods"), dict) and football["score_periods"]:
+                ids = event.get("football_score_sources")
+                score_sources.update(ids if isinstance(ids, list) else [event.get("source_id")])
+            for field, source_id in (("basketball_detail", "api_sports_basketball"),
+                                     ("american_football_detail", "api_sports_nfl")):
+                detail = event.get(field) if isinstance(event.get(field), dict) else {}
+                if isinstance(detail.get("period_scores"), dict) and detail["period_scores"]:
+                    score_sources.update(detail_sources(event, field, source_id))
+            tennis = event.get("tennis_detail") if isinstance(event.get("tennis_detail"), dict) else {}
+            if isinstance(tennis.get("set_score"), str) and tennis["set_score"].strip():
+                score_sources.update(detail_sources(event, "tennis_detail", "tennis_api"))
+            innings = event.get("cricket_scorecard")
+            if event.get("sport") == "cricket" and isinstance(innings, list) and innings:
+                score_sources.update(["cricketdata"] if "cricketdata" in contributors else [])
+            for source in score_sources & set(contributors):
+                by_source_sport[(sport, source)]["score_detail"] += 1
+
+            other_sources = set()
+            ids = event.get("football_other_detail_sources")
+            if isinstance(ids, list):
+                other_sources.update(ids)
+            if any(tennis.get(key) not in (None, "", []) for key in ("game_points", "server", "surface", "level", "tournament_country")):
+                other_sources.update(detail_sources(event, "tennis_detail", "tennis_api"))
+            for source in other_sources & set(contributors):
+                by_source_sport[(sport, source)]["other_detail"] += 1
+
+            if isinstance(event.get("venue_city"), str) and event["venue_city"].strip():
+                for source in valid_fact_sources(event, "venue_city"):
+                    by_source_sport[(sport, source)]["venue_locations"] += 1
+            if isinstance(event.get("venue_capacity"), int) and not isinstance(event.get("venue_capacity"), bool) \
+                    and 1 <= event["venue_capacity"] <= 2_000_000:
+                for source in valid_fact_sources(event, "venue_capacity"):
+                    by_source_sport[(sport, source)]["venue_capacities"] += 1
+
         rows = []
         for sport in sorted(by_sport, key=taxonomy.sport_order):
             data = by_sport[sport]
@@ -862,11 +920,33 @@ class UI(BaseHTTPRequestHandler):
                             data["venues"], data["events"], data["season_round_session"], data["events"],
                             data["cricket_innings"], data["events"], data["combat_weight"], data["events"],
                             data["venue_locations"], data["events"], data["venue_capacities"], data["events"]))
-        return ('<details class="card" style="margin-bottom:14px"><summary>Detail-field availability in this local snapshot</summary>'
-                '<p class="help">Counts are event rows in this collected window, not provider-wide coverage. Scores count only when their source passes the existing score approval gate. A missing field here does not prove the upstream lacks it.</p>'
+        source_meta = {row.get("id"): row for row in (source_rows or []) if isinstance(row, dict) and row.get("id")}
+
+        def coverage(value, total):
+            if not total:
+                return "—"
+            missing = total - value
+            return "%d/%d (%d%%; %d missing)" % (value, total, round(value * 100 / total), missing)
+
+        source_detail_rows = []
+        for sport, source in sorted(by_source_sport, key=lambda key: (taxonomy.sport_order(key[0]), key[1])):
+            data = by_source_sport[(sport, source)]
+            sport_label = taxonomy.SPORTS.get(sport, (sport.replace("_", " ").title(),))[0]
+            source_label = providers.SPORTS.get(source, (source,))[0]
+            last_success = source_meta.get(source, {}).get("last_success")
+            source_detail_rows.append("<tr><td>%s</td><td>%s</td><td>%d</td><td>%s</td><td>%s</td>"
+                "<td>%s</td><td>%s</td><td>%s</td></tr>" % (e(sport_label), e(source_label), data["events"],
+                    coverage(data["score_detail"], data["events"]), coverage(data["other_detail"], data["events"]),
+                    coverage(data["venue_locations"], data["events"]), coverage(data["venue_capacities"], data["events"]),
+                    e(when(last_success))))
+        return ('<details class="card" style="margin-bottom:14px"><summary>Detail-field coverage in this local snapshot</summary>'
+                '<p class="help">Counts cover event rows collected in this local window, not provider-wide coverage. Missing means the field was not present in these saved rows; it does not prove the provider lacks it. Score detail counts period/set/innings breakdowns and is separate from approved aggregate scores. Last collected is the source snapshot time.</p>'
                 '<table><tr><th>Sport</th><th>Events</th><th>Participants</th><th>Approved scores</th><th>Venue</th>'
                 '<th>Season / round / session</th><th>Cricket innings</th><th>Combat weight class</th>'
-                '<th>Venue city</th><th>Venue capacity</th></tr>%s</table></details>') % "".join(rows)
+                '<th>Venue city</th><th>Venue capacity</th></tr>%s</table>'
+                '<h4>Coverage by sport and source</h4><table><tr><th>Sport</th><th>Source</th><th>Events</th>'
+                '<th>Score detail</th><th>Other match detail</th><th>Venue city</th><th>Capacity</th><th>Last collected</th>'
+                '</tr>%s</table></details>') % ("".join(rows), "".join(source_detail_rows))
 
     def _local_event_detail(self, event, standings_docs=None):
         """Show only already-collected, owner-approved local event details; this does not change feed output."""
@@ -1238,7 +1318,7 @@ class UI(BaseHTTPRequestHandler):
                 body += '<tr><td>%s</td><td>%s</td><td>%s</td></tr>' % (
                     e(providers.SPORTS.get(name, (name,))[0]), e(row["window_fixtures"]), e(row["exclusive_fixtures"]))
             body += '</table></details>'
-        body += self._local_detail_coverage(events)
+        body += self._local_detail_coverage(events, data.get("sources", []))
         body += '<section class="card">%s<h3>%s of %s events</h3><p class="help">%s · Data is private on this Home Assistant instance.</p>' % (
             filters, e(len(shown)), e(len(events)), e(snapshot["updated_at"] if snapshot else "No sporting snapshot yet"))
         body += '<table><tr><th>UK start time</th><th>Category and competition</th><th>Event and sources</th><th>Channel</th></tr>'

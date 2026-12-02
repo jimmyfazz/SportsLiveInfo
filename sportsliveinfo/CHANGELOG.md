@@ -33,6 +33,11 @@
 - Parse bounded half-time, full-time, extra-time and penalty score pairs already embedded in API-Sports fixtures. Event fusion preserves the available period detail from API-Sports and football-data; the local panel renders it without changing aggregate score approval or feed fields.
 - No additional API calls; synthetic tests cover validation, fusion and local rendering.
 
+## Unreleased — local sport-detail coverage report
+
+- The Sporting events page now breaks down score-detail and other-detail presence by sport and contributing source, including event denominators, missing counts, venue facts and source snapshot freshness.
+- Coverage is explicitly local-window-only; missing fields are not presented as provider-wide unavailability. No provider calls or feed fields were added.
+
 ## Unreleased — KIPTV sports feed comparison (documentation)
 
 - Added a dated audit of KIPTV 4.1-fire sports client/source evidence, live detail endpoint samples, exact referenced SLI event-asset counts, the distinction from manifest selected-event coverage, and rights-gated SLI improvement candidates. No runtime or feed behavior changed. See [`docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md`](../docs/KIPTV_SPORTS_FEED_AUDIT_2026-11-30.md).

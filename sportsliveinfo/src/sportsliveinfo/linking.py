@@ -413,10 +413,11 @@ def merge_events(events):
     for rows in groups.values():
         rows.sort(key=_quality)
         primary = dict(rows[0])
-        football_detail = next((r.get("football_detail") for r in rows
-                                if r.get("source_id") == "football_data" and isinstance(r.get("football_detail"), dict)), None)
-        api_football_detail = next((r.get("football_detail") for r in rows
-                                    if r.get("source_id") == "api_sports" and isinstance(r.get("football_detail"), dict)), None)
+        football_detail_rows = [r for r in rows if isinstance(r.get("football_detail"), dict)]
+        football_detail = next((r.get("football_detail") for r in football_detail_rows
+                                if r.get("source_id") == "football_data"), None)
+        api_football_detail = next((r.get("football_detail") for r in football_detail_rows
+                                    if r.get("source_id") == "api_sports"), None)
         if football_detail or api_football_detail:
             detail = dict(football_detail or {})
             api_periods = api_football_detail.get("score_periods") if api_football_detail else None
@@ -427,6 +428,10 @@ def merge_events(events):
             if periods:
                 detail["score_periods"] = periods
             primary["football_detail"] = detail
+            primary["football_score_sources"] = sorted({r["source_id"] for r in football_detail_rows
+                if isinstance((r["football_detail"].get("score_periods")), dict) and r["football_detail"]["score_periods"]})
+            primary["football_other_detail_sources"] = sorted({r["source_id"] for r in football_detail_rows
+                if any(r["football_detail"].get(key) for key in ("timeline", "teams"))})
         tennis_detail = next((r.get("tennis_detail") for r in rows
                               if r.get("source_id") == "tennis_api" and isinstance(r.get("tennis_detail"), dict)), None)
         if tennis_detail:
