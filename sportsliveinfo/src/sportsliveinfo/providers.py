@@ -1484,12 +1484,14 @@ def cricketdata_events(data, horizon_days=8, now=None):
                     "event_type": match_type or "match", "participants": teams,
                     "status": str(row.get("status") or "")[:120], "status_normalized": state,
                     "venue": row.get("venue") or "", "source_id": "cricketdata", "broadcasts": [], "broadcast_verified": False}
-            # The documented /matches endpoint can include a compact innings score array. Preserve it for the
-            # owner's private personal-use feed only; the public event projection deliberately drops it. Test matches
-            # expand into one row per playing day, so their match-wide innings must wait for a parent-match detail asset.
+            # The documented /matches endpoint can include a compact match-wide innings score array. Preserve it for
+            # local detail only; the public event projection deliberately drops it. Test matches expand into one row
+            # per playing day, so label the scorecard as match-wide when it is shown beside each day's event.
             innings = _cricket_innings(row.get("score"))
-            if match_type != "test" and innings:
+            if innings:
                 base["cricket_scorecard"] = innings
+                if match_type == "test":
+                    base["cricket_scorecard_scope"] = "match"
             title = " v ".join(teams) if len(teams) == 2 else head
             days = 5 if match_type == "test" else 1
             ended = bool(row.get("matchEnded"))

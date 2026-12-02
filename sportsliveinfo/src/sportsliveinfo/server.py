@@ -1127,9 +1127,10 @@ class UI(BaseHTTPRequestHandler):
         if not items:
             return ""
         observed = when(event.get("cricket_scorecard_observed_at"))
+        scope_note = (" Match-wide figures are repeated on each Test day." if event.get("cricket_scorecard_scope") == "match" else "")
         return ('<br><details><summary>Innings scores · CricketData (local only)</summary><ul>%s</ul>'
-                '<small>Source update: %s · Compact summary only; no ball-by-ball or full scorecard.</small></details>') % (
-                    "".join(items), e(observed))
+                '<small>Source update: %s · Compact summary only; no ball-by-ball or full scorecard.%s</small></details>') % (
+                    "".join(items), e(observed), e(scope_note))
 
     @staticmethod
     def _football_match_detail(event):

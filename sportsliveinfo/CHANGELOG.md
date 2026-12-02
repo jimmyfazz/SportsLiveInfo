@@ -2,6 +2,12 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — local Test cricket innings summary
+
+- CricketData's existing `/matches` compact innings scores are now retained for multi-day Test events as match-wide local detail and clearly labelled as repeated on each day row. No extra provider call is made; the scorecard and scope stay outside both GitHub feed variants.
+- The repository has no installed Home Assistant snapshot database, so actual local source coverage could not be measured in this session.
+- Focused tests pass (2/2), the full offline suite passes (689 tests), and golden fixtures regenerate without changes. Local pyflakes and Home Assistant UI verification were not available.
+
 ## Unreleased — local tennis match detail
 
 - Tennis board rows now retain optional embedded set score, current game points, serving indicator, court surface and tournament level/country, and show them in the local Sports events page. No extra provider call is made. The detail remains outside both feed assets pending recorded redistribution rights.
