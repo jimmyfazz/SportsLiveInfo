@@ -2,6 +2,11 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — recovered KIPTV Sports readiness audit
+
+- Documented how recovered KIPTV 4.1's Sports consumer models map to SLI's current feed and which catalogue, detail, multi-sport coverage, ordering and broadcast-identity gaps remain before a new reader can use the feed comprehensively.
+- No provider calls, schemas, public feed assets, credentials, or runtime settings changed. See `docs/KIPTV_SPORTS_FEED_READINESS.md`.
+
 ## 0.3.36 — Diagnostics recovery
 
 ### Release summary
