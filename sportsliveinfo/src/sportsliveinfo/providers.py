@@ -1071,6 +1071,18 @@ def _api_sports_competition_logo(source_id, league):
     return None
 
 
+def _api_sports_football_score_pair(value):
+    """Return a bounded football score pair from the existing API-Sports fixture score shape."""
+    if isinstance(value, str):
+        match = re.fullmatch(r"(\d{1,2})-(\d{1,2})", value.strip())
+        return [int(match.group(1)), int(match.group(2))] if match else None
+    if isinstance(value, dict):
+        home, away = value.get("home"), value.get("away")
+        if all(isinstance(item, int) and not isinstance(item, bool) and 0 <= item <= 99 for item in (home, away)):
+            return [home, away]
+    return None
+
+
 def api_sports_events(data):
     payload = json.loads(data)
     if payload.get("errors"):
@@ -1111,6 +1123,15 @@ def api_sports_events(data):
             score = _score_of(goals.get("home"), goals.get("away"), short, event["status_normalized"])
             if score:
                 event["score"] = score      # kept in the record's own order; the feed decides whether it is published
+            raw_score = row.get("score") if isinstance(row.get("score"), dict) else {}
+            period_scores = {}
+            for source, target in (("halftime", "half_time"), ("fulltime", "full_time"),
+                                   ("extratime", "extra_time"), ("penalty", "penalties")):
+                pair = _api_sports_football_score_pair(raw_score.get(source))
+                if pair:
+                    period_scores[target] = pair
+            if period_scores:
+                event["football_detail"] = {"score_periods": period_scores}
             crests = _api_sports_crests("api_sports", teams)
             if crests:
                 event["participant_crests"] = crests
