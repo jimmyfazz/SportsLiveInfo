@@ -1585,14 +1585,18 @@ def tennis_api_events(data, *, live=False):
             tournament = (row.get("tournament") or {}).get("name") or row.get("league")
             if not isinstance(tournament, str) or not tournament.strip():
                 continue
-            events.append({
+            event = {
                 "id": f"tennis-api:{tour}:{match_key}", "source_id": "tennis_api",
                 "sport": "tennis", "competition": tournament, "event_type": "match",
                 "title": " v ".join(players), "participants": players,
                 "start_utc": _epoch(timestamp), "start_precision": "scheduled",
                 "status_normalized": "live" if live else "scheduled",
                 "broadcasts": [], "broadcast_verified": False,
-            })
+            }
+            detail = _tennis_match_detail(row)
+            if detail:
+                event["tennis_detail"] = detail
+            events.append(event)
         except (AttributeError, KeyError, TypeError, ValueError, OverflowError, OSError):
             continue
     if rows and not events and live:
@@ -1601,3 +1605,24 @@ def tennis_api_events(data, *, live=False):
         if any(isinstance(row, dict) and str(row.get("status", "")).casefold() == "inplay" for row in rows):
             raise ValueError("Tennis API live records could not be decoded")
     return events
+
+
+def _tennis_match_detail(row):
+    """Read optional detail embedded in the existing Tennis API board response; never makes a follow-up request."""
+    detail = {}
+    score = row.get("score")
+    if isinstance(score, str) and len(score) <= 80 and re.fullmatch(
+            r"\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?(?:,\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?){0,4}", score):
+        detail["set_score"] = score
+    points = row.get("points")
+    if isinstance(points, str) and re.fullmatch(r"(?:0|15|30|40|A)-(?:0|15|30|40|A)", points):
+        detail["game_points"] = points
+    indicator = row.get("indicator")
+    if indicator in ("1,0", "0,1"):
+        detail["server"] = 1 if indicator == "1,0" else 2
+    tournament = row.get("tournament") if isinstance(row.get("tournament"), dict) else {}
+    for source, target, limit in (("surface", "surface", 30), ("level", "level", 40), ("country", "tournament_country", 60)):
+        value = tournament.get(source)
+        if isinstance(value, str) and value.strip():
+            detail[target] = value.strip()[:limit]
+    return detail or None

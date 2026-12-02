@@ -892,6 +892,9 @@ class UI(BaseHTTPRequestHandler):
         if event.get("sport") in ("boxing", "mma") and isinstance(event.get("weight_class"), str):
             if event["weight_class"].strip():
                 details.append(event["weight_class"].strip())
+        tennis_detail = self._tennis_match_detail(event)
+        if tennis_detail:
+            details.append(tennis_detail)
         venue = event.get("venue")
         venue_parts = [value.strip() for value in (venue, event.get("venue_city"), event.get("venue_country") or event.get("country"))
                        if isinstance(value, str) and value.strip()]
@@ -925,6 +928,31 @@ class UI(BaseHTTPRequestHandler):
         if not isinstance(raw, list):
             raw = [event.get("source_id")]
         return sorted({labels.get(source, source) for source in raw if isinstance(source, str) and source})
+
+    @staticmethod
+    def _tennis_match_detail(event):
+        if event.get("sport") != "tennis" or not isinstance(event.get("tennis_detail"), dict):
+            return ""
+        detail = event["tennis_detail"]
+        items = []
+        score = detail.get("set_score")
+        if isinstance(score, str) and len(score) <= 80 and re.fullmatch(
+                r"\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?(?:,\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?){0,4}", score):
+            items.append("Sets " + score.replace("-", "–").replace(",", ", "))
+        points = detail.get("game_points")
+        if isinstance(points, str) and re.fullmatch(r"(?:0|15|30|40|A)-(?:0|15|30|40|A)", points):
+            items.append("Current game " + points.replace("-", "–"))
+        server = detail.get("server")
+        participants = event.get("participants")
+        if isinstance(server, int) and not isinstance(server, bool) and server in (1, 2) \
+                and isinstance(participants, list) and len(participants) == 2 and participants[server - 1]:
+            items.append("Serving: " + str(participants[server - 1]))
+        for field, label in (("surface", "Surface"), ("level", "Tournament level"),
+                             ("tournament_country", "Tournament country")):
+            value = detail.get(field)
+            if isinstance(value, str) and value.strip():
+                items.append(label + " " + value.strip()[:60])
+        return "Tennis · " + " · ".join(items) if items else ""
 
     @staticmethod
     def _local_standings_summary(event, standings_docs):
