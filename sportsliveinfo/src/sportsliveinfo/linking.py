@@ -431,7 +431,7 @@ def merge_events(events):
             primary["football_score_sources"] = sorted({r["source_id"] for r in football_detail_rows
                 if isinstance((r["football_detail"].get("score_periods")), dict) and r["football_detail"]["score_periods"]})
             primary["football_other_detail_sources"] = sorted({r["source_id"] for r in football_detail_rows
-                if any(r["football_detail"].get(key) for key in ("timeline", "teams"))})
+                if any(r["football_detail"].get(key) for key in ("timeline", "teams", "match_clock", "attendance", "referees"))})
         tennis_detail = next((r.get("tennis_detail") for r in rows
                               if r.get("source_id") == "tennis_api" and isinstance(r.get("tennis_detail"), dict)), None)
         if tennis_detail:

@@ -987,6 +987,27 @@ def _football_data_detail(match):
         detail["timeline"] = timeline
     if teams:
         detail["teams"] = teams
+    minute = _football_data_minute(match.get("minute"))
+    if minute is not None:
+        clock = {"minute": minute}
+        injury_time = _football_data_minute(match.get("injuryTime"))
+        if injury_time is not None and injury_time <= 30:
+            clock["injury_time"] = injury_time
+        detail["match_clock"] = clock
+    attendance = match.get("attendance")
+    if isinstance(attendance, int) and not isinstance(attendance, bool) and 0 <= attendance <= 250_000:
+        detail["attendance"] = attendance
+    referees = []
+    for official in (match.get("referees") if isinstance(match.get("referees"), list) else [])[:10]:
+        if not isinstance(official, dict):
+            continue
+        name = _football_data_name(official.get("name"))
+        role = official.get("type")
+        if not name or not isinstance(role, str) or not re.fullmatch(r"[A-Z0-9_]{1,40}", role):
+            continue
+        referees.append({"name": name, "role": role})
+    if referees:
+        detail["referees"] = referees
     return detail or None
 
 
