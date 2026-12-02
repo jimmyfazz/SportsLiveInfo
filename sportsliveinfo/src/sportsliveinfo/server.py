@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 34107)
-Total output lines: 1902
-
 """Private Home Assistant Ingress UI; no directly published Home Assistant port."""
 import base64
 import hashlib
@@ -595,7 +592,905 @@ class UI(BaseHTTPRequestHandler):
         result = '<section class="card collection"><h2>Collection status</h2>'
         result += '<p class="sub">Sports <strong>%s</strong> · EPG <strong>%s</strong></p>' % (
             e(self._uk_timestamp(sport["updated_at"] if sport else None)),
-            e(self._uk_timestamp(epg["upda…16107 tokens truncated…resh.</p></section>'
+            e(self._uk_timestamp(epg["updated_at"] if epg else None)))
+        jobs = self.store.recent_jobs(1, provider="collector")
+        if jobs:
+            job = jobs[0]
+            state = {"started": "Refreshing…", "degraded": "Partial refresh", "deferred": "Refresh deferred", "finished": "Refresh complete"}.get(
+                job["state"], job["state"].replace("_", " ").capitalize())
+            tone = {"degraded": "warn", "deferred": "warn", "failed": "critical", "finished": "ok"}.get(job["state"], "")
+            result += '<p><strong class="%s">%s</strong> · %s · <a href="?page=health">Details</a></p>' % (
+                tone, e(state), e(self._uk_timestamp(job["time"])))
+            if job["details"]:
+                result += '<p class="sub">%s</p>' % e(job["details"])
+        result += self._form("collect", '<div class="refresh-actions">'
+                             '<button type="submit" name="scope" value="both">Refresh all</button>'
+                             '<button type="submit" class="secondary" name="scope" value="sports">Refresh sports</button>'
+                             '<button type="submit" class="secondary" name="scope" value="epg">Refresh EPG</button>'
+                             '</div>')
+        result += '</section><div class="dashboard-metrics">'
+        current_day = day.get("date") == datetime.now(ZoneInfo("Europe/London")).date().isoformat()
+        live_count = live["live"] if current_day else "—"
+        live_note = "%s probably live" % live["live_probable"] if current_day else "Refresh sports for today"
+        for title, value, description, page in (
+            ("Live at refresh", live_count, live_note, "today"),
+            ("Events today", day.get("count", 0) if current_day else "—",
+             day.get("date") if current_day else "Awaiting today’s snapshot", "today"),
+            ("Sports events", len(events), "Eight-day schedule", "events"),
+            ("EPG feeds", len(sources), "Feeds with saved guides", "guide"),
+        ):
+            result += '<a class="card" href="?page=%s"><div class="sub">%s</div><div class="metric">%s</div><div class="help">%s</div></a>' % (
+                e(page), e(title), e(value), e(description))
+        result += '</div><div class="grid">'
+        latest = {}
+        for job in self.store.recent_jobs(300):
+            if not job["state"].startswith("test_"):
+                latest.setdefault(job["provider"], job)
+        for kind, title, registry, saved, count_key in (
+            ("sports", "Sports sources", providers.SPORTS, sport["data"].get("sources", []) if sport else [], "events"),
+            ("epg", "EPG sources", providers.EPG, sources, "programmes"),
+        ):
+            saved_by_id = {entry["id"]: entry for entry in saved}
+            result += '<section class="card source-list"><h2>%s</h2>' % e(title)
+            for name, (label, *_) in registry.items():
+                if not config[kind].get(name):
+                    continue
+                entry = saved_by_id.get(name, {})
+                job = latest.get(name, {})
+                state = job.get("state")
+                status = {"ok": "Refreshed", "partial": "Partially refreshed",
+                          "no_events_reported": "No events returned", "failed": "Refresh failed",
+                          "stale": "Stale guide", "empty": "Empty guide",
+                          "coverage_collapse": "Coverage dropped", "needs_key": "Key required",
+                          "deferred": "Refresh deferred", "unchanged": "Using saved data"}.get(
+                              state, state.replace("_", " ").capitalize() if state else "Awaiting refresh")
+                result += '<details><summary>%s <span class="pill">%s</span></summary>' % (e(label), e(status))
+                result += '<p class="sub">Last successful import · %s</p>' % e(self._uk_timestamp(entry.get("last_success")))
+                if count_key in entry:
+                    result += '<p class="sub">%s %s in saved data</p>' % (e(entry[count_key]), count_key)
+                if job.get("details"):
+                    result += '<p class="sub">%s</p>' % e(job["details"])
+                result += '</details>'
+            result += '<p><a href="?page=sources">Manage sources</a></p></section>'
+        return result + '</div>'
+
+    @staticmethod
+    def _uk_timestamp(value):
+        if not value:
+            return "Awaiting collection"
+        try:
+            stamp = datetime.fromisoformat(value)
+            if stamp.tzinfo:
+                return stamp.astimezone(ZoneInfo("Europe/London")).strftime("%d %b, %H:%M %Z")
+        except (TypeError, ValueError):
+            pass
+        return value
+
+    def _bulk_sources(self, config, group, title, help_text):
+        section, options = bulk_providers(group)
+        content = '<p>%s</p>' % e(help_text)
+        content += "".join(
+            '<label><input type="checkbox" name="selected" value="%s"%s> %s</label>' % (
+                e(name), " checked" if config[section].get(name) else "", e(label))
+            for name, label in options.items()
+        )
+        content += ('<button type="button" class="secondary" data-select-all hidden>Tick all</button> '
+                    '<button type="submit">Save selected sources</button>')
+        form = self._form("bulk_sources", content, '<input type="hidden" name="group" value="%s">' % e(group))
+        return '<section class="card"><h3>%s</h3>%s</section>' % (e(title), form)
+
+    @staticmethod
+    def _source_status(snapshot, job, remaining):
+        result = '<p class="help">Last successful refresh: %s · %s requests remaining today (UTC)</p>' % (
+            e(when(snapshot["updated_at"]) if snapshot else "None"), e(remaining))
+        if job:
+            result += '<p class="help">Latest activity: %s · %s%s</p>' % (
+                e(job["state"].replace("_", " ")), e(when(job["time"])),
+                " · " + e(job["details"]) if job["details"] else "")
+        return result
+
+    def sources(self, config):
+        snapshots = self.store.read_snapshots(timestamps_only=(
+            *("sports:" + name for name in providers.SPORTS), *("epg:" + name for name in providers.EPG),
+        ))
+        usage = self.store.usage()
+        latest = {}
+        for job in self.store.recent_jobs(300):
+            latest.setdefault(job["provider"], job)
+        body = '<h2>Sporting event APIs</h2><p>Keys are entered once on Home Assistant, never on the ten televisions. Each Save preserves keys for other providers; no-key services are clearly labelled. One API-Sports key serves every API-Sports sport. Provider allowances depend on the sport and plan.</p><div class="grid">'
+        body += self._bulk_sources(config, "keyless_sports", "Sports providers without API keys",
+                                   "Choose sources individually or tick all, then save the group once.")
+        body += '</div><details class="group"><summary>Sports provider settings and connection tests</summary><div class="grid">'
+        for name, (label, url, keyname, limit) in providers.SPORTS.items():
+            note = providers.SOURCE_NOTES.get(providers.SPORT_FAMILY[name], "")
+            content = '<p class="help">%s</p>' % e(note) if note else ""
+            if keyname:
+                enabled = bool(config["sports"].get(name))
+                saved = bool(config["keys"].get(keyname))
+                content += '<input type="hidden" name="provider" value="%s"><label><input type="checkbox" name="enabled" value="on" %s> Enabled</label>' % (e(name), "checked" if enabled else "")
+                content += '<p class="help">%s (%s) · configured safe daily budget: %d calls</p><label>API key (leave blank to keep saved key)</label><input type="password" name="key" autocomplete="new-password" placeholder="%s"><label><input type="checkbox" name="remove" value="on"> Remove saved key</label>' % ("Key saved" if saved else "No key configured", e(keyname), limit, "Saved — enter a replacement" if saved else "Enter provider key")
+                content += '<button type="submit">Save this provider</button>'
+                content = self._form("sports", content)
+            else:
+                content += '<p class="ok">No API key required · conservative daily budget: %d calls</p>' % limit
+            test_label = ("Test ATP, WTA and live (up to 3 calls)" if name == "tennis_api"
+                          else "Test connection (uses 1 quota call)")
+            test_button = self._form("test_source", '<button class="secondary" type="submit">%s</button>' % e(test_label),
+                '<input type="hidden" name="kind" value="sports"><input type="hidden" name="provider" value="%s">' % e(name))
+            body += '<section class="card"><h3>%s</h3><p class="help">Endpoint: %s</p>%s%s</section>' % (
+                e(label), e(urllib.parse.urlsplit(url).hostname), self._source_status(
+                    snapshots.get("sports:" + name), latest.get(name), max(0, limit - usage.get(name, 0))
+                ) + content, test_button)
+        options = config.get("options", {})
+        chosen_sports, chosen_leagues = set(options.get("thesportsdb_sports", [])), set(options.get("openligadb_leagues", []))
+        chosen_competitions = set(options.get("thesportsdb_leagues", providers.THESPORTSDB_DEFAULT_LEAGUES))
+        option_form = '<h3>TheSportsDB sports (today, one call per sport)</h3><div class="formrow">'
+        option_form += ''.join('<label class="inline"><input type="checkbox" name="tsdb" value="%s" %s> %s</label>' % (e(s), "checked" if s in chosen_sports else "", e(s)) for s in providers.THESPORTSDB_SPORTS)
+        option_form += ('</div><h3>TheSportsDB competitions (the next %d days, one call per competition per day, once a day)</h3>'
+                        '<div class="formrow">' % providers.THESPORTSDB_LEAGUE_DAYS)
+        option_form += ''.join('<label><input type="checkbox" name="tsdbl" value="%s" %s> %s</label>' % (e(c), "checked" if c in chosen_competitions else "", e(label)) for c, (label, _) in providers.THESPORTSDB_LEAGUES.items())
+        option_form += '</div><h3>OpenLigaDB leagues</h3><div class="formrow">'
+        option_form += ''.join('<label><input type="checkbox" name="old" value="%s" %s> %s</label>' % (e(l), "checked" if l in chosen_leagues else "", e(label)) for l, (label, _) in providers.OPENLIGADB_LEAGUES.items())
+        option_form += '</div><button type="submit">Save source options</button>'
+        body += '</div></details><section class="card" style="margin-top:16px"><h2>Source options</h2>%s</section>' % self._form("options", option_form)
+        body += '<h2 style="margin-top:28px">International television EPG sources</h2><p>Sources marked "verify" use a URL pattern that must pass Test EPG first. Optional, private guide collection only. Public re-publication of third-party programme text is DISABLED until verified rights are available. Source quality, geography and licence restrictions vary.</p><div class="grid">'
+        body += self._bulk_sources(config, "epg", "Private EPG guides",
+                                   "Test unfamiliar guides before enabling them. Saving makes no provider requests.")
+        body += self._dictionary_card(config)
+        body += '</div><details class="group"><summary>Guide connection tests and last results</summary><div class="grid">'
+        for name, (label, url) in providers.EPG.items():
+            test_button = self._form("test_source", '<button class="secondary" type="submit">Test EPG (downloads guide)</button>',
+                '<input type="hidden" name="kind" value="epg"><input type="hidden" name="provider" value="%s">' % e(name))
+            body += '<section class="card"><h3>%s</h3><p class="help">Source: %s</p>%s%s</section>' % (
+                e(label), e(urllib.parse.urlsplit(url).hostname), self._source_status(
+                    snapshots.get("epg:" + name), latest.get(name),
+                    max(0, providers.EPG_DAILY_REQUEST_LIMIT - usage.get("epg:" + name, 0)),
+                ), test_button)
+        return body + '</div></details><script>' + BULK_SELECTION_SCRIPT + '</script>'
+
+    @staticmethod
+    def _uk_time(event, fmt="%d %b %H:%M %Z"):
+        try:
+            if event.get("start_precision") in linking.UNCONFIRMED_START_PRECISIONS:
+                return datetime.fromisoformat(event["start_utc"]).astimezone(ZoneInfo("Europe/London")).strftime("%d %b") + " (time TBC)"
+            return datetime.fromisoformat(event["start_utc"]).astimezone(ZoneInfo("Europe/London")).strftime(fmt)
+        except (ValueError, KeyError, TypeError):
+            return "Unconfirmed"
+
+    def _channel_cell(self, event):
+        if event.get("broadcast_verified"):
+            names = ", ".join(str(c.get("name", "")) for c in event.get("broadcasts", []) if isinstance(c, dict))
+            return e(names or "Verified")
+        candidates = linking.rank_candidates(event.get("broadcast_candidates") or [], event)
+        if not candidates:
+            return e({
+                "time_unconfirmed": "Fixture time TBC",
+                "fixture_inactive": "Fixture postponed or cancelled",
+                "fixture_title_unmatched": "No fixture match in available guides",
+                "matching_channel_unmapped": "Matching listing on an unmapped channel",
+                "no_guide_data": "No saved guide data",
+                "outside_guide_dates": "Outside available guide dates",
+                "no_recognised_guide_slot": "No usable guide slot on recognised channels",
+            }.get(event.get("broadcast_gap"), "Not verified"))
+        items = []
+        for candidate in candidates:
+            name = candidate.get("channel_name", "")
+            market = linking.channel_market(candidate.get("canonical_channel_id")).upper() or "?"
+            coverage = self._uk_time({"start_utc": candidate.get("programme_start_utc")})
+            source_ids = candidate.get("epg_sources", [])
+            sources = ", ".join(providers.EPG.get(source, (source,))[0] for source in source_ids)
+            family_count = len({providers.EPG_FAMILY.get(source, source) for source in source_ids})
+            if family_count < len(source_ids):
+                sources += " · %d guides share %d upstream %s" % (
+                    len(source_ids), family_count, "source" if family_count == 1 else "sources")
+            basis = {"epg_title_teams": "Fixture title", "epg_f1_session": "F1 session",
+                     "epg_tournament_session": "Named event or session"}.get(candidate.get("match_basis"))
+            items.append("<li>%s · %s<br><small>Guide start %s · %s%s</small></li>" %
+                         (e(name), e(market), e(coverage), e(sources), " · " + e(basis) if basis else ""))
+        first = candidates[0]
+        first_market = linking.channel_market(first.get("canonical_channel_id")).upper() or "?"
+        label = "Guide-corroborated" if linking.guide_corroborated(event, first) else "EPG match (unverified)"
+        return '<details><summary>%s · %s (%s)%s</summary><ul>%s</ul></details>' % (
+            label,
+            e(first.get("channel_name", "")), e(first_market),
+            " +%d" % (len(candidates) - 1) if len(candidates) > 1 else "", "".join(items))
+
+    def _event_row(self, event, fmt="%d %b %H:%M %Z", show_sport=False, standings_docs=None):
+        sources = event.get("sources") or [event.get("source_id", "")]
+        if event.get("origin") == "guide_listing":
+            # Not from an event source: the TV guides list it as live (private, never published).
+            confidence = "Listed live in TV guide · %s" % ", ".join(event.get("epg_sources") or [])
+        else:
+            confidence = "%s · %s" % (event.get("fixture_confidence", "reported"), ", ".join(sources))
+        if event.get("start_conflict"):
+            confidence += " · start time disagreement"
+        state = event.get("live_state", "")
+        pill = ""
+        if state in LIVE_LABELS and state not in ("unknown",):
+            css = "live" if state in ("live", "live_probable") else ("warn" if state in ("postponed", "cancelled", "time_tbc") else "")
+            pill = '<br><span class="pill %s">%s</span>' % (css, e(LIVE_LABELS[state]))
+        category = event.get("category_label") or event.get("sport", "")
+        if show_sport:
+            category = "%s · %s" % (event.get("sport_label") or taxonomy.SPORTS.get(event.get("sport"), ("Other",))[0], category)
+        competition = event.get("competition", "")
+        sub = "" if not competition or competition == event.get("category_label") else competition
+        detail = (self._local_event_detail(event, standings_docs) + self._cricket_scorecard(event)
+                  + self._football_match_detail(event)) if show_sport else ""
+        return '<tr><td>%s%s</td><td>%s<br><small>%s</small></td><td>%s%s</td><td>%s</td></tr>' % (
+            e(self._uk_time(event, fmt)), pill, e(event.get("title", "")), e(confidence) + detail,
+            e(category), ('<br><small>%s</small>' % e(sub)) if sub else "", self._channel_cell(event))
+
+    def _local_detail_coverage(self, events):
+        """Summarize real local event-field presence without claiming provider-wide availability."""
+        if not events:
+            return ""
+        approvals = feed.score_approvals(self.store.config())
+        by_sport = {}
+        for event in events:
+            sport = str(event.get("sport") or "other")
+            row = by_sport.setdefault(sport, {"events": 0, "participants": 0, "scores": 0, "venues": 0,
+                                               "venue_locations": 0, "venue_capacities": 0,
+                                               "season_round_session": 0, "cricket_innings": 0, "combat_weight": 0})
+            row["events"] += 1
+            if isinstance(event.get("participants"), list) and any(event["participants"]):
+                row["participants"] += 1
+            if feed.published_score(event, list((event.get("scores") or {}).values()), approvals,
+                                    event.get("status_normalized"), final_only=False):
+                row["scores"] += 1
+            if isinstance(event.get("venue"), str) and event["venue"].strip():
+                row["venues"] += 1
+            if isinstance(event.get("venue_city"), str) and event["venue_city"].strip():
+                row["venue_locations"] += 1
+            if isinstance(event.get("venue_capacity"), int) and not isinstance(event.get("venue_capacity"), bool) \
+                    and 1 <= event["venue_capacity"] <= 2_000_000:
+                row["venue_capacities"] += 1
+            if any(isinstance(event.get(key), str) and event[key].strip()
+                   for key in ("season", "round", "stage", "session", "session_label")):
+                row["season_round_session"] += 1
+            if event.get("sport") == "cricket" and isinstance(event.get("cricket_scorecard"), list) and event["cricket_scorecard"]:
+                row["cricket_innings"] += 1
+            if event.get("sport") in ("boxing", "mma") and isinstance(event.get("weight_class"), str) \
+                    and event["weight_class"].strip():
+                row["combat_weight"] += 1
+        rows = []
+        for sport in sorted(by_sport, key=taxonomy.sport_order):
+            data = by_sport[sport]
+            label = taxonomy.SPORTS.get(sport, (sport.replace("_", " ").title(),))[0]
+            rows.append("<tr><td>%s</td><td>%d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td>"
+                        "<td>%d / %d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td><td>%d / %d</td></tr>" % (
+                            e(label), data["events"], data["participants"], data["events"], data["scores"], data["events"],
+                            data["venues"], data["events"], data["season_round_session"], data["events"],
+                            data["cricket_innings"], data["events"], data["combat_weight"], data["events"],
+                            data["venue_locations"], data["events"], data["venue_capacities"], data["events"]))
+        return ('<details class="card" style="margin-bottom:14px"><summary>Detail-field availability in this local snapshot</summary>'
+                '<p class="help">Counts are event rows in this collected window, not provider-wide coverage. Scores count only when their source passes the existing score approval gate. A missing field here does not prove the upstream lacks it.</p>'
+                '<table><tr><th>Sport</th><th>Events</th><th>Participants</th><th>Approved scores</th><th>Venue</th>'
+                '<th>Season / round / session</th><th>Cricket innings</th><th>Combat weight class</th>'
+                '<th>Venue city</th><th>Venue capacity</th></tr>%s</table></details>') % "".join(rows)
+
+    def _local_event_detail(self, event, standings_docs=None):
+        """Show only already-collected, owner-approved local event details; this does not change feed output."""
+        details = []
+        score = feed.published_score(event, list((event.get("scores") or {}).values()),
+                                     feed.score_approvals(self.store.config()),
+                                     event.get("status_normalized"), final_only=False)
+        participants = event.get("participants") or []
+        if score and len(participants) == 2:
+            label = "%s %d–%d %s" % (participants[0], score["home"], score["away"], participants[1])
+            if score.get("period"):
+                label += " · " + score["period"]
+            details.append(label)
+        season = event.get("season")
+        if isinstance(season, str) and season.strip():
+            details.append("Season " + season.strip())
+        round_stage = event.get("round") or event.get("stage")
+        if isinstance(round_stage, str) and round_stage.strip():
+            details.append(round_stage.strip())
+        session = event.get("session_label") or event.get("session")
+        if isinstance(session, str) and session.strip():
+            details.append(session.strip())
+        if event.get("sport") in ("boxing", "mma") and isinstance(event.get("weight_class"), str):
+            if event["weight_class"].strip():
+                details.append(event["weight_class"].strip())
+        tennis_detail = self._tennis_match_detail(event)
+        if tennis_detail:
+            details.append(tennis_detail)
+        basketball_detail = self._basketball_match_detail(event)
+        if basketball_detail:
+            details.append(basketball_detail)
+        venue = event.get("venue")
+        venue_parts = [value.strip() for value in (venue, event.get("venue_city"), event.get("venue_country") or event.get("country"))
+                       if isinstance(value, str) and value.strip()]
+        if venue_parts:
+            details.append(" · ".join(venue_parts))
+        city_sources = self._venue_fact_sources(event, "venue_city")
+        if event.get("venue_city") and city_sources:
+            details.append("Location source: " + ", ".join(city_sources))
+        capacity = event.get("venue_capacity")
+        if isinstance(capacity, int) and not isinstance(capacity, bool) and 1 <= capacity <= 2_000_000:
+            capacity_label = "Venue capacity %s" % format(capacity, ",")
+            capacity_sources = self._venue_fact_sources(event, "venue_capacity")
+            if capacity_sources:
+                capacity_label += " · source: " + ", ".join(capacity_sources)
+            details.append(capacity_label)
+        if event.get("ppv") is True:
+            details.append("PPV event marker")
+        table_note = self._local_standings_summary(event, standings_docs)
+        output = "<br><small>%s</small>" % e(" · ".join(details)) if details else ""
+        if table_note:
+            output += '<br><details><summary>Current table positions</summary><small>%s</small></details>' % e(table_note)
+        return output
+
+    @staticmethod
+    def _venue_fact_sources(event, field):
+        labels = {
+            "api_sports": "API-Sports", "football_data": "football-data.org",
+            "openligadb": "OpenLigaDB", "thesportsdb": "TheSportsDB",
+        }
+        raw = event.get(field + "_source_ids")
+        if not isinstance(raw, list):
+            raw = [event.get("source_id")]
+        return sorted({labels.get(source, source) for source in raw if isinstance(source, str) and source})
+
+    @staticmethod
+    def _tennis_match_detail(event):
+        if event.get("sport") != "tennis" or not isinstance(event.get("tennis_detail"), dict):
+            return ""
+        detail = event["tennis_detail"]
+        items = []
+        score = detail.get("set_score")
+        if isinstance(score, str) and len(score) <= 80 and re.fullmatch(
+                r"\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?(?:,\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?){0,4}", score):
+            items.append("Sets " + score.replace("-", "–").replace(",", ", "))
+        points = detail.get("game_points")
+        if isinstance(points, str) and re.fullmatch(r"(?:0|15|30|40|A)-(?:0|15|30|40|A)", points):
+            items.append("Current game " + points.replace("-", "–"))
+        server = detail.get("server")
+        participants = event.get("participants")
+        if isinstance(server, int) and not isinstance(server, bool) and server in (1, 2) \
+                and isinstance(participants, list) and len(participants) == 2 and participants[server - 1]:
+            items.append("Serving: " + str(participants[server - 1]))
+        for field, label in (("surface", "Surface"), ("level", "Tournament level"),
+                             ("tournament_country", "Tournament country")):
+            value = detail.get(field)
+            if isinstance(value, str) and value.strip():
+                items.append(label + " " + value.strip()[:60])
+        return "Tennis · " + " · ".join(items) if items else ""
+
+    @staticmethod
+    def _basketball_match_detail(event):
+        """Render quarter scores already present in the API-Sports games response, locally only."""
+        if event.get("sport") != "basketball" or not isinstance(event.get("basketball_detail"), dict):
+            return ""
+        scores = event["basketball_detail"].get("period_scores")
+        if not isinstance(scores, dict):
+            return ""
+        labels = (("quarter_1", "Q1"), ("quarter_2", "Q2"), ("quarter_3", "Q3"),
+                  ("quarter_4", "Q4"), ("over_time", "OT"))
+        items = []
+        for key, label in labels:
+            pair = scores.get(key)
+            if isinstance(pair, list) and len(pair) == 2 and all(
+                    isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 999 for value in pair):
+                items.append("%s %d–%d" % (label, pair[0], pair[1]))
+        return "Basketball periods · " + " · ".join(items) if items else ""
+
+    @staticmethod
+    def _local_standings_summary(event, standings_docs):
+        """Link a football event to a current table by exact competition and unique normalized team names."""
+        if event.get("sport") != "football" or not event.get("competition_id") or not standings_docs:
+            return ""
+        document = next((doc for doc in standings_docs
+                         if doc.get("competition_id") == event.get("competition_id")), None)
+        participants = event.get("participants")
+        if not document or not isinstance(participants, list) or len(participants) != 2:
+            return ""
+        rows = [row for group in document.get("groups", []) if isinstance(group, dict)
+                for row in group.get("rows", []) if isinstance(row, dict)]
+        positions = []
+        for participant in participants:
+            key = metadata.participant_key(str(participant or ""))
+            matches = [row for row in rows if key and metadata.participant_key(str(row.get("participant") or "")) == key]
+            if len(matches) != 1:
+                return ""
+            row = matches[0]
+            position, points = row.get("position"), row.get("points")
+            if not isinstance(position, int) or not isinstance(points, int):
+                return ""
+            suffix = "th" if 10 <= position % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(position % 10, "th")
+            positions.append("%s %d%s (%d pts)" % (participant, position, suffix, points))
+        quality = "" if document.get("table_complete") is True else ", partial table"
+        return "Table %s: %s vs %s%s, updated %s" % (
+            document.get("season", ""), positions[0], positions[1], quality, when(document.get("observed_at")))
+
+    def _cricket_scorecard(self, event):
+        """Render compact CricketData innings scores only inside the local Home Assistant admin UI."""
+        rows = event.get("cricket_scorecard")
+        if event.get("sport") != "cricket" or not isinstance(rows, list) or not rows:
+            return ""
+        items = []
+        for row in rows[:12]:
+            if not isinstance(row, dict):
+                continue
+            label = row.get("inning") if isinstance(row.get("inning"), str) else "Innings"
+            parts = []
+            for key, shown in (("runs", "runs"), ("wickets", "wickets")):
+                value = row.get(key)
+                if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                    parts.append("%d %s" % (value, shown))
+            overs = row.get("overs")
+            if isinstance(overs, str) and re.fullmatch(r"\d{1,3}(?:\.\d{1,2})?", overs):
+                parts.append("%s overs" % overs)
+            if parts:
+                items.append("<li>%s: %s</li>" % (e(label), e(" · ".join(parts))))
+        if not items:
+            return ""
+        observed = when(event.get("cricket_scorecard_observed_at"))
+        return ('<br><details><summary>Innings scores · CricketData (local only)</summary><ul>%s</ul>'
+                '<small>Source update: %s · Compact summary only; no ball-by-ball or full scorecard.</small></details>') % (
+                    "".join(items), e(observed))
+
+    @staticmethod
+    def _football_match_detail(event):
+        """Render detail already present in the football-data match-list payload; no follow-up request is made."""
+        detail = event.get("football_detail")
+        if event.get("sport") != "football" or not isinstance(detail, dict):
+            return ""
+        score_period_labels = (("half_time", "Half-time"), ("full_time", "Full-time"),
+                               ("extra_time", "Extra time"), ("penalties", "Penalties"))
+        score_periods = detail.get("score_periods") if isinstance(detail.get("score_periods"), dict) else {}
+        score_lines = []
+        for field, label in score_period_labels:
+            pair = score_periods.get(field)
+            if isinstance(pair, list) and len(pair) == 2 and all(
+                    isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 for value in pair):
+                score_lines.append("%s %d–%d" % (label, pair[0], pair[1]))
+        duration_labels = {"REGULAR": "Regular time", "EXTRA_TIME": "Extra time", "PENALTY_SHOOTOUT": "Penalty shootout"}
+        duration = duration_labels.get(detail.get("duration"))
+        timeline = []
+        for item in detail.get("timeline", [])[:100] if isinstance(detail.get("timeline"), list) else []:
+            if not isinstance(item, dict):
+                continue
+            minute = item.get("minute")
+            minute_label = ("%d%s′" % (minute, "+%d" % item["extra_minute"] if isinstance(item.get("extra_minute"), int)
+                                         and not isinstance(item.get("extra_minute"), bool) and item["extra_minute"] else "")
+                            if isinstance(minute, int) and not isinstance(minute, bool) else "")
+            kind = item.get("kind")
+            if kind == "goal":
+                text = "Goal: " + (item.get("player") or "")
+                if item.get("detail") and item["detail"] != "REGULAR":
+                    text += " · " + item["detail"].replace("_", " ").title()
+                if item.get("assist"):
+                    text += " (assist: " + item["assist"] + ")"
+            elif kind == "booking":
+                text = (item.get("detail") or "Card").replace("_", " ").title() + ": " + (item.get("player") or "")
+            elif kind == "substitution":
+                text = "Substitution: %s → %s" % (item.get("player_out") or "", item.get("player_in") or "")
+            else:
+                continue
+            if item.get("team"):
+                text += " · " + item["team"]
+            timeline.append("<li>%s%s</li>" % (e(minute_label), (" · " if minute_label else "") + e(text)))
+        teams = []
+        for side in detail.get("teams", [])[:2] if isinstance(detail.get("teams"), list) else []:
+            if not isinstance(side, dict):
+                continue
+            label = side.get("name") or ("Home" if side.get("side") == "home" else "Away")
+            players = []
+            for field, title in (("starters", "Starting XI"), ("bench", "Bench")):
+                entries = side.get(field) if isinstance(side.get(field), list) else []
+                names = []
+                for player in entries[:30]:
+                    if not isinstance(player, dict) or not isinstance(player.get("name"), str):
+                        continue
+                    value = player["name"]
+                    if isinstance(player.get("shirt"), int) and not isinstance(player.get("shirt"), bool):
+                        value = "%d. %s" % (player["shirt"], value)
+                    if isinstance(player.get("position"), str) and player["position"]:
+                        value += " · " + player["position"]
+                    names.append(e(value))
+                if names:
+                    players.append("<small><b>%s</b>: %s</small>" % (e(title), ", ".join(names)))
+            meta = []
+            for field, title in (("formation", "Formation"), ("coach", "Coach")):
+                if isinstance(side.get(field), str) and side[field]:
+                    meta.append("%s %s" % (title, e(side[field])))
+            if players or meta:
+                teams.append("<p><b>%s</b>%s%s</p>" % (
+                    e(label), " · " + " · ".join(meta) if meta else "", "<br>".join(players)))
+        if not timeline and not teams and not score_lines:
+            return ""
+        parts = []
+        if score_lines:
+            score_summary = " · ".join(score_lines)
+            if duration:
+                score_summary += " · " + duration
+            parts.append("<p>%s</p>" % e(score_summary))
+        if timeline:
+            parts.append("<ul>%s</ul>" % "".join(timeline))
+        parts.extend(teams)
+        return '<br><details><summary>Match detail · football-data.org (local only)</summary>%s</details>' % "".join(parts)
+
+    def today(self, query=None):
+        snapshot = self.store.snapshot("today")
+        day = snapshot["data"] if snapshot else {}
+        now = datetime.now(timezone.utc)
+        body = '<h2>Live action today</h2><p>Fixtures, races and sessions for the UK day. Live estimates update when you open this page. Channel suggestions are unverified.</p>'
+        if day.get("date") and day["date"] != now.astimezone(LONDON).date().isoformat():
+            return body + '<p class="warn">The saved schedule is for %s. Refresh sports to update today’s list.</p>' % e(day["date"])
+        if not day.get("count"):
+            return body + '<section class="card"><p>No events collected for today yet. Enable sources and run a refresh.</p></section>'
+        live_count = sum(linking.live_state(event, now) in ("live", "live_probable")
+                         for group in day.get("sports", []) for category in group.get("categories", [])
+                         for event in category.get("events", []))
+        body += '<p class="sub">%s · %s events · %s live or probably live · collected %s</p>' % (
+            e(day.get("date")), e(day.get("count")), e(live_count), e(when(day.get("generated_at"), now)))
+        groups = day.get("sports", [])
+        sport = (query or {}).get("sport", "")
+        if sport not in {group["sport"] for group in groups}:
+            sport = ""
+        options = "".join('<option value="%s"%s>%s</option>' % (
+            e(group["sport"]), " selected" if group["sport"] == sport else "", e(group["label"]))
+            for group in groups)
+        body += ('<form method="get"><input type="hidden" name="page" value="today">'
+                 '<label for="today-sport">Sport</label><select id="today-sport" name="sport">'
+                 '<option value="">All sports</option>%s</select><button type="submit">Filter</button></form>') % options
+
+        featured = [event for event in day.get("featured", []) if not sport or event.get("sport") == sport]
+        if featured:
+            body += '<section class="card" style="margin-bottom:14px"><h3>Featured: England, home nations &amp; PPV</h3>'
+            body += self._today_rows(featured, now) + '</section>'
+        for group in groups:
+            if sport and group["sport"] != sport:
+                continue
+            body += '<section class="card" style="margin-bottom:14px"><h3>%s <span class="pill">%s</span></h3>' % (
+                e(group["label"]), e(group["count"]))
+            for category in group["categories"]:
+                label = "Other competitions" if category["id"] == group["sport"] + ".other" else category["label"]
+                body += '<p><strong>%s</strong> <small>(%s)</small></p>%s' % (
+                    e(label), e(category["count"]), self._today_rows(category["events"], now))
+            body += '</section>'
+        return body
+
+    def _today_rows(self, events, now):
+        events = [dict(event, live_state=linking.live_state(event, now)) for event in events]
+        table_head = '<table><tr><th>UK time</th><th>Category</th><th>Event</th><th>Channel</th></tr>'
+        closed = {"finished", "probably_finished", "postponed", "cancelled"}
+        live = {"live", "live_probable"}
+        active = sorted((event for event in events if event.get("live_state") not in closed),
+                        key=lambda event: event.get("live_state") not in live)
+        ended = [event for event in events if event.get("live_state") in closed]
+        body = ""
+        for rows, collapsed in ((active, False), (ended, True)):
+            if not rows:
+                continue
+            if collapsed:
+                body += '<details><summary>Finished, postponed or cancelled (%s)</summary>' % e(len(rows))
+            body += table_head + ''.join(self._event_row(event, "%H:%M") for event in rows[:60]) + '</table>'
+            if len(rows) > 60:
+                body += '<p class="help">Showing 60 of %s events. See <a href="?page=events">Sports events</a> for more.</p>' % e(len(rows))
+            if collapsed:
+                body += '</details>'
+        return body
+
+    @staticmethod
+    def _event_day(event):
+        try:
+            return datetime.fromisoformat(event["start_utc"]).astimezone(LONDON).date().isoformat()
+        except (KeyError, TypeError, ValueError):
+            return ""
+
+    def events(self, query=None):
+        query = query or {}
+        snapshot = self.store.snapshot("sports")
+        data = snapshot["data"] if snapshot else {}
+        events = data.get("events", [])
+        standings_docs = standings.documents(self.store, self.store.config())
+        sport, category, text = query.get("sport", ""), query.get("category", ""), query.get("q", "").casefold()
+        with_guide = query.get("guide") == "1"
+        uk_date = query.get("date", "")
+        try:
+            uk_date = date.fromisoformat(uk_date).isoformat()
+        except ValueError:
+            uk_date = ""
+        sports_present = sorted({ev.get("sport", "") for ev in events}, key=taxonomy.sport_order)
+        categories_present = sorted({(ev.get("category_id", ""),
+                                      "Other competitions" if ev.get("category_id") == ev.get("sport", "") + ".other"
+                                      else ev.get("category_label", "")) for ev in events
+                                     if not sport or ev.get("sport") == sport}, key=lambda c: c[1])
+        shown = [ev for ev in events if (not sport or ev.get("sport") == sport)
+                 and (not category or ev.get("category_id") == category)
+                 and (not uk_date or self._event_day(ev) == uk_date)
+                 and (not with_guide or ev.get("broadcast_candidates") or ev.get("broadcast_verified"))
+                 and (not text or text in ("%s %s %s" % (ev.get("title", ""), ev.get("competition", ""), " ".join(ev.get("participants") or []))).casefold())]
+        body = '<h2>Sporting events</h2><p>Independent sports fixtures, races and sessions for the next eight UK days, de-duplicated across sources. Open an EPG match to see the service, region, guide start time and source.</p>'
+        filters = '<form method="get"><input type="hidden" name="page" value="events"><div class="formrow"><div><label for="f-sport">Sport</label><select id="f-sport" name="sport"><option value="">All sports</option>%s</select></div><div><label for="f-cat">Competition</label><select id="f-cat" name="category"><option value="">All competitions</option>%s</select></div><div><label for="f-q">Team or competition</label><input id="f-q" type="text" name="q" value="%s" placeholder="e.g. England, Arsenal, Six Nations"></div><div><label for="f-date">UK date</label><input id="f-date" name="date" type="date" value="%s"></div><label><input type="checkbox" name="guide" value="1"%s> With channel information</label><button type="submit">Filter</button></div></form>' % (
+            "".join('<option value="%s" %s>%s</option>' % (e(s), "selected" if s == sport else "", e(taxonomy.SPORTS.get(s, ("Other",))[0])) for s in sports_present),
+            "".join('<option value="%s" %s>%s</option>' % (e(c), "selected" if c == category else "", e(label)) for c, label in categories_present),
+            e(query.get("q", "")), e(uk_date), " checked" if with_guide else "")
+        contributions = [row for row in data.get("sources", []) if "window_fixtures" in row]
+        if contributions:
+            body += '<details class="card"><summary>Fixture contribution by source</summary><p class="help">Counts are for the full eight-day window after de-duplication. Exclusive fixtures were supplied by just one source.</p>'
+            body += '<table><tr><th>Source</th><th>Fixtures</th><th>Exclusive fixtures</th></tr>'
+            for row in sorted(contributions, key=lambda row: (-row["exclusive_fixtures"], -row["window_fixtures"], row["id"])):
+                name = row["id"]
+                body += '<tr><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+                    e(providers.SPORTS.get(name, (name,))[0]), e(row["window_fixtures"]), e(row["exclusive_fixtures"]))
+            body += '</table></details>'
+        body += self._local_detail_coverage(events)
+        body += '<section class="card">%s<h3>%s of %s events</h3><p class="help">%s · Data is private on this Home Assistant instance.</p>' % (
+            filters, e(len(shown)), e(len(events)), e(snapshot["updated_at"] if snapshot else "No sporting snapshot yet"))
+        body += '<table><tr><th>UK start time</th><th>Category and competition</th><th>Event and sources</th><th>Channel</th></tr>'
+        page_size = 50
+        page_count = max(1, (len(shown) + page_size - 1) // page_size)
+        try:
+            page = max(1, min(int(query.get("p", "1")), page_count))
+        except ValueError:
+            page = 1
+        start = (page - 1) * page_size
+        body += ''.join(self._event_row(ev, show_sport=True, standings_docs=standings_docs)
+                        for ev in shown[start:start + page_size]) + '</table>'
+        if page_count > 1:
+            links = []
+            for target, label in ((page - 1, "Previous"), (page + 1, "Next")):
+                if 1 <= target <= page_count:
+                    params = urllib.parse.urlencode({"page": "events", "sport": sport, "category": category,
+                                                     "q": query.get("q", ""), "date": uk_date, "p": target})
+                    if with_guide:
+                        params += "&guide=1"
+                    links.append('<a href="?%s">%s</a>' % (e(params), label))
+            body += '<p class="help">Page %d of %d · %s</p>' % (page, page_count, " · ".join(links))
+        if not events:
+            body += '<p>No events have been collected yet. Configure sources and run a refresh.</p>'
+        elif not shown:
+            body += '<p>No events match this filter.</p>'
+        return body + '</section>'
+
+    def _dictionary_card(self, config):
+        """Opt-in public-domain channel dictionary (iptv-org database) for UK and Europe."""
+        enabled = bool(config.get("dictionary", {}).get("iptvorg"))
+        snapshot = self.store.snapshot("channel-dictionary")
+        meta = (snapshot or {}).get("data", {}).get("meta", {}) if snapshot else {}
+        scope = " + ".join(["UK and Europe"] + [dictionary.REGIONS[k][0] for k in meta.get("regions", [])
+                                                 if k in dictionary.REGIONS])
+        status = ("Last checked %s · %s channels and %s feeds for %s" % (
+            e(when(meta.get("checked_at"))), e(meta.get("channels", "?")), e(meta.get("feeds", "?")), e(scope))
+                  if meta.get("checked_at") else "Not downloaded yet; it is fetched with the next EPG refresh after enabling.")
+        form = ('<label><input type="checkbox" name="iptvorg" value="on" %s> Use the iptv-org channel database '
+                '(public domain; about 3 MB once a day from raw.githubusercontent.com)</label>'
+                '<p class="help">Extra regions, only for channels you actually have from those regions. Each one makes '
+                'the published dictionary larger for every TV (all six together take it from about 3 MB to about '
+                '9 MB). They take effect at the next EPG refresh.</p>%s'
+                '<button type="submit">Save channel dictionary</button>') % (
+            "checked" if enabled else "",
+            "".join('<label><input type="checkbox" name="%s" value="on" %s> %s</label>' % (
+                key, "checked" if config.get("dictionary", {}).get(key) else "", e(label))
+                for key, (label, _countries) in dictionary.REGIONS.items()))
+        return ('</div><section class="card" style="margin-top:16px"><h3>Channel identity dictionary</h3>'
+                '<p>Matches channel names, alternative names, regional/HD/+1 feeds, rebrands and closures to standard '
+                'channel ids used by many guides, within each channel\'s country. B1G uses it to find the right guide for '
+                'channels without a matching guide id, and to describe channels that no guide carries. Ambiguous names '
+                'are never applied automatically.</p><p class="sub">%s</p>%s</section><div class="grid">') % (
+            status, self._form("dictionary", form))
+
+    def _identity_card(self):
+        """Schedule-based channel identity across guides: results and the owner review queue."""
+        snapshot = self.store.snapshot("channel-identity")
+        if not snapshot:
+            return ('<section class="card" style="margin-bottom:14px"><h3>Channel identity across guides</h3>'
+                    '<p class="help">Built after the next EPG refresh. Channels that show the same programmes at the '
+                    'same times in different guides are linked, so B1G can use another guide\'s data for the same channel.</p></section>')
+        report = snapshot["data"].get("report", {})
+        document = snapshot["data"].get("document", {})
+        stats = report.get("stats", {})
+        body = ('<section class="card" style="margin-bottom:14px"><h3>Channel identity across guides</h3>'
+                '<p class="sub">Updated %s · %s guides · %s channels compared · <strong>%s services linked</strong> '
+                '(%s guide channels) · %s timeshift (+1/+2) links · %s pairs for review</p>') % (
+            e(when(snapshot.get("updated_at"))), e(stats.get("guides", 0)), e(stats.get("channels_fingerprinted", 0)),
+            e(stats.get("clusters", 0)), e(stats.get("linked_channels", 0)), e(stats.get("timeshifts", 0)),
+            e(stats.get("suggestions", 0)))
+        body += ('<p class="help">Linked only when names agree apart from decoration (HD, TV, prefixes) and schedules '
+                 'agree; +1, Sports+, numbers, regions and languages are never merged. Only channel ids and names are '
+                 'published (asset <code>identity</code>); programme data never leaves Home Assistant.</p>')
+        linked = [c for c in document.get("channels", []) if len(c.get("members", [])) > 1]
+        if linked:
+            body += '<details><summary>Linked services (%d)</summary><table><tr><th>Service</th><th>Names in guides</th><th>Guides</th></tr>' % len(linked)
+            for c in linked[:150]:
+                body += '<tr><td><code>%s</code></td><td>%s</td><td>%s</td></tr>' % (
+                    e(c["id"]), e(" / ".join(c.get("names", []))),
+                    e(", ".join(sorted({m["source_id"] for m in c["members"]}))))
+            body += '</table></details>'
+        suggestions = report.get("suggestions", [])
+        if suggestions:
+            body += ('<details><summary>Needs your review (%d)</summary><p class="help">Same schedules, different names: '
+                     'rebrands, aliases or sister channels. These are <strong>not</strong> linked automatically.</p>'
+                     '<table><tr><th>Guide channel</th><th>Guide channel</th><th>Schedule agreement</th></tr>') % len(suggestions)
+            for row in suggestions[:60]:
+                body += '<tr><td>%s <small>(%s)</small></td><td>%s <small>(%s)</small></td><td>%d%%</td></tr>' % (
+                    e(row.get("a_name")), e((row.get("a") or ["?"])[0]), e(row.get("b_name")),
+                    e((row.get("b") or ["?"])[0]), round(100 * float(row.get("schedule_agreement", 0))))
+            body += '</table></details>'
+        return body + '</section>'
+
+    def coverage_page(self, query):
+        """Owner channel list (local only) against every guide: what is identified, what has a guide."""
+        lineup = (self.store.snapshot(coverage.LINEUP_PRODUCT) or {}).get("data") or {}
+        report = (self.store.snapshot(coverage.REPORT_PRODUCT) or {}).get("data") or {}
+        status = self.store._get("coverage:status") or {}
+        running = status.get("state") == "running"
+        body = ('<section class="card"><h2>Channel coverage</h2><p>Import your provider\'s channel list to see, '
+                'for every channel (entertainment, movies, kids, news, documentaries, music, sport …), whether it '
+                'is identified and which guide carries it, and which guides to switch on. <b>The list stays on this '
+                'Home Assistant</b>: it is never published or sent to GitHub, and stream addresses (which contain '
+                'your provider login) are discarded while the file is read.</p>')
+        upload = ('<label>M3U playlist or text file (one channel per line) <input type="file" name="lineup" '
+                  'accept=".m3u,.m3u8,.txt,.csv" required></label><button type="submit">Import channel list</button>')
+        body += ('<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="%s">'
+                 '<input type="hidden" name="action" value="lineup_upload">%s</form>') % (e(self.server.csrf), upload)
+        if lineup.get("entries"):
+            body += '<p class="sub">%d entries imported %s.</p>' % (len(lineup["entries"]), e(when(lineup.get("imported_at"))))
+            body += self._form("coverage_survey", '<button type="submit"%s>Survey every guide</button>' % (
+                " disabled" if running else ""), '<p class="help">Downloads each guide in the catalogue once '
+                '(including those marked "verify"), keeps only channel names and counts, and never switches '
+                'anything on. Allow 20-40 minutes and about 1 GB.</p>')
+            body += self._form("coverage_rebuild", '<button type="submit"%s>Rebuild report</button>' % (
+                " disabled" if running else ""))
+            body += self._form("lineup_delete", '<button type="submit">Delete channel list</button>')
+        if status:
+            body += '<p class="sub">%s: %s (%s)</p>' % (e(status.get("state", "")), e(status.get("message", "")),
+                                                         e(when(status.get("at"))))
+        body += '</section>'
+        if not report.get("rows"):
+            return body
+        totals = report["totals"]
+        def pct(c, key):
+            return "%.0f %%" % (100.0 * c.get(key, 0) / c["channels"]) if c.get("channels") else "–"
+        def guide_pct(c):
+            n = c.get("guide_enabled", 0) + c.get("guide_available", 0) + c.get("slot_from_name", 0)
+            return "%.0f %%" % (100.0 * n / c["channels"]) if c.get("channels") else "–"
+        def table(prefix, title):
+            rows = sorted(((k[len(prefix):], v) for k, v in totals.items() if k.startswith(prefix)),
+                          key=lambda kv: -kv[1]["channels"])
+            html_rows = "".join('<tr><td>%s</td><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%d</td></tr>' % (
+                e(name if name != "?" else "unknown"), v["channels"], pct(v, "identified"), pct(v, "guide_enabled"),
+                guide_pct(v), v.get("ambiguous", 0)) for name, v in rows)
+            return ('<section class="card"><h3>%s</h3><table><tr><th></th><th>Channels</th><th>Identified</th>'
+                    '<th>Guide now</th><th>Guide possible</th><th>Ambiguous</th></tr>%s</table></section>') % (
+                e(title), html_rows)
+        overall = totals.get("*all", {})
+        body += ('<section class="card"><h3>Overall</h3><p>%d linear and event channels: %s identified, %s with a guide '
+                 'you have switched on, %s with a guide available. Built %s.</p>') % (
+            overall.get("channels", 0), pct(overall, "identified"), pct(overall, "guide_enabled"), guide_pct(overall),
+            e(when(report.get("built_at"))))
+        if report.get("recommendations"):
+            items = "".join("<li><b>%s</b> (%s): +%d channels</li>" % (
+                e(r["source_id"]), e(providers.EPG.get(r["source_id"], ("", ""))[0]), r["adds_channels"])
+                for r in report["recommendations"])
+            body += "<p>Switch on these guides (Sources page), in this order, for the most new coverage:</p><ol>%s</ol>" % items
+        if report.get("region_recommendations"):
+            items = "".join("<li>%s: %d channels</li>" % (e(r["label"]), r["channels"])
+                            for r in report["region_recommendations"])
+            body += "<p>Dictionary regions to switch on (Sources page) to identify more channels:</p><ul>%s</ul>" % items
+        if not report.get("dictionary"):
+            body += '<p class="help">The channel dictionary is off: identification uses guide names only.</p>'
+        body += '<p><a href="coverage.csv">Download the per-channel table (CSV)</a> — stays on your device.</p></section>'
+        body += table("genre:", "By type of channel") + table("market:", "By market")
+        return body + self._tv_comparison_card()
+
+    def _tv_comparison_card(self):
+        """Acceptance: B1G's per-channel export against SportsLiveInfo's result for the same channels (local only)."""
+        comparison = (self.store.snapshot(coverage.COMPARISON_PRODUCT) or {}).get("data") or {}
+        body = ('<section class="card"><h3>Compare with B1G</h3><p>On the TV, export B1G\'s per-channel result '
+                '(same columns as the CSV above) and import it here. Each channel in your imported list is checked '
+                'against what SportsLiveInfo computes from the same published feed. The file stays on this Home '
+                'Assistant.</p>')
+        upload = ('<label>B1G channel export (CSV) <input type="file" name="tv_export" accept=".csv" required></label>'
+                  '<button type="submit">Compare</button>')
+        body += ('<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="%s">'
+                 '<input type="hidden" name="action" value="tv_export_upload">%s</form>') % (e(self.server.csrf), upload)
+        if not comparison.get("counts"):
+            return body + '</section>'
+        c = comparison["counts"]
+        verdict = "passes" if comparison.get("passes") else "does not pass yet"
+        agreement = comparison.get("identity_agreement")
+        body += ('<p><b>Result: %s.</b> %d channels compared (%d in the export are not in your imported list). '
+                 'Identity agreement %s on %d channels both identified (target 99 %%); %d identified only by '
+                 'SportsLiveInfo, %d only by B1G. <b>Wrong region or +1: %d</b> (must be 0). Guide channel '
+                 'acceptable for %d of %d. Type %d, market %d, genre %d agree. Built %s.</p>') % (
+            e(verdict), c.get("compared", 0), c.get("not_in_list", 0),
+            ("%.2f %%" % agreement) if agreement is not None else "–", c.get("identity_both", 0),
+            c.get("identity_only_sli", 0), c.get("identity_only_tv", 0), c.get("serious", 0),
+            c.get("guide_ok", 0), c.get("guide_checked", 0), c.get("kind_agree", 0), c.get("market_agree", 0),
+            c.get("genre_agree", 0), e(when(comparison.get("built_at"))))
+        rows = sorted(comparison.get("differences") or [], key=lambda d: (not d.get("serious"), d["field"]))
+        if rows:
+            body += ('<details><summary>%d differences (serious first)</summary><table><tr><th>Category</th>'
+                     '<th>Channel</th><th>Field</th><th>SportsLiveInfo</th><th>B1G</th></tr>%s</table></details>') % (
+                c.get("differences", 0), "".join(
+                    '<tr><td>%s</td><td>%s%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+                        e(d["category"]), "<b>!</b> " if d.get("serious") else "", e(d["name"]), e(d["field"]),
+                        e(d["sli"]), e(d["tv"])) for d in rows))
+        body += self._form("tv_export_delete", '<button type="submit">Delete B1G export</button>')
+        return body + '</section>'
+
+    def guide(self):
+        body = '<h2>International EPG coverage</h2><p>Private guide analysis: distinguish a real 24-hour programme schedule from a feed that merely responds successfully. Canonical IDs are conservative hints; actual IPTV stream mapping remains local to B1G.</p>'
+        epg = (self.store.snapshot("epg") or {}).get("data", {})
+        summaries = epg.get("sources", [])
+        rows = [row for row in summaries if "window_matches" in row]
+        if rows:
+            body += '<section class="card"><h3>Guide contribution</h3><p class="help">Fixture and channel pairs across today and the next seven UK dates. Exclusive means only this guide supplied that pair.</p>'
+            body += '<table><tr><th>Guide</th><th>Guide horizon at import</th><th>Matches</th><th>Exclusive matches</th></tr>'
+            for row in sorted(rows, key=lambda row: (-row["exclusive_matches"], -row["window_matches"], row["id"])):
+                name = row["id"]
+                hours = row.get("horizon_hours")
+                body += '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+                    e(providers.EPG.get(name, (name,))[0]), e(f"{hours:.0f} h" if isinstance(hours, (int, float)) else "Unknown"),
+                    e(row["window_matches"]), e(row["exclusive_matches"]))
+            body += '</table></section>'
+        body += self._identity_card()
+        dsnap = self.store.snapshot("channel-dictionary")
+        dmeta = (dsnap or {}).get("data", {}).get("meta", {}) if dsnap else {}
+        if dmeta.get("channels"):
+            body += ('<section class="card" style="margin-bottom:14px"><h3>Channel identity dictionary</h3><p class="sub">'
+                     'iptv-org database (public domain) · %s channels, %s feeds for UK and Europe · checked %s · '
+                     'published as feed asset <code>dictionary</code></p></section>') % (
+                e(dmeta["channels"]), e(dmeta.get("feeds", 0)), e(when(dmeta.get("checked_at"))))
+        any_source = False
+        for name, (label, _) in providers.EPG.items():
+            snapshot = self.store.snapshot("epg-quality:" + name)
+            if not snapshot:
+                continue
+            any_source = True
+            q = snapshot["data"]
+            total = int(q.get("channels", 0))
+            full = q.get("full_coverage_channels", {})
+            body += '<section class="card" style="margin-bottom:14px"><h3>%s (%s)</h3>' % (e(label), e(q.get("country", "unknown")))
+            horizon = q.get("horizon_hours")
+            body += '<p class="sub">Analysed %s · %d channels · %d valid programmes · %d generic titles · %d invalid programmes%s</p>' % (
+                e(when(q.get("analysed_at"))), total, int(q.get("valid_programmes", 0)),
+                int(q.get("generic_programmes", 0)), int(q.get("invalid_programmes", 0)),
+                (" · guide reaches %.0f h ahead" % horizon) if isinstance(horizon, (int, float)) else "")
+            body += '<div class="grid">'
+            for span in ("24h", "72h", "168h"):
+                body += '<div><div class="metric">%d / %d</div><div class="help">Channels with a full %s guide</div></div>' % (
+                    int(full.get(span, 0)), total, e(span))
+            body += '</div>'
+            families = q.get("families", {})
+            if families:
+                body += '<div class="divider"></div><h3>Lineup families in this guide</h3><table><tr><th>Family</th><th>Channels</th><th>Full 24h guide</th></tr>'
+                for row in sorted(families.values(), key=lambda r: -r["channels"]):
+                    body += '<tr><td>%s</td><td>%s</td><td>%s</td></tr>' % (e(row["label"]), e(row["channels"]), e(row["full_24h"]))
+                body += '</table><div>'
+            body += '</div><div class="divider"></div><h3>24-hour schedule gaps</h3>'
+            # Match the full-coverage threshold used in the guide analysis.
+            gaps = [row for row in q.get("channels_needing_attention", [])
+                    if row.get("coverage_hours", {}).get("24h", 0) < 23.9]
+            if gaps:
+                body += '<table><tr><th>Channel</th><th>Recognised service</th><th>24h programme coverage</th></tr>'
+                for row in gaps:
+                    body += '<tr><td>%s</td><td>%s</td><td>%s h</td></tr>' % (
+                        e(row.get("name", "")), e(row.get("canonical_id") or "Needs matching"),
+                        e(row.get("coverage_hours", {}).get("24h", 0)))
+                body += '</table>'
+            elif full.get("24h") == total:
+                body += '<p>All channels meet the 24-hour coverage threshold.</p>'
+            if "channels_with_full_specific_titles_24h" in q:
+                body += '<p>Channels with 24-hour coverage from specific titles: %s / %s.</p>' % (
+                    e(q["channels_with_full_specific_titles_24h"]), e(total))
+            generic_gaps = q.get("generic_title_gaps", [])
+            if generic_gaps:
+                body += '<h3>Full schedules with generic listings</h3><table><tr><th>Channel</th><th>Hours with specific titles</th></tr>'
+                for row in generic_gaps:
+                    body += '<tr><td>%s</td><td>%s h</td></tr>' % (
+                        e(row["name"]), e(row["specific_title_hours_24h"]))
+                body += '</table>'
+            unmatched = q.get("unmatched_canonical_channels")
+            if unmatched is not None:
+                body += '<p>Channels without a recognised service ID: %s / %s.</p>' % (e(unmatched), e(total))
+            body += '<p class="help">Programme text and channel identifiers remain private. Guide source redistribution is disabled until independently licensed.</p></section>'
+        if not any_source:
+            body += '<section class="card"><p>No successful EPG import yet. Enable an approved guide in Sources and run a refresh.</p></section>'
         return body
 
     def schedule(self, config):

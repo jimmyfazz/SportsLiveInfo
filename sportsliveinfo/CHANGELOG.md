@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 26233)
-Total output lines: 660
-
 # Changelog
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
@@ -208,7 +205,192 @@ Owner approved CA-09 on 21 Nov 2026. Evidence: live publishes ran every 15 minut
 - **Binds rule ([contract §4.3](../docs/FEED_CONTRACT_SLI_V1.md)).** `binds` = guide-corroborated, or (identity confidence high AND a curated registry channel AND the channel's market is the owner's market or one of the event's home markets). New optional link field `home_market`. Weak foreign listings (`NBCUniverso.us` for Bayern v Köln, `hk.bein.*`, `nz.sky.sport.*`) are still listed and ranked but no longer bind. Config `binds_rule` ("narrow" default, "legacy" kill switch; invalid values are refused on save and read as "narrow"), published as `compatibility.binds_rule`. Staging: `link_report.dry_run_binds` and `tools/link_report.py --db <sqlite>` report binds true->false per market and the demoted links on a stored snapshot; the optional `health` asset carries the same counts (`binds_dry_run`, ids only) next to `link_coverage`. The default was switched to narrow only after the dry-run output was produced in `tests/test_binds_hints_coverage.py` (8 synthetic links: 8 legacy binds, 3 narrow, 5 demoted: hk 2, ie 1, nz 1, us 1; golden fixture: 0 demoted).
 - **Channel hints.** New optional asset `channel_hints` (`sli.channel-hints/1`, capability `channel_hints`, ~18 KB): per curated channel `sports_class`, `tier`, `broadcaster`, `sports`; per-sport `broadcaster_rank` (GB) seeded from the owner's B1G tiers and `UK_BROADCAST_MATCHING.md`; `competition_rights`. B1G can later delete `SportsChannelPriorityPolicy` keyword tiers.
 - **Slot hint.** Optional event field `slot_hint` (`starts_from_utc`, `starts_to_utc`, `match`) on events with links: the corroboration window, derived from the event's own start.
-- **Link coverage.** `health.link_coverage` publishes the per-event gap reason histogram (core and extra) that was only in the Home Assistant snapshot. German exonym and club-form aliases (Koeln/Köln/Cologne, Nuernberg, Gladbach, Muenchen, Kiev/Kyiv, Bruges, Prague, Vienna, PSG, Sporting CP, Hertha, prefixes Borussia/Eintracht/Bayer/Olympique/RB/TSG, founding numbers 04/05/07/96/98 ignored by th…8233 tokens truncated…d guides;
+- **Link coverage.** `health.link_coverage` publishes the per-event gap reason histogram (core and extra) that was only in the Home Assistant snapshot. German exonym and club-form aliases (Koeln/Köln/Cologne, Nuernberg, Gladbach, Muenchen, Kiev/Kyiv, Bruges, Prague, Vienna, PSG, Sporting CP, Hertha, prefixes Borussia/Eintracht/Bayer/Olympique/RB/TSG, founding numbers 04/05/07/96/98 ignored by the guide-title check only): 10/23 labelled guide-title cases correct before, 23/23 after, with 9 must-not-match cases still unlinked.
+- **Own EPG.** Sky's own EPG family (`sky_epg`) alone corroborates `gb.sky.*` channels (`verification: broadcaster_own_epg_v1`; never other broadcasters' channels; config `own_epg_corroboration`). **Rights-holder prior** links (`status: rights_holder_prior`, never binding, Saturday 3 pm blackout guarded) are implemented but OFF by default (`rights_holder_prior`).
+- Schemas: new `sli-channel-hints.schema.json`; events-day, health and manifest schemas extended. Golden fixtures regenerated. Tests: `tests/test_binds_hints_coverage.py` (30 new) and deliberate updates to `test_live_tiers_corroboration.py` and `test_feed.py`.
+
+### Operations hardening: deadlines, bounded memory, asset parts, history budget, CI, release tooling
+
+Audit 15 Nov O1, O3, C4, C10. Details and owner steps: [`docs/OPERATIONS_HARDENING.md`](../docs/OPERATIONS_HARDENING.md). No version bump; no change to the golden fixtures (the new feed fields appear only when a size or growth limit is near).
+
+- **A slow upstream cannot hold the collector (O1).** Every fetch has a 120 s wall-clock deadline (read in 64 KiB chunks, the per-read 30 s timeout kept), every source collection 900 s and every collection 2700 s. A lane still running at the collection deadline is abandoned: the busy lock is freed, the finished lanes are still materialised, the `collector` job reads `stuck` and health raises `collector_stuck` (advisory notification). Failures read "Upstream too slow". Tests with a fake one-byte-per-20-seconds stream and a hung lane.
+- **Memory (C4, O3).** One XMLTV parse at a time process-wide, with a bounded wait; programme descriptions (never read) are no longer kept; linking now streams guides one at a time as slim records (`linking.GuideStream`), with the full coverage span preserved so gap verdicts are unchanged. Tests: bounded concurrency (limit 1 and 2, release on failure, clean timeout), one guide alive at a time, identical links/gaps/guide map against the dict path.
+- **Asset size (C10).** The dictionary (and guide map) over the 8 MiB reader cap is published as parts, never silently dropped: `dictionary:uk-eu`, `dictionary:world-<region>` (`-2`... when a group is still too large) and `guide_map:<n>`, each a complete document with `part` metadata and under the cap (cut at 75%), capabilities `channel_dictionary_parts` / `guide_map_parts`. A dictionary that fits is published as before; when the UK/Europe part fits alone, the old `dictionary` kind also points at the same file for deployed TVs. At 80% of the cap: manifest notice, optional `health.asset_budget`, and a `asset_size` Home Assistant notification. Contract §2.1 and the manifest, dictionary, guide-map and health schemas updated (all additive).
+- **History growth (C10).** A per-commit ledger and a documented, tested budget (8 commits a day, 1 GB of new blobs a year); health raises `feed_growth` when exceeded. The yearly squash procedure is written down for the owner. Not done: bucketing `guide_map` counts.
+- **CI.** `verify.yml` now also compiles tests and tools, runs pyflakes (four unused names fixed), parses every `schemas/**/*.json`, checks the three version files agree, and fails when `tools/generate_feed_fixtures.py` changes committed fixtures.
+- **Release tooling.** `tools/bump_version.py` updates `config.yaml`, the Dockerfile and `__init__.py` and writes the CHANGELOG heading (`--check`, `--dry-run`); a unit test and CI keep the three in step.
+- **Dead-man example for the public feed repository.** `docs/examples/liveSports-epg-deadman.yml` (not installed): every 30 minutes, opens one issue when `generated_at` is older than the last scheduled slot plus 3 hours, closes it on recovery. Install steps in the operations document; decision logic tested.
+- Tests: 481 pass (39 new in `tests/test_ops_hardening.py`; one assertion in `tests/test_feed.py` changed from "dictionary skipped" to "dictionary published as parts").
+
+### Scores per source behind a rights flag (feed `sli/1.7`, default off)
+
+
+- **Nothing is published until the owner approves a source.** New config `score_approvals` (list of source ids, default empty, separate from `publication_approvals`; Ingress → Publishing → Score approvals, with an attestation checkbox). Eligible: the API-Sports products except MMA (live and final) and football-data.org (final scores of regular-time results only). TheSportsDB, Jolpica, OpenF1 and every other source are rejected by validation. The owner must still read each source's terms and approve.
+- **Disabled means byte-identical.** With no approved source the manifest is still `sli/1.6`, there is no `score` field, no `scores` capability and the revision hash is unchanged (the golden `schemas/fixtures/sli-v1` fixtures did not change). With approved sources the manifest is `sli/1.7` (`min_reader_minor` unchanged), capability `scores`, `compatibility.scores` and `rights.scores.approved_sources`; removing the approvals is the kill switch.
+- **Wire (additive):** optional event and live-row `score` = `{home, away, period, observed_at, source}`; `home` is `participants[0]`'s score, `away` `participants[1]`'s, no minute; periods `1H HT 2H ET PEN FT AET Q1-Q4 P1-P3 OT` or null. Day assets carry a finished event's final score; the live asset carries live scores and a final score read after the event. Contract §4.2, §4.4 and §5, the sli-live, events-day and manifest schemas and the Ingress text were updated (the old "No scores are kept" wording is gone).
+- **Sports:** football, rugby, basketball, ice hockey, American football, baseball, handball, AFL, and volleyball as sets won. Tennis, cricket, golf, F1, boxing and MMA never carry scores.
+- **Plumbing, no extra API calls:** the decoders keep the goals and scores the boards already return; the live lane stores a score with its status observation and treats a changed score as a change (so it republishes the live asset, subject to the same quiet-slot guard and regression gate); the settle pass stores the final score with the final status; materialisation folds observations into the records. Commit volume: with scores on, at most one extra commit per 15 minute pass while play is in progress (a higher scoring sport can change every pass); with scores off, none.
+- **Alignment:** when sources merge, each contributor's score is re-expressed in the merged event's participants order (swapped, same, or dropped when the pairing is uncertain, for example two sides with identical keys). Disagreeing final scores from two approved sources publish nothing.
+- Fixtures: `tools/generate_feed_fixtures.py` also writes `schemas/fixtures/sli-v1-scores/` (a `sli/1.7` variant: a football match reported by two sources in opposite order, plus a live rugby score). Tests: 30 new in `tests/test_scores.py` (Ingress form, decoders, alignment and swap, disabled identical, kill switch, excluded sports, periods, live republish, settle final score).
+### Live status expires; manifest declares the live lane; publish regression gate
+
+- **Stale "live" no longer lingers.** `live_document` now takes the build time and drops rows whose `live_until_utc` has passed. The live lane downgrades any stored `live` observation older than 45 minutes to `unknown` with no API call, counts it as a change, and so republishes.
+- **Manifest (additive, `sli/1.6`, `min_reader_minor` unchanged at 0):** `refresh.live_stale_after_minutes` (45) and optional `refresh.live_lane` (`enabled`, `interval_minutes` 15, `active_only_while_events_in_play`, `quiet_slots_guard_minutes` 3, `last_run_utc`). Schema and contract §4.2 updated: the 15 minute cadence applies only while events are in play.
+- **Pre-publish regression gate.** Automatic publication (after a collection or a live change) is refused, with the previous feed left live, when events or guide-corroborated bindings fall by more than 20% against the last published feed (`PUBLISH_REGRESSION_THRESHOLD`; baselines under 5 are ignored). The refusal is logged, recorded as a `publisher` job in state `blocked`, stored in `publish_gate`, and shown as the last publication attempt. A manual publish overrides.
+- Golden manifest fixture regenerated. Tests: 335 pass (6 new; baseline 329).
+### Cross-source duplicate fixtures merge across club-name forms
+
+- **Before:** `same_team` only allowed generic words to differ, so real duplicates stayed as two rows: "Arminia Bielefeld"/"DSC Arminia Bielefeld", "Havelse"/"TSV Havelse", "Heidenheim"/"Heidenheim 1846", "Espanyol"/"RCD Espanyol de Barcelona", "Estac Troyes"/"ES Troyes AC", "Union Berlin W"/"Union Berlin Frauen".
+- **Now:** club-form prefixes (dsc, tsv, vfl, vfb, fsv, ssv, spvgg, rcd) are ignored; a four-digit founding year may be dropped (never the only difference between two different years); frauen/damen/feminin* mean women; Koeln/Cologne, Nuernberg/Nuremberg and Gladbach/Moenchengladbach are one team each; Troyes spellings are aliased (team spellings live in `linking`, the dictionary aliases only rewrite channel names).
+- **Anchored rule** in `_same_event`: kick-offs within 15 minutes, same sport, compatible competition, one side equal and the other a strictly contained shorter name. Women, youth, reserve and squad words (U21, II, Castilla, ...) and rugby-only words (RC) still block it.
+- Not changed: contract, versions. Tests: 343 pass (14 new in `tests/test_event_dedupe_names.py`).
+### Settle pass: events that ended are settled by the provider's final status
+
+- **Before:** collection fetched only `date>=today` at 12:00 and 17:00 and the live lane watched only start..expected end + 30 min, so an event that ended stayed `scheduled` (or fell to `unknown` when it left the live board) until it dropped out of the window; nothing ever said `finished`.
+- **Now:** for events past expected end + 30 min (and at most 12 h after that) whose status is not final, the engine makes at most one `date=<London start day>` call per API-Sports product per hour, only while unsettled events exist, decodes it with the existing decoders and stores an explicit `finished`, `postponed` or `cancelled` as a `live_observation`; the `live` asset then carries that row. Leaving the live board still never means finished: absence from the response, or any non-final status, writes nothing.
+- **Quota:** own counter `settle:<product>`, 4 calls a day per product (also counted in the product's quota), same reserve check as the live lane (`usage >= daily_limit - 20` skips), provider back-off and plan-window checks. Counters are shown on the Live status lane card and in the usage table. Estimate: at most 4 extra calls per product per day (a paged response costs one call per page).
+- No wire change: the `live` schema already allows `finished`, `postponed` and `cancelled`; no new fields, providers or secrets. MMA has no live board and is not settled.
+- Tests: 340 pass (11 new in `tests/test_settle_pass.py`).
+### event titles, status defaults and expected durations
+
+Mechanical clean-up from the event-source review. No contract field is added and no version is bumped; the wire changes are titles, a status default and the expected end.
+
+- **F1 sessions are titled by session.** Jolpica titles are now "<race name> — Race", "— Practice 1", "— Qualifying" and so on (were the race name for every session). The `session` field is unchanged and is what EPG matching uses.
+- **F1 status is always published.** Jolpica and OpenF1 sessions are "scheduled". OpenF1 is "finished" only when the provider's own `date_end` has passed.
+- **Missing status defaults to "scheduled".** Any event published without `status_normalized` now carries "scheduled" (it previously carried nothing).
+- **CricketData placeholders.** When both teams are "TBC", "TBA" or "to be confirmed", there are no participants and the title is the name's first part, not "Tbc v Tbc". A placeholder first part falls back to the competition.
+- **TheSportsDB day-only times.** A `strTimestamp` of `T00:00:00` for golf, snooker, darts or motorsport is `date_only` at noon UTC. Other sports keep the stated time.
+- **Expected durations.** F1 practice and qualifying 90 minutes; handball 120; volleyball 150; knockout football (round of N, quarter, semi, final, third place, play-off stages) 150. The defaults and all other sports are unchanged.
+- Tests: 338 pass (329 existing plus 9 in `tests/test_event_titles_and_durations.py`). Two existing duration assertions were changed deliberately (handball 180 to 120, F1 qualifying 180 to 90).
+- Golden feed fixtures regenerated: the only change is `status_normalized` on one event asset and the manifest hash.
+### Team crest references (capability `team_crests`, off by default)
+
+- **References, not images.** The API-Sports decoders carry each side's team id; the merge aligns them to the merged `participants` (home/away swaps handled with `same_team`; a side is `null` when contributors disagree or orientation is uncertain). The feed publishes `participant_crests` (index-aligned, `{"src":"apisports","ref":"football/teams/42"}` or null) only when `publish_crest_refs` is true AND an API-Sports source is in the publication approvals. Default false: no event field changes, so asset hashes and the revision are unchanged.
+- **Master kill switch in the manifest:** `rights.crests` (`sources.apisports.enabled`/`url_template`/`attribution`/`cache_days`, `device_lookup.thesportsdb`, `monogram_only`) is always present; the `team_crests` capability is listed only when enabled. SLI never fetches, stores or mirrors a crest image. Additive; `min_reader_minor` unchanged; no version bump.
+- Owner to verify the API-Sports terms for crest use before setting `publish_crest_refs`. Tests: 15 new in `tests/test_crest_refs.py`.
+### Stall alerting and a real `/healthz`
+
+Cause: on 20 Nov 2026 the manifest stayed at 03:42Z for 3.5+ hours (the 04:00 collection did not publish; cause unproven) and the owner was not told. `/healthz` always answered ok, the watchdog only checked the TCP port, and there was no Home Assistant notification code.
+
+- New `health` module: last successful collection, last publication, manifest age, failing sources, GitHub token expiry (from GitHub's response header), live-lane budget use and scheduler heartbeat age.
+- `/healthz` answers 503 with a JSON reason when the scheduler heartbeat is stale or a scheduled refresh slot passed more than the threshold (default 3 h) with nothing published; hysteresis stops flapping. `?scope=liveness` is the heartbeat-only check now used by the Supervisor watchdog (HTTP instead of TCP).
+- One Home Assistant persistent notification per incident (stalled, publishing failing, token expiring, source failing repeatedly, collection stuck), dismissed on recovery; notification errors are swallowed and logged without secrets. New permission `homeassistant_api: true`; new option `stall_threshold_hours`.
+- Diagnostics shows the same data; a banner appears on every page while stalled.
+- Not included: Home Assistant sensor entities (not restart-safe through the REST API).
+- Tests: 354 pass (25 new). No version bump.
+### Other changes
+
+- **Documentation only.** New [`docs/RIGHTS_RECORD.md`](../docs/RIGHTS_RECORD.md): publication status per source and data kind, the kill-switch for each, and an owner checklist. The repository records no supplier permission; provider terms could not be read from the cloud session.
+- **Status corrections.** Test count on 0.3.24 is 329 (re-run on `origin/main` 8da6e83); the repository is public, not private; API-Sports is "used by the running collector; owner approval not recorded". No code, schema or version change.
+
+## 0.3.24 — The right channel first; re-runs are not live; TVs follow SportsLiveInfo's decisions
+
+Owner report 15 Nov 2026: Scotland v Australia and Spain v England showed an Irish or Asian channel before ITV1, and Pluto's re-run of "England v Samoa — Rugby World Cup 2023" was "probably live". ITV1 had been found (five guides; corroborated for Spain v England) but was listed last.
+
+- **Channels are ranked by evidence, not alphabet.**
+  - **Before:** candidates and published links were sorted by channel id. Capitals sort first, so any dictionary id ("VirginMediaTwo.ie", "PremierSports1Asia.ie") came before every curated id ("gb.itv.one"), and the Home Assistant page showed that channel first.
+  - **Now:** best first: guide-corroborated, then UK channels, then curated registry channels, then more independent guides, high confidence and network coverage. The Home Assistant page labels a corroborated first channel "Guide-corroborated" and shows the right market (GB, IE, NZ) instead of the id.
+- **Re-runs are never live.** A listing that names a past year or season ("Rugby World Cup 2023", "2023-24") is treated as a repeat. Current seasons ("2025/26") and future years are unaffected.
+- **Free streaming channels keep their own identity.** Pluto TV, Samsung TV Plus, Plex and Roku guide channels are identified by the curated registry only; a dictionary name match had made Pluto's "Rugby Pass TV" into Premier Sports 1 Asia (also in the guide map B1G uses).
+- **Rugby duplicates merged.** "Scotland Rugby vs Australia Rugby" and "Ampthill RUFC" (TheSportsDB) now merge with the API-Sports fixtures; rugby suffix words are ignored for rugby only.
+- **TVs follow the feed** ([contract §4.3](../docs/FEED_CONTRACT_SLI_V1.md)). Links are published best first with `rank` and `binds`, and live events carry `live_until_utc` (also in the `live` asset); the manifest declares `link_order: best_first` and the live limits. With the matching B1G update (once), ranking, binding and the LIVE window are decided here and later corrections need no TV update. Older readers ignore the new fields.
+- Version 0.3.24 everywhere; schemas, golden fixtures and the feed contract updated.
+- Tests: 329 pass (14 new, built from the reported cases).
+
+## 0.3.23 — Honest live state, a light live-status lane, approved fixtures kept, tiered "today", guide-corroborated links (feed `sli/1.6`)
+
+From the [15 November forensic audit](../docs/AUDIT_2026-11-15_FORENSIC_SPORTSLIVEINFO.md) (C1, C2, C6, C9) and the feed contract agreed with B1G on the same day. The feed format is now `sli/1.6`; every change is additive, so a 1.5 reader keeps working.
+
+- **"Live" can no longer be stale or false (C2).**
+  - **Before:** an event's status was a snapshot from the 04:00, 12:00 or 17:00 run, and the reader trusted it. A started cricket Test became five "live" day records.
+  - **Now:** every event carries `status_observed_at` (when its status was last read) and `expected_end_utc` (start plus a typical duration for the sport, or the source's own end). The manifest rule says "live" is trusted only when the observation is at most 45 minutes old and the time is between the start and 30 minutes after the expected end; otherwise readers show "should be on now", never "LIVE". Only the Test day in play is live; later days are scheduled.
+- **A merged event takes the most advanced, most recent status (C9).**
+  - **Before:** it took the status of its most precise record, so a delayed football-data "TIMED" hid API-Sports "1H" or "FT".
+  - **Now:** finished, postponed or cancelled outrank live, which outranks scheduled; ties go to the most recent observation.
+- **API-Sports live codes are understood (C6).** Ice hockey periods (P1–P3, OT, PT, BT), baseball innings (IN1–IN9 and extra innings), volleyball sets (S1–S5), MMA (IN, EOR) and AFL quarter time (QT) read "live" instead of "unknown". The codes are kept per product, so MMA's "IN" never changes another source. A test covers every product.
+- **A light live-status lane.**
+  - While the collected feed has an event between its start and expected end, SportsLiveInfo reads the API-Sports live board at most every 15 minutes: `fixtures?live=all` for football and `games?live=all` for the other team sports (the MMA API has no live board).
+  - At most 40 calls a day per product. They count in the product's own daily quota, and 20 calls are always kept for the scheduled refreshes. Provider back-off and the learned plan dates apply, it stays quiet for 3 minutes either side of a scheduled refresh, and a product that refuses the live board is not asked again for 3 days.
+  - Status changes go into a small optional `live` asset. With automatic publishing on, a commit then uploads only that asset and the manifests; unchanged assets are reused. An event that leaves the live board becomes "unknown", never "finished". No scores are kept.
+  - On by default once an API-Sports key is saved; switch it off on the Scheduler page. Its last pass and calls are shown there and in Diagnostics.
+- **Approved fixtures no longer vanish from the public feed (C1).**
+  - **Before:** a fixture was dropped from the public feed when any source that also reported it was unapproved, so switching on a private source silently removed approved fixtures.
+  - **Now:** the public feed is built from a merge of approved sources only; the private feed keeps the full merge. A published record still names approved sources only. If approvals change after the last collection, the feed falls back to the old fail-closed filter until the next collection.
+- **Tiered public "today".** Each event is `core` or `extra`. Core: named competitions, internationals, featured nations, PPV, the main non-football sports, and football leagues and cups of the UK, Ireland and France (youth competitions excepted). The day assets and `today` carry core events; the long tail moves to optional `events_extra:<date>` assets. The manifest reports both counts. An optional asset over the 8 MiB reader limit is now reported in the manifest notices instead of being skipped silently.
+- **Guide-corroborated broadcast links.**
+  - A link becomes `guide_corroborated` when the strict matcher found it, the programme starts between kick-off − 60 and + 20 minutes, the channel is a curated registry channel and at least two independent guide families list it. `broadcast_verified` stays false. The manifest counts these links.
+  - The guide families were audited from each publisher's own files: farleyflex is a mytelly grab; Freeview-EPG (dp247) and M3UPT both come from Sky's own EPG, so they now count as one family; EPGTalk is Schedules Direct data. Guides whose upstream could not be checked (EPG Share, IPTV-EPG.org, Fazzani/grab, dobleM) never count towards the two.
+- Version 0.3.23 everywhere; schemas, golden fixtures and the feed contract updated (new schema `sli.live/1`).
+- Tests: 315 pass (25 new).
+
+## 0.3.22 — Forensic audit fixes: private feed guard, channel-list privacy, no loose channel links in public
+
+From the [15 November forensic audit](../docs/AUDIT_2026-11-15_FORENSIC_SPORTSLIVEINFO.md). Every fix was checked against the code and has a test.
+
+- **The private feed can never be published to a public repository.**
+  - **Before:** the private/public check ran only in the connection test, and the publisher itself never repeated it.
+  - **Now:** every publish re-checks the destination's name and visibility first, and publishes nothing if the private repository has become public or the name is wrong. The public feed is checked the same way.
+- **Your channel list never stores stream addresses.**
+  - **Before:** a list without an M3U header in its first 50 lines (leading blank lines, indentation or a bare list of URLs) could store stream URLs, which may contain your provider login, as channel names on Home Assistant.
+  - **Now:** the M3U header is recognised anywhere in the file, and any URL or credential line is dropped.
+- **No loose channel links in the public feed.**
+  - **Before:** links found only by the looser guide-listing matcher could name the wrong match. It was reproduced: "Man City v Liverpool" at 14:30 was linked to Manchester United v Liverpool at 17:30.
+  - **Now:** those links stay in your private feed until that matcher is made strict.
+- **Open items** (prioritised in the audit):
+  - approved events lost when an unapproved source corroborates them;
+  - stale "live" states;
+  - guide memory use on the mini PC;
+  - a collector that a slow host can hang;
+  - backups and observability.
+- Tests: 290 pass (5 new).
+
+## 0.3.21 — API-Sports stops asking for dates the plan cannot read; TheSportsDB fills the week ahead per competition
+
+- **Measured on the live feed (15 November, 04:15):** every API-Sports source (football, basketball, rugby, hockey, handball, volleyball, NFL, baseball, AFL, MMA) returned events for today and tomorrow only. The other five days of each run were refused with a plan restriction, so every one of them was reported "partial". The once-a-day full discovery was never recorded, and the refused days were requested again on every run.
+- **Fix:** when API-Sports refuses a date with its plan message ("try from … to …"), SportsLiveInfo reads just the two dates and remembers which days the key can read. Days outside that window are no longer requested and are not counted as failures, so the source reports "ok". The window is forgotten after 3 days, so an upgraded plan is picked up by the next full discovery. Only the dates are taken from the message.
+- **Effect:** about five wasted requests per API-Sports source per run are saved, out of a 100-a-day quota per sport. Source health stops showing "partial" for a normal free key, and the job summary says "N outside the provider plan's dates".
+- **Week ahead from TheSportsDB, per competition.** TheSportsDB's documentation (checked 15 November) states that the free key "123" allows 30 requests a minute and returns at most 3 events per day request (1 for "next league", 15 for a season). A whole-sport day request therefore loses most fixtures.
+  - **What changes:** SportsLiveInfo now also asks, once a day, for each chosen **competition** on each of the next 7 days (`eventsday.php?d=…&l=…`). Later runs that day ask for today only.
+  - **Defaults:** Nations Championship (the November rugby tests), Six Nations, United Rugby Championship, Premiership Rugby, European Champions Cup, Super League, PDC darts, World Snooker and UFC. Rugby World Cup, Challenge Cup and the DP World Tour are optional, under Sources → Source options.
+  - **Whole-sport day requests** now cover today only.
+  - **Budget:** the local daily budget is 200 requests (was 120); a normal day uses about 130.
+  - **Measured live:** next Saturday's Ireland v South Africa, Italy v Fiji and France v Argentina, which the published feed did not have.
+  - **Still partial:** a competition with more than 3 fixtures on one day still shows only 3 on the free key.
+- Tests: 4 new (window learned and honoured, parser reads only two dates, window forgotten after 3 days, competitions cover the week once a day); 2 updated for the new TheSportsDB plan. 286 tests pass.
+
+## 0.3.20 — Channel coverage on Home Assistant; guide channel map; B1G reconciliation spec
+
+- **New *Channel coverage* page (local only).** Import your provider's channel list (M3U or text).
+  - **Privacy:** it is stored only in the App's database on Home Assistant, never published or sent to GitHub. Stream addresses, which contain your provider login, are discarded while the file is read; only category, name and the provider's own guide id (`tvg-id`) are kept.
+  - **What the report shows, for every linear channel** (entertainment, movies, kids, news, documentaries, music, sport, religious …):
+    - whether it is identified (the provider's `tvg-id` first, then the channel dictionary);
+    - which guide carries it, from the guides you have on or the guides available.
+  - **Breakdowns** by type of channel and by market.
+  - **Recommendations:** which guides to switch on, in order of new channels covered, and which dictionary regions you need.
+  - **Download:** a per-channel CSV that stays on your device.
+- **Guide survey** (button on the same page): every guide in the catalogue, including those marked "verify", is downloaded once in the background. Only channel ids, names and programme counts are kept. Nothing is switched on, and unreachable guides are reported, not retried in a loop. This measures Scandinavian, Eastern European, Turkish, Middle East and Indian guides that cannot be tested from outside your network.
+- **Guide channel map** (feed format 1.5, asset `guide_map`, public and private feeds):
+  - **Contents:** for every guide you have enabled, each guide channel's id, name, the service it is and its programme count for the next 7 days. Ids and names only, never programme text.
+  - **Use in B1G:** to reconcile a provider channel to the right guide channel by id instead of by name.
+- **[B1G channel and guide reconciliation specification](../docs/B1G_CHANNEL_AND_GUIDE_RECONCILIATION_SPEC.md):** one binding order of work for the TV.
+  - **Precedence:** provider guide primary; user mapping, then provider `tvg-id`, crosswalk, service name, dictionary, event slots, local stations, fingerprint; ambiguous results never applied.
+  - **Guide choice:** feed-aware, never another region, country or +1.
+  - **Conformance:** fixtures, plus acceptance by comparing B1G's per-channel result with the Home Assistant CSV (≥ 99 % agreement, zero region/+1/foreign errors).
+- **Regional versions never merge with the national service (fix).** A guide channel identified through the dictionary as a regional feed was reported as the national channel ("France 3 Alsace" as France 3, "ITV1 Granada" as ITV1, "BBC One Wales" as BBC One wherever the curated list did not catch it first). The identity is now `id@Region` ("France3.fr@Alsace"). One rule, `dictionary.service_identity`, is used for guide channels, for the coverage report and by B1G:
+  - the main or a picture-quality feed ("HD", "UKHD") is the channel itself;
+  - exactly one regional feed keeps its region;
+  - a timeshift feed, several channels or several regions give no identity (ambiguous, review only).
+  - A side effect: each BBC One / ITV region now gets its own dictionary-to-service alias, where before the regions collided and none was published.
+- **Guide choice reference for B1G** (`coverage.choose_guide_channels`): picks guide channels from the published `guide_map` by provider `tvg-id`, then service, then the same iptv-org channel in guides that did not identify it. Regions must agree exactly ("London" never takes "London East"); never +1, never another country's feed, never a guide channel with no programmes in the next 7 days. The coverage report uses the same exact-region rule.
+- **`guide_map.service_aliases`:** dictionary id → SLI service id where SLI reports a dictionary channel under a curated service (`ITV1.uk` → `gb.itv.one`), so a TV that identifies a channel by its dictionary id finds the same guide rows.
+- **Feed assets stay within B1G's 8 MB limit.** The dictionary no longer carries feed languages, picture format or owners (none identify a channel): with every world region switched on it is 6.7 MB (was 8.8 MB, which B1G rejected); UK/Europe only is 2.2 MB (was 2.8 MB). An optional asset over 8 MB is now left out of the feed instead of being published; a required one stops the build with an error.
+- **The TV's per-channel order of work as reference code** (`coverage.reconcile_channel`): skip VOD/radio/adult/24-7, provider `tvg-id`, dictionary name rules in the channel's market, event-slot names, then guide choice. Output columns `coverage.TV_FIELDS` (the coverage CSV plus slot, slot start and linked event). Fixture `dictionary-conformance/reconcile-cases.json` (6,162 channels).
+- **Compare with B1G** (Channel coverage page, local only): import the TV's per-channel export; every channel in your imported list is checked against what SportsLiveInfo computes from the same published feed. It shows identity agreement (target 99 %), wrong region or +1 (must be 0), guide channels outside SportsLiveInfo's choice, and type/market/genre agreement, with a table of differences, serious ones first.
+- **B1G can build the dictionary itself** when this App's feed is missing or stale: `standalone/dictionary-rules.json` holds the rule tables and scope definitions B1G bundles, and `standalone/expected.json` is `build_document` over a fixed public slice of the iptv-org database (3,743 channels, 6,057 feeds, three region choices), which B1G's own build must reproduce exactly.
+- **B1G conformance fixtures** (exact answers from SportsLiveInfo's reference code, all public or synthetic):
+  - `dictionary-conformance/`: 15,794 provider-style names over 3,138 public iptv-org channels, with ids, method, confidence and identity;
+  - `slot-conformance.json`: 2,500 generated event-slot names (fictional teams) across five clocks, including both 2026 UK clock changes;
+  - `guide-choice-cases.json`: 1,200 guide choices covering regions, +1, foreign feeds, aliases and disabled guides;
   - `dictionary-cases.json` now embeds its dictionary document.
 - Measured on the owner's list with the guides available from GitHub: the report builds in about 8 s for 25,700 channels. Its recommendations put the Sky guide first, then France + beIN, Portugal, EPGTalk US and Spain.
 

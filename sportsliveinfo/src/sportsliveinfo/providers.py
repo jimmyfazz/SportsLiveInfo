@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 23784)
-Total output lines: 1654
-
 """Small audited provider adapters. No arbitrary-user URL fetch or credential logging."""
 import gzip
 import hashlib
@@ -535,7 +532,469 @@ _API_SPORTS_LIVE = {
     "mma": {"in", "eor", "live"},                                  # in progress, end of round
     "aussie_rules": {"q1", "q2", "q3", "q4", "qt", "ht", "bt"},   # quarters, quarter/half time
     "basketball": {"q1", "q2", "q3", "q4", "ot", "bt", "ht"},
-    "american_football": {"q1", "q2", "q3", "q4", "ot", "ht"}…5784 tokens truncated…s = payload["matches"]
+    "american_football": {"q1", "q2", "q3", "q4", "ot", "ht"},
+    "handball": {"1h", "2h", "ht", "et", "bt", "pt"},
+    "rugby": {"1h", "2h", "ht", "et", "bt", "pt"},
+}
+
+
+def status_of(raw, sport=None):
+    """Normalised status; ``sport`` (an API-Sports product's sport) adds that product's own live codes."""
+    value = str(raw or "").strip().casefold()
+    for state, values in (("live", _LIVE), ("finished", _FINISHED), ("postponed", _POSTPONED),
+                          ("cancelled", _CANCELLED), ("scheduled", _SCHEDULED)):
+        if value in values:
+            return state
+    if value in _API_SPORTS_LIVE.get(sport, ()):
+        return "live"
+    return "unknown"
+
+
+# ---- scores (feed sli/1.7, capability "scores"; default OFF, see docs/FEED_CONTRACT_SLI_V1.md section 4.4) ------------
+# Sources whose scores may ever be published, and only when the owner lists them in config ``score_approvals`` after
+# reading their terms. TheSportsDB, Jolpica, OpenF1 and every other source are never eligible. football-data.org is
+# wired for final scores only. The API-Sports MMA product has no scores here.
+SCORE_ELIGIBLE = {name: ("final" if name == "football_data" else "live_and_final")
+                  for name in ("api_sports", "api_sports_rugby", "api_sports_basketball", "api_sports_hockey",
+                               "api_sports_nfl", "api_sports_baseball", "api_sports_handball", "api_sports_volleyball",
+                               "api_sports_afl", "football_data")}
+# Sports whose scores v1 may carry. Tennis, cricket, golf, motorsport, boxing and MMA are excluded by design.
+SCORE_SPORTS = frozenset({"football", "rugby", "rugby_union", "rugby_league", "basketball", "ice_hockey",
+                          "american_football", "baseball", "handball", "volleyball", "aussie_rules"})
+# Closed period vocabulary: 1H HT 2H ET PEN FT AET (AET also covers "after overtime"), basketball/NFL/AFL Q1-Q4,
+# hockey P1-P3, OT. Anything else (break times, baseball innings, volleyball sets) is null: never invented.
+SCORE_PERIODS = frozenset({"1H", "HT", "2H", "ET", "PEN", "FT", "AET", "Q1", "Q2", "Q3", "Q4", "P1", "P2", "P3", "OT"})
+_PERIOD_OF_STATUS = {
+    "1h": "1H", "ht": "HT", "2h": "2H", "et": "ET", "p": "PEN", "pt": "PEN", "ap": "PEN", "pen": "PEN", "ft": "FT",
+    "aet": "AET", "aot": "AET", "q1": "Q1", "q2": "Q2", "q3": "Q3", "q4": "Q4", "p1": "P1", "p2": "P2", "p3": "P3",
+    "ot": "OT",
+}
+# Awarded or walkover results carry no played score.
+_NO_SCORE_STATUS = {"awd", "wo", "aw", "awarded"}
+
+
+def score_period(raw_status):
+    """Canonical period for a provider status code, or None (break times, innings, sets and unknown codes)."""
+    return _PERIOD_OF_STATUS.get(str(raw_status or "").strip().casefold())
+
+
+def _points(value):
+    """A non-negative whole number from an API-Sports score cell: an int, a digit string, or a dict holding its
+    ``total`` (basketball, NFL, baseball) or ``score`` (AFL). Anything else (null before the start) is None."""
+    if isinstance(value, dict):
+        value = value.get("total") if value.get("total") is not None else value.get("score")
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if 0 <= value < 1000 else None
+    if isinstance(value, str) and value.isdigit() and len(value) < 4:
+        return int(value)
+    return None
+
+
+def _score_of(home, away, raw_status, status_normalized):
+    """``{"home", "away", "period"}`` in the record's own participants order, or None when it is not certain:
+    both sides must be whole numbers and the status live or finished (never awarded, abandoned or postponed)."""
+    if status_normalized not in ("live", "finished") or str(raw_status or "").strip().casefold() in _NO_SCORE_STATUS:
+        return None
+    home, away = _points(home), _points(away)
+    if home is None or away is None:
+        return None
+    return {"home": home, "away": away, "period": score_period(raw_status)}
+
+
+def xmltv_time(value):
+    value = (value or "").strip()
+    if value.endswith("Z"):
+        value = value[:-1].rstrip() + " +0000"
+    for fmt in ("%Y%m%d%H%M%S %z", "%Y%m%d%H%M %z"):
+        try:
+            return datetime.strptime(value, fmt).astimezone(timezone.utc).isoformat(timespec="seconds")
+        except ValueError:
+            pass
+    raise ValueError("XMLTV time missing explicit UTC offset or invalid")
+
+
+def _display_name(node, fallback):
+    names = node.findall("display-name")
+    for preferred in names:
+        if (preferred.get("lang") or "").lower().startswith("en") and preferred.text:
+            return preferred.text
+    for name in names:
+        if name.text:
+            return name.text
+    return fallback
+
+
+class _LimitedXmlInput:
+    """Provide bounded bytes to ElementTree without expanding the entire gzip.
+
+    The rolling tail also detects DTD/ENTITY declarations split across chunk
+    boundaries. Peak decompression memory is bounded independently of the
+    compressed HTTP response size.
+    """
+
+    def __init__(self, stream, byte_limit, strip_xmltv_dtd=False):
+        self.deadline = current_deadline()    # a parse is bounded by the enclosing source collection too
+        self.stream = stream
+        self.byte_limit = byte_limit
+        self.total = 0
+        self.tail = b""
+        self.strip_xmltv_dtd = strip_xmltv_dtd
+
+    def read(self, size=-1):
+        size = 65536 if size is None or size < 0 else min(size, 65536)
+        if self.deadline is not None:
+            self.deadline.check()
+        payload = self.stream.read(min(size, self.byte_limit - self.total + 1))
+        self.total += len(payload)
+        if self.total > self.byte_limit:
+            raise ValueError("XMLTV decompressed past safety limit")
+        if self.strip_xmltv_dtd:
+            # ElementTree's first read covers these prologues. A truncated
+            # or altered declaration still goes through the guard.
+            self.strip_xmltv_dtd = False
+            payload = _XMLTV_DTD_PROLOGUE.sub(rb"\1", payload, count=1)
+        marker = (self.tail + payload).upper()
+        if b"<!DOCTYPE" in marker or b"<!ENTITY" in marker or b"\x00" in payload:
+            raise ValueError("XMLTV declarations and entities are not allowed")
+        self.tail = marker[-16:]
+        return payload
+
+
+class _ParseGate:
+    """Global limit on concurrent XMLTV parses (audit 15 Nov, O3, C4): the scheduled lane, the coverage survey and
+    the Ingress test button each parse in their own thread, and two large guides at once can exhaust the mini PC."""
+
+    def __init__(self, limit=1):
+        self._cond = threading.Condition()
+        self.limit, self.active, self.peak = limit, 0, 0
+
+    def acquire(self, timeout):
+        end = _clock() + timeout
+        with self._cond:
+            while self.active >= self.limit:
+                left = end - _clock()
+                if left <= 0:
+                    raise DeadlineExceeded("Another guide is still being parsed; try again later")
+                self._cond.wait(min(left, 5.0))
+            self.active += 1
+            self.peak = max(self.peak, self.active)
+
+    def release(self):
+        with self._cond:
+            self.active -= 1
+            self._cond.notify()
+
+
+PARSE_CONCURRENCY = 1
+PARSE_WAIT = 600.0            # seconds a parse may queue behind another
+PARSE_GATE = _ParseGate(PARSE_CONCURRENCY)
+
+
+def decode_xmltv(raw, source, max_expanded=None, max_programmes=100_000, max_channels=40_000):
+    """Stream bounded XMLTV (plain, gzip or xz) with source-aware programme detail.
+
+    One parse at a time process-wide (``PARSE_GATE``). This is private source collection, never licence approval for
+    redistribution.
+    """
+    outer = current_deadline()
+    PARSE_GATE.acquire(max(1.0, min(PARSE_WAIT, outer.remaining())) if outer is not None else PARSE_WAIT)
+    try:
+        return _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels)
+    finally:
+        PARSE_GATE.release()
+
+
+def _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels):
+    if not isinstance(raw, bytes) or not raw:
+        raise ValueError("Empty XMLTV input")
+    if raw[:2] == b"\x1f\x8b":
+        stream = gzip.GzipFile(fileobj=io.BytesIO(raw))
+    elif raw[:6] == b"\xfd7zXZ\x00":            # .xz (M3UPT guides); expansion bounded below as for gzip
+        stream = lzma.LZMAFile(io.BytesIO(raw))
+    else:
+        stream = io.BytesIO(raw)
+    if max_expanded is None:
+        max_expanded = EPG_EXPANDED_LIMITS.get(source, 65_000_000)
+    channels, icons, programmes, bad = {}, {}, [], 0
+    root = None
+    with stream:
+        for event, node in ET.iterparse(
+                _LimitedXmlInput(stream, max_expanded, True),
+                events=("start", "end")):
+            if root is None:
+                root = node
+                if root.tag != "tv":
+                    raise ValueError("Not an XMLTV programme guide")
+            if event != "end":
+                continue
+            if node.tag == "channel":
+                if len(channels) >= max_channels:
+                    raise ValueError("XMLTV channel count exceeded safety limit")
+                channel_id = node.get("id", "")[:180]
+                name = _display_name(node, channel_id)
+                if channel_id:
+                    channels[channel_id] = name[:180]
+                    icon = node.find("icon")
+                    if icon is not None and (icon.get("src") or "").startswith("https://"):
+                        icons[channel_id] = icon.get("src")[:300]
+                node.clear()
+            elif node.tag == "programme":
+                if len(programmes) >= max_programmes:
+                    raise ValueError("XMLTV programme count exceeded safety limit")
+                try:
+                    start, end = xmltv_time(node.get("start")), xmltv_time(node.get("stop"))
+                    title_node = node.find("title")
+                    title = (title_node.text or "").strip() if title_node is not None else ""
+                    if not title or end <= start:
+                        raise ValueError("Incomplete programme")
+                    programmes.append({
+                        "channel_id": node.get("channel", "")[:180],
+                        "start_utc": start, "end_utc": end,
+                        "title": title[:240],
+                        "subtitle": (node.findtext("sub-title") or "").strip()[:240],
+                        "description": "",     # never used downstream; not kept (audit C4: slim records)
+                        "categories": [cat.text.strip()[:60] for cat in node.findall("category")
+                                       if cat.text and cat.text.strip()][:5],
+                        "is_live": node.find("live") is not None,
+                        "is_repeat": node.find("previously-shown") is not None,
+                        "is_premiere": node.find("premiere") is not None,
+                        "episode_num": (node.findtext("episode-num") or "").strip()[:40],
+                        "language": title_node.get("lang", "")[:12] if title_node is not None else "",
+                        "source_id": source,
+                    })
+                except ValueError:
+                    bad += 1
+                node.clear()
+                # ElementTree retains sibling references; release them in
+                # bounded batches AFTER their complete end event.
+                if root is not None and len(root) > 512:
+                    root.clear()
+    orphans = sum(1 for p in programmes if p["channel_id"] not in channels)
+    return {"source_id": source, "channels": channels, "channel_icons": icons,
+            "programmes": programmes, "invalid_programmes": bad,
+            "orphaned_programmes": orphans, "source_redistribution_approved": False}
+
+
+_F1_SESSIONS = {"race": "race", "FirstPractice": "practice1", "SecondPractice": "practice2", "ThirdPractice": "practice3",
+                "Qualifying": "qualifying", "Sprint": "sprint", "SprintQualifying": "sprint_qualifying",
+                "SprintShootout": "sprint_qualifying"}
+# Session labels for event titles ("<raceName> — <label>"), so practice, qualifying and race are distinguishable.
+_F1_LABELS = {"race": "Race", "FirstPractice": "Practice 1", "SecondPractice": "Practice 2", "ThirdPractice": "Practice 3",
+              "Qualifying": "Qualifying", "Sprint": "Sprint", "SprintQualifying": "Sprint Qualifying",
+              "SprintShootout": "Sprint Shootout"}
+
+
+def f1_events(data):
+    obj = json.loads(data)
+    table = obj.get("MRData", {}).get("RaceTable", {})
+    if not isinstance(table.get("Races"), list):
+        raise ValueError("Jolpica F1 races payload missing or invalid")
+    rows = table["Races"]
+    events = []
+    for race in rows:
+        try:
+            circuit = race.get("Circuit", {})
+            location = circuit.get("Location", {})
+            season, round_ = str(race["season"]), str(race["round"])
+            sessions = [("race", race)]
+            sessions.extend((key, race[key]) for key in ("FirstPractice", "SecondPractice", "ThirdPractice", "Qualifying", "Sprint", "SprintQualifying", "SprintShootout") if key in race)
+            for kind, entry in sessions:
+                if not entry.get("date"):
+                    continue
+                if entry.get("time"):
+                    utc = datetime.fromisoformat(entry["date"] + "T" + entry["time"].replace("Z", "+00:00")).astimezone(timezone.utc)
+                    precision = "scheduled"
+                elif kind == "race":
+                    # A confirmed race date without a time is still a real fixture.
+                    utc = datetime.fromisoformat(entry["date"] + "T12:00:00+00:00")
+                    precision = "date_only"
+                else:
+                    continue
+                events.append({"id": f"f1:{season}:{round_}:{kind}", "sport": "motorsport", "competition": "Formula 1", "event_type": kind,
+                               "season": season, "round": round_, "circuit_id": str(circuit.get("circuitId") or ""),
+                               "session": _F1_SESSIONS[kind],
+                               "title": "%s — %s" % (race.get("raceName", "Formula 1"), _F1_LABELS[kind]),
+                               "start_utc": utc.isoformat(timespec="seconds"), "start_precision": precision,
+                               # The calendar gives no end time or result, so a session is only ever "scheduled" here.
+                               "status_normalized": "scheduled",
+                               "venue": circuit.get("circuitName", ""), "country": location.get("country", ""),
+                               "source_id": "jolpica", "broadcasts": [], "broadcast_verified": False})
+        except (KeyError, ValueError, TypeError):
+            continue
+    return events
+
+
+_OPENF1_SESSIONS = {"practice 1": "practice1", "practice 2": "practice2", "practice 3": "practice3", "qualifying": "qualifying",
+                    "sprint": "sprint", "sprint qualifying": "sprint_qualifying", "sprint shootout": "sprint_qualifying", "race": "race"}
+
+
+def openf1_events(data, now=None):
+    now = now or datetime.now(timezone.utc)
+    rows = json.loads(data)
+    if not isinstance(rows, list):
+        raise ValueError("OpenF1 sessions payload missing or invalid")
+    events = []
+    for row in rows:
+        try:
+            name = str(row["session_name"])
+            session = _OPENF1_SESSIONS.get(name.casefold())
+            if not session:
+                continue
+            place = row.get("country_name") or row.get("location") or ""
+            event = {"id": "openf1:%s" % row["session_key"], "sport": "motorsport", "competition": "Formula 1",
+                     "event_type": name, "session": session, "season": _season_label(row.get("year")),
+                     "circuit_id": str(row.get("circuit_key")) if row.get("circuit_key") not in (None, "") else None,
+                     "title": ("Formula 1 %s — %s" % (place, name)) if place else "Formula 1 — %s" % name,
+                     "start_utc": _utc(row["date_start"]), "start_precision": "scheduled", "status_normalized": "scheduled",
+                     "venue": row.get("circuit_short_name") or row.get("location") or "", "country": row.get("country_name") or "",
+                     "source_id": "openf1", "broadcasts": [], "broadcast_verified": False}
+            if row.get("meeting_key") not in (None, ""):
+                event["weekend_key"] = str(row["meeting_key"])    # internal: the feed's F1 weekend_id (metadata.f1_fields)
+            if row.get("date_end"):
+                event["end_utc"] = _utc(row["date_end"])
+                # "finished" only when the provider itself gives an end time that has already passed.
+                if datetime.fromisoformat(event["end_utc"]) < now:
+                    event["status_normalized"] = "finished"
+            events.append(event)
+        except (KeyError, ValueError, TypeError):
+            continue
+    return events
+
+
+def _venue_capacity(value):
+    """Return a plausible explicitly supplied venue capacity; do not infer it from attendance or seating text."""
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        return None
+    try:
+        capacity = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return capacity if 1 <= capacity <= 2_000_000 else None
+
+
+def _set_venue_fact(event, field, value):
+    """Attach a validated venue fact with its exact contributing provider (local metadata only)."""
+    if value in (None, ""):
+        return
+    event[field] = value
+    source_id = event.get("source_id")
+    if isinstance(source_id, str) and source_id:
+        event[field + "_source_ids"] = [source_id]
+
+
+def _football_data_name(value):
+    if isinstance(value, dict):
+        value = value.get("name")
+    return value.strip()[:100] if isinstance(value, str) and value.strip() else ""
+
+
+def _football_data_minute(value):
+    if isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if 0 <= number <= 150 else None
+
+
+def _football_data_detail(match):
+    """Normalize optional detail embedded in an existing match response; never performs a detail request."""
+    score = match.get("score") if isinstance(match.get("score"), dict) else {}
+    score_periods = {}
+    for source, target in (("halfTime", "half_time"), ("fullTime", "full_time"),
+                           ("extraTime", "extra_time"), ("penalties", "penalties")):
+        period = score.get(source) if isinstance(score.get(source), dict) else {}
+        home, away = period.get("homeTeam"), period.get("awayTeam")
+        if all(isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 for value in (home, away)):
+            score_periods[target] = [home, away]
+    timeline = []
+    for row in (match.get("goals") if isinstance(match.get("goals"), list) else [])[:50]:
+        if not isinstance(row, dict):
+            continue
+        player = _football_data_name(row.get("scorer"))
+        team = _football_data_name(row.get("team"))
+        if not player and not team:
+            continue
+        item = {"kind": "goal", "minute": _football_data_minute(row.get("minute")),
+                "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
+                "player": player, "detail": str(row.get("type") or "")[:40]}
+        assist = _football_data_name(row.get("assist"))
+        if assist:
+            item["assist"] = assist
+        timeline.append(item)
+    for row in (match.get("bookings") if isinstance(match.get("bookings"), list) else [])[:50]:
+        if not isinstance(row, dict):
+            continue
+        player, team = _football_data_name(row.get("player")), _football_data_name(row.get("team"))
+        if not player and not team:
+            continue
+        timeline.append({"kind": "booking", "minute": _football_data_minute(row.get("minute")),
+                         "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
+                         "player": player, "detail": str(row.get("card") or "Card")[:40]})
+    for row in (match.get("substitutions") if isinstance(match.get("substitutions"), list) else [])[:50]:
+        if not isinstance(row, dict):
+            continue
+        player_out, player_in = _football_data_name(row.get("playerOut")), _football_data_name(row.get("playerIn"))
+        team = _football_data_name(row.get("team"))
+        if not player_out and not player_in:
+            continue
+        timeline.append({"kind": "substitution", "minute": _football_data_minute(row.get("minute")),
+                         "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
+                         "player_out": player_out, "player_in": player_in})
+    timeline.sort(key=lambda item: (item.get("minute") is None, item.get("minute") or 0,
+                                    item.get("extra_minute") or 0))
+    teams = []
+    for side, label in (("homeTeam", "home"), ("awayTeam", "away")):
+        source = match.get(side) if isinstance(match.get(side), dict) else {}
+        team = {"side": label, "name": _football_data_name(source.get("name"))}
+        formation = source.get("formation")
+        if isinstance(formation, str) and formation.strip():
+            team["formation"] = formation.strip()[:30]
+        coach = _football_data_name(source.get("coach"))
+        if coach:
+            team["coach"] = coach
+        for field, target in (("lineup", "starters"), ("bench", "bench")):
+            players = source.get(field) if isinstance(source.get(field), list) else []
+            cleaned = []
+            for player in players[:30]:
+                if not isinstance(player, dict):
+                    continue
+                name = _football_data_name(player)
+                if not name:
+                    continue
+                entry = {"name": name}
+                role = player.get("position")
+                if isinstance(role, str) and role.strip():
+                    entry["position"] = role.strip()[:30]
+                shirt = player.get("shirtNumber")
+                if isinstance(shirt, int) and not isinstance(shirt, bool) and 0 <= shirt <= 99:
+                    entry["shirt"] = shirt
+                cleaned.append(entry)
+            if cleaned:
+                team[target] = cleaned
+        if any(key in team for key in ("formation", "coach", "starters", "bench")):
+            teams.append(team)
+    detail = {}
+    if score_periods:
+        detail["score_periods"] = score_periods
+    duration = score.get("duration")
+    if duration in ("REGULAR", "EXTRA_TIME", "PENALTY_SHOOTOUT"):
+        detail["duration"] = duration
+    if timeline:
+        detail["timeline"] = timeline
+    if teams:
+        detail["teams"] = teams
+    return detail or None
+
+
+def football_data_events(data):
+    payload = json.loads(data)
+    if not isinstance(payload.get("matches"), list):
+        raise ValueError("football-data.org matches payload missing or invalid")
+    matches = payload["matches"]
     events = []
     for m in matches:
         try:

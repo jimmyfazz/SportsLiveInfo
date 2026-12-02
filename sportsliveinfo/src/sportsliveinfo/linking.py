@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 22859)
-Total output lines: 1710
-
 """Cross-source event fusion, the grouped "today" view and EPG broadcast candidates.
 
 A fixture reported by two independent provider families is "corroborated";
@@ -677,7 +674,407 @@ class GuideStream:
     """Guides loaded one at a time and discarded, re-iterable (audit 15 Nov, C4).
 
     ``loader(name)`` returns one stored guide. ``channel_views()`` is the small first pass (channel names only);
-    ``i…4859 tokens truncated…lse
+    ``items()`` is the programme pass, yielding ``(name, slim_guide)`` with only one guide alive at a time. Passing
+    this instead of a dict keeps peak memory at one guide however many guides are enabled."""
+
+    def __init__(self, names, loader, now, slim=slim_guide):
+        self.names, self.loader, self.now, self.slim = list(names), loader, now, slim
+        self.loaded = 0                    # guides loaded so far (for tests and diagnostics)
+
+    def _load(self, name):
+        self.loaded += 1
+        return self.loader(name)
+
+    def channel_views(self):
+        out = []
+        for name in self.names:
+            guide = self._load(name)
+            out.append((name, {"channels": dict((guide or {}).get("channels") or {})}))
+            del guide
+        return out
+
+    def items(self):
+        for name in self.names:
+            guide = self._load(name)
+            yield name, self.slim(guide or {}, self.now)
+            del guide
+
+
+def _channel_identity_index(epg_guides, dictionary_document=None, identity_document=None, aliases_out=None):
+    """Resolve guide channels through the curated registry, identity graph and dictionary.
+
+    Identity auto-ids are revision-scoped, so only curated identity ids or a
+    unique stable dictionary id are returned as candidate keys.
+    """
+    try:
+        resolver = channel_dictionary.Resolver(dictionary_document) if isinstance(dictionary_document, dict) else None
+    except (KeyError, TypeError, ValueError):
+        resolver = None
+    member_cluster, clusters = _identity_members(identity_document)
+    if isinstance(epg_guides, GuideStream):
+        guides = epg_guides.channel_views()
+    else:
+        guides = list(epg_guides.items()) if isinstance(epg_guides, dict) else list(epg_guides)
+    names = {(source_id, str(channel_id)): str(name)
+             for source_id, guide in guides
+             for channel_id, name in (guide.get("channels") or {}).items()}
+    dictionary_by_cluster = defaultdict(set)
+    category_by_dictionary_id = {}
+    if resolver:
+        for member, cluster_id in member_cluster.items():
+            name = names.get(member)
+            if not name:
+                continue
+            hit = _dictionary_hit(resolver, member[0], name, member[1])
+            if hit:
+                dictionary_by_cluster[cluster_id].add(hit[0])
+                category_by_dictionary_id[hit[0]] = hit[1]
+    # One identity per service: when a guide channel has both a registry id and a
+    # unique dictionary id, every other channel resolving to that dictionary id is
+    # reported under the registry id (e.g. ITV1.uk -> gb.itv.one).
+    registry_for_dictionary = defaultdict(set)
+    if resolver:
+        for source_id, guide in guides:
+            for channel_id, name in (guide.get("channels") or {}).items():
+                registry_id = _registry_channel_id(source_id, channel_id, name)
+                hit = registry_id and _dictionary_hit(resolver, source_id, name, channel_id)
+                if hit:
+                    registry_for_dictionary[hit[0]].add(registry_id)
+    alias = {dict_id: next(iter(ids)) for dict_id, ids in registry_for_dictionary.items() if len(ids) == 1}
+    index = {}
+    if aliases_out is not None:          # published in guide_map: a TV that identifies a channel by its
+        aliases_out.update(alias)        # dictionary id must also find rows reported under the service id
+    for source_id, guide in guides:
+        for channel_id, name in (guide.get("channels") or {}).items():
+            key = (source_id, str(channel_id))
+            cluster_id = member_cluster.get(key)
+            cluster = clusters.get(cluster_id, {}) if cluster_id else {}
+            canonical = _registry_channel_id(source_id, channel_id, name)
+            if canonical:
+                index[key] = (canonical, "registry", "high", ())
+                continue
+            if cluster.get("curated") and cluster.get("id"):
+                index[key] = (str(cluster["id"]), "identity_registry", "high", ())
+                continue
+            hit = _dictionary_hit(resolver, source_id, name, channel_id)
+            if hit:
+                index[key] = (alias.get(hit[0], hit[0]), "dictionary", "high", hit[1])
+                continue
+            if cluster_id and len(dictionary_by_cluster.get(cluster_id, ())) == 1:
+                stable_id = next(iter(dictionary_by_cluster[cluster_id]))
+                index[key] = (alias.get(stable_id, stable_id), "identity_dictionary", "high",
+                              category_by_dictionary_id.get(stable_id, ()))
+    return index, guides
+
+
+def _programme_index(epg_guides, window_start, window_end, *, include_non_matches=False, coverage=None,
+                     channel_identities=None):
+    """Index programmes in the window and optionally measure guide dates and unmapped titles."""
+    rows = []
+    guides = epg_guides.items() if isinstance(epg_guides, dict) else epg_guides
+    for source_id, guide in guides:
+        if coverage is not None:
+            coverage.setdefault(source_id, (None, None))
+        span = guide.get("_coverage")          # slim guides carry the full guide's span
+        if coverage is not None and span and span[0] is not None:
+            first, last = coverage[source_id]
+            coverage[source_id] = (min(first, span[0]) if first else span[0], max(last, span[1]) if last else span[1])
+        channels = guide.get("channels", {})
+        identity = {}
+        for programme in guide.get("programmes", []):
+            channel_id = programme.get("channel_id", "")
+            if channel_id not in identity:
+                key = (source_id, str(channel_id))
+                identity[channel_id] = (channel_identities or {}).get(key) or (
+                    _registry_channel_id(source_id, channel_id, channels.get(channel_id, channel_id)),
+                    "registry", "high", ())
+            canonical, mapping_method, mapping_confidence, dictionary_categories = identity[channel_id]
+            if coverage is None and not canonical:
+                continue
+            try:
+                start, end = _dt(programme["start_utc"]), _dt(programme["end_utc"])
+            except (KeyError, ValueError, TypeError):
+                continue
+            if end <= start:
+                continue
+            if coverage is not None:
+                first, last = coverage[source_id]
+                coverage[source_id] = (min(first, start) if first else start, max(last, end) if last else end)
+            if end <= window_start or start >= window_end or programme.get("is_repeat") or end - start > _MAX_PROGRAMME:
+                continue
+            if names_past_year(programme.get("title"), programme.get("subtitle"), start.year):
+                continue                  # a re-run ("England v Samoa - Rugby World Cup 2023") is never live sport
+            if canonical and ".news" in canonical:
+                continue
+            text = taxonomy.norm("%s %s" % (programme.get("title", ""), programme.get("subtitle", "")))
+            excluded = bool(_NEGATIVE.search(text))
+            if not canonical and (excluded or not _UNMAPPED_TITLE.search(text)):
+                continue
+            if excluded and not include_non_matches:
+                continue
+            parts = [] if excluded else _listing_parts(programme)
+            channel_name = channels.get(channel_id, channel_id)
+            rows.append((start, end, [p for p in parts if p], text, bool(programme.get("is_live")), canonical,
+                         channel_name, source_id, mapping_method, mapping_confidence, dictionary_categories,
+                         (str(programme.get("title") or ""), str(programme.get("subtitle") or ""))))
+    return rows
+
+
+_YEAR = re.compile(r"(?<![\d/])((?:19|20)\d\d)(?:\s*[/\u2013-]\s*(\d{4}|\d{2}))?(?![\d/])")
+
+
+def names_past_year(title, subtitle, current_year):
+    """True when a listing names a year (or season) that ended before ``current_year``: a re-run, never live.
+
+    A season keeps its last year ("Premiership 2025/26" is current in 2026); a bare year or a season that ended
+    earlier ("Rugby World Cup 2023", "2023-24") is past. Future years are fine ("World Championship 2027")."""
+    for match in _YEAR.finditer("%s %s" % (title or "", subtitle or "")):
+        first, second = int(match.group(1)), match.group(2)
+        last = first
+        if second:
+            last = int(second) if len(second) == 4 else (first // 100) * 100 + int(second)
+            if last < first:              # "1999/00"
+                last += 100
+            if last - first != 1:         # not a season: judge the first number alone
+                last = first
+        if last < current_year:
+            return True
+    return False
+
+
+_LISTING_DATE = re.compile(r"\s+\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?\s*$")
+_LISTING_TAG = re.compile(r"\s*[\[(](?:new|live|hd|s|r|repeat|premiere)[\])]\s*", re.I)
+# Some guides prefix team names with a pictogram and league tag ("\u26bd [EPL] Chelsea").
+_LISTING_BADGE = re.compile(r"[\u2600-\u27bf\U0001f300-\U0001faff]\ufe0f?\s*(?:\[[A-Za-z0-9]{2,6}\]\s*)?")
+# Competitions whose name already means the women's game ("Live WSL: Spurs v Everton").
+_WOMENS_COMPETITION = re.compile(r"\b(wsl|wsl 2|barclays wsl|women s super league|womens super league|"
+                                 r"women s championship|womens championship|lionesses|nwsl|swpl|wbbl|aflw)\b")
+
+
+def _listing_parts(programme):
+    """Title and subtitle, plus each side of a colon ("Northern Series: Wales v New Zealand")."""
+    parts = []
+    for field in ("title", "subtitle"):
+        value = _clean_listing(programme.get(field, ""))
+        pieces = value.split(":")
+        candidates = [value] + [":".join(pieces[i:]) for i in range(1, len(pieces))] + \
+                     [":".join(pieces[:i]) for i in range(1, len(pieces))]
+        for candidate in candidates:
+            normal = taxonomy.norm(candidate)
+            if normal and normal not in parts:
+                parts.append(normal)
+    return parts
+
+
+def _clean_listing(value):
+    """Drop guide decorations that are not part of the fixture: a trailing "14.11" date, "[NEW]" or a league badge."""
+    text = _LISTING_BADGE.sub(" ", _LISTING_TAG.sub(" ", str(value or "")))
+    return _LISTING_DATE.sub("", text).strip()
+
+
+# Founding numbers that a guide may drop or add ("Mainz 05", "Hannover 96", "Schalke 04", "Heidenheim 1846"). Only
+# the guide-title check ignores them, and only beside another distinctive word: the feed's "FSV Mainz 05" meets a
+# guide's "Mainz". Clock fragments ("20", "00") are not in this set.
+_CLUB_NUMBER = re.compile(r"^(?:0[4579]|9[689]|(?:18|19|20)\d\d)$")
+
+
+def _side_matches(segment, team, allowed):
+    words = set(tokens(segment)) - _STOP
+    distinctive = set(team) - _GENERIC - _LOW_SIGNAL_TEAM_TOKENS
+    named = {t for t in distinctive if not _CLUB_NUMBER.match(t)}
+    if named:
+        distinctive = named
+        words = {t for t in words if not _CLUB_NUMBER.match(t) or t in team}
+    extra = words - set(team) - _LOW_SIGNAL_TEAM_TOKENS
+    # A guide may add a club suffix the feed omits ("Cheltenham" -> "Cheltenham Town",
+    # "Brighton" -> "Brighton & Hove Albion"), as same_team allows. Only when the
+    # feed's own suffix words are present too, so "Manchester City" never matches
+    # "Manchester United".
+    if set(team) & _GENERIC <= words:
+        extra -= _GENERIC
+    return (bool(distinctive) and "tbc" not in team and distinctive <= words and extra <= allowed)
+
+
+def _fixture_in(text, home, away, allowed):
+    """True when text names the fixture as '<home> v <away>' (either order) with nothing but programme words around it."""
+    sides = _SIDES.split(text)
+    if len(sides) != 2:
+        return False
+    left, right = sides
+    return ((_side_matches(left, home, allowed) and _side_matches(right, away, allowed)) or
+            (_side_matches(left, away, allowed) and _side_matches(right, home, allowed)))
+
+
+def _team_options(event):
+    """Return conservative full/short name alternatives for the two fixture sides."""
+    return [list(side) for side in _team_options_cached(tuple(str(p) for p in event.get("participants") or []),
+                                                         tuple(str(p or "") for p in event.get("participants_short") or []))]
+
+
+@lru_cache(maxsize=50_000)      # per fixture names; the same event is checked against every programme
+def _team_options_cached(participants, short):
+    if len(participants) < 2:
+        return ()
+    options = []
+    for index in range(2):
+        names = [participants[index]]
+        if len(short) > index and short[index]:
+            names.append(short[index])
+        keys = []
+        for name in names:
+            # Age/gender markers ("W", "U21") are checked by _event_identity_variants,
+            # not required inside the team name ("Tottenham Hotspur W" == "Tottenham Hotspur").
+            key = frozenset(team_key(name) - _VARIANT)
+            if key and "tbc" not in key and set(key) - _GENERIC - _LOW_SIGNAL_TEAM_TOKENS:
+                if key not in keys:
+                    keys.append(key)
+        options.append(tuple(keys))
+    return tuple(options) if all(options) else ()
+
+
+def _event_identity_variants(event):
+    text = " ".join(str(event.get(field) or "") for field in
+                    ("title", "competition", "round", "stage", "session"))
+    text += " " + " ".join(str(name) for field in ("participants", "participants_short")
+                            for name in (event.get(field) or []))
+    return set(_identity_variants_of(text))
+
+
+@lru_cache(maxsize=50_000)
+def _identity_variants_of(text):
+    variants = _tournament_variants(taxonomy.norm(text))
+    return frozenset("women" if item == "w" else re.sub(r"\s*[- ]\s*", "", item) for item in variants
+                     if item == "w" or item.startswith("u") or item in _WOMENS_VARIANTS or item == "women")
+
+
+def _programme_identity_variants(text):
+    variants = _tournament_variants(text)
+    if _WOMENS_COMPETITION.search(text):
+        variants.add("women")
+    return {"women" if item == "w" else re.sub(r"\s*[- ]\s*", "", item) for item in variants
+            if item == "w" or item.startswith("u") or item in _WOMENS_VARIANTS or item == "women"}
+
+
+_IRISH_FEED_NAME = re.compile(r"\b(?:roi|ireland)\b|\(ie\)", re.I)
+
+
+def _display_name_for(canonical, current, candidate):
+    """The guide name shown for a UK service: a UK feed's name over an Irish feed's ("Sky Mix HD" over
+    "Sky Mix HD ROI"), otherwise the first name seen (deterministic: rows are in guide order)."""
+    if (str(canonical).startswith("gb.") and _IRISH_FEED_NAME.search(current or "")
+            and not _IRISH_FEED_NAME.search(candidate or "")):
+        return str(candidate)[:120]
+    return current
+
+
+def _eligibility_name(row):
+    """The guide's display name plus the recognised service ("SkySp ActionHD" + gb.sky.sports.nfl): abbreviated
+    names in id-based guides would otherwise look like non-sport channels."""
+    canonical = row[5] or ""
+    if not canonical:
+        return row[6]
+    return "%s %s" % (row[6], canonical.split(".", 1)[-1].replace(".", " ").replace("_", " "))
+
+
+def _channel_sport_eligible(sport, channel_name, dictionary_categories=()):
+    """Reject non-viewing/sport-incompatible channels before a guide link is emitted."""
+    return _sport_eligible(str(sport or ""), str(channel_name or ""), tuple(str(c) for c in dictionary_categories or ()))
+
+
+@lru_cache(maxsize=100_000)     # one answer per (sport, channel): called for every programme row
+def _sport_eligible(sport, channel_name, dictionary_categories):
+    name = taxonomy.norm(channel_name)
+    if not name or _RADIO_OR_SHOPPING.search(name):
+        return False
+    if {"ts1", "ts2"} & name_signature(channel_name)[0]:
+        return False                      # +1/+2 channels air the event later; never a live candidate
+    families = set()
+    # The existing source registry recognises the named UK/European sports
+    # families and free-to-air broadcasters. A generic sports label is also
+    # useful for regional feeds whose service names are not in that registry.
+    families.update(channel_families(channel_name))
+    recognized = bool(families) or "sport" in name or any("sport" in taxonomy.norm(str(c)) for c in dictionary_categories)
+    if not recognized:
+        return False
+    event_sport = _sport_family(sport)
+    hints = set()
+    for family, terms in _CHANNEL_SPORT_HINTS.items():
+        if any(_has_phrase(name, term) for term in terms):
+            hints.add(_sport_family(family))
+    # A non-specific sports network or general broadcaster can carry any sport;
+    # an explicitly sport-branded service must agree with the fixture sport.
+    return not hints or event_sport in hints
+
+
+def _has_phrase(text, phrase):
+    return f" {phrase} " in f" {text} "
+
+
+def _tournament_qualifiers(text):
+    qualifiers = set()
+    for kind, number, word in _TOURNAMENT_QUALIFIER.findall(text):
+        if kind:
+            qualifiers.add(f"{kind} {int(number)}")
+        else:
+            word = word.replace(" ", "").removesuffix("s")
+            qualifiers.add("qualifying" if word == "qualification" else word)
+    return qualifiers
+
+
+def _tournament_variants(text):
+    variants = set(_TOURNAMENT_VARIANT.findall(text))
+    if variants & _WOMENS_VARIANTS:
+        variants.difference_update(_WOMENS_VARIANTS)
+        variants.add("women")
+    if "indoors" in variants:
+        variants.remove("indoors")
+        variants.add("indoor")
+    return variants
+
+
+def _matches_tournament(event, row):
+    sport = event.get("sport")
+    series = _TOURNAMENT_NAMES.get(sport)
+    if not series:
+        return False
+    title = taxonomy.norm(event.get("title"))
+    competition = taxonomy.norm(event.get("competition"))
+    fixture = " ".join((title, competition))
+    # Round, stage or session information must agree, including when one
+    # source gives a generic tournament listing and the other names a round.
+    details = []
+    for field in ("session", "round", "stage"):
+        value = taxonomy.norm(event.get(field))
+        details.append(f"{field} {value}" if value.isdecimal() else value)
+    detail = " ".join(details)
+    text = row[3]
+    if _tournament_qualifiers(f"{fixture} {detail}") != _tournament_qualifiers(text):
+        return False
+    if _tournament_variants(fixture) != _tournament_variants(text):
+        return False
+    context = "racing" if sport == "horse_racing" else sport
+    # A long-form generic EPG row needs either a live flag or an explicit
+    # live title before it can support a tournament or meeting candidate.
+    if not row[4] and not _has_phrase(text, "live"):
+        return False
+    return any(
+        any(_has_phrase(fixture, name) for name in aliases)
+        and any(_has_phrase(text, name) and (name not in _AMBIGUOUS_TITLES or _has_phrase(text, context))
+                for name in aliases)
+        for aliases in series
+    )
+
+
+def _matches(event, row):
+    parts, text = row[2], row[3]
+    if not parts:
+        return False
+    event_variants = _event_identity_variants(event)
+    if event_variants != _programme_identity_variants(text) and (event_variants or _programme_identity_variants(text)):
+        return False
+    if event.get("sport") == "motorsport":
+        if taxonomy.norm(event.get("competition", "")) not in {"f1", "formula 1", "formula one"}:
+            return False
         if not re.search(r"\b(f1|formula 1|formula one)\b", text) and row[5] != "gb.sky.sports.f1":
             return False
         session = event.get("session")
