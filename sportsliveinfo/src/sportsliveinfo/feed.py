@@ -1046,6 +1046,13 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     def licensed(event):
         if private:
             return True                   # personal use in the owner's private repository
+        # WWE is back in local SLI collection/display by owner decision (3 Dec 2026), but the
+        # provider-derived event facts have not passed the separate public-redistribution review.
+        # Keep the public feed fail-closed even if TheSportsDB is approved for other sports.
+        if (taxonomy.sport_id(event.get("sport")) == "wrestling"
+                or str(event.get("category_id") or "").startswith("wrestling.")
+                or providers.is_wwe_event(event.get("sport"), event.get("competition"), event.get("title"))):
+            return False
         if event.get("origin") == "guide_listing":
             return False                  # derived from guide programme text: never published
         origin = event.get("source_id")
