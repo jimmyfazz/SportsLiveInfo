@@ -3,6 +3,79 @@
 > **Current documentation context — reviewed 12 November 2026.** Experimental v0.3.1 source is present (13 Nov code audit fixes: see docs/archive/CODE_AUDIT_AND_FIXES_2026-11-13.md). Current source/test evidence and open deployment gates are centralized in CURRENT_STATUS; historical version receipts elsewhere are not current pass claims.
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](CURRENT_STATUS.md).
 
+## 3 December 2026 — player identity and participant-aligned tennis detail
+
+- **Change:** the existing Tennis API live-board parser now retains bounded player IDs and its optional compact per-player statistics only when embedded in the already-requested board response. It renders each available stat under its corresponding event participant and labels IDs as Tennis API-local, not global identity. No detailed-stat or point-by-point request was added.
+- **Identity/ordering safety:** event fusion now reorders tennis player IDs, stats, server and score together when the source participant order differs from the primary event. When participant order is uncertain, participant-indexed tennis fields are omitted. Existing football player contributions remain keyed to provider-local person IDs and show team attribution only when uniquely resolved; team/period stat arrays are aligned to the merged participant order or withheld when unresolved.
+- **Provenance and scope:** the Tennis API documents `matchKey` as player1/player2/tournament/round IDs and exposes optional compact summary values in the live response ([official documentation](https://docs.tennis-api.com/live-event-and-odds)). Provider-local IDs are not cross-provider identities. These details remain private/local and outside feed allowlists; no provider was contacted, no paid service was used, and no public fields changed.
+- **Validation:** source review, `git diff --check`, and regeneration of 21 synthetic feed fixtures completed. Unit tests, Python compilation, sample payload execution, live provider calls and Home Assistant rendering: NOT RUN. PR CI is pending.
+- **Status:** 0.3.39 candidate prepared on PR #72 branch `codex/rugby-period-details`; merge and Home Assistant update pending green CI and a pre-update App backup.
+
+## 3 December 2026 — local event detail and highlight-link groundwork
+
+- **Changes:** existing TheSportsDB day-event rows may now retain a strict HTTPS YouTube URL as `highlight_url`; event fusion carries it only from a TheSportsDB contributor. The private Sports events page renders it as an external, unverified link and never embeds or downloads media. It also creates participant-specific and sport/action-specific YouTube search shortcuts (for example goals, knockouts, shots/swings, wickets, points, overtakes, spikes or breaks). These are search links, not retrieved or verified clips. Invalid direct-link hosts, insecure URLs and URL credentials are rejected. Neither direct nor generated links enter public feed allowlists.
+- **Stats/detail scope:** existing local-only football-data and OpenLigaDB football timelines/period scores, baseball innings/hits/errors and CricketData innings summaries remain available. OpenLigaDB scorer teams are derived only from consecutive score snapshots with a single +1 change; ambiguous knockout result labels are not guessed. No extra endpoint was added. API-Sports and Tennis API statistics routes need a separate quota and rights review. TheSportsDB documents a date/sport highlights endpoint with a free result limit of two (50 on Premium); it was not called because that cap cannot provide comprehensive per-action coverage. A linked video does not convey usage rights.
+- **Safety:** no provider request, paid call, feed/schema change, HA operation or KIPTV backend access. A provider-supplied YouTube destination is not verified as official, available in-region or licensed; the UI says so and links out only.
+- **Validation:** `git diff --check` passed. Tests, Python compilation, provider calls and Home Assistant runtime verification were NOT RUN.
+- **Status:** working-tree implementation on the detail branch; review and commit pending.
+
+## 3 December 2026 — sports highlight provider research
+
+- **Findings:** documented provider-supplied TheSportsDB links, ScoreBat's free historical football feed and its paid-only fresh team/competition feeds, official EFL/F1/golf destinations, boxing promoter channels, and YouTube Data API quota/policy constraints in [`SPORTS_HIGHLIGHT_SOURCE_RESEARCH.md`](SPORTS_HIGHLIGHT_SOURCE_RESEARCH.md).
+- **Recommendation:** use official outbound destinations and bounded local-only links first. ScoreBat requires a separately provisioned free token and only offers selected older matches on its free endpoint. YouTube Data API requires a Google key and has a policy restriction on aggregating API data across unrelated channel owners; no key or provider call was made.
+- **Validation:** documentation review and `git diff --check`; code tests, provider calls, API key provisioning, UI verification and publication rights review: NOT RUN.
+- **Status:** research only; no new provider integration or public feed field added.
+
+## 3 December 2026 — curated official video destinations
+
+- **Change:** the local Sports events page now adds a collapsed official video-library list for EFL/Championship football, Formula 1, PGA TOUR/DP World Tour golf, and DAZN, Top Rank, Queensberry and Matchroom boxing. Competition matching narrows EFL/F1 destinations; golf shows tour-specific pages when the event label identifies a tour. Existing participant/action YouTube searches and TheSportsDB-supplied event links remain available.
+- **Evidence boundary:** these are outbound publisher destinations, not event-matched clips. The page labels searches/links unverified and leaves providers' own playback, territory restrictions and ads intact. No scraping, video API, downloads, embedding, keys, provider calls, feed changes or public publication.
+- **Validation:** documentation/code review and `git diff --check`; tests, Python compilation, Home Assistant UI/runtime, event-to-video match accuracy and rights review: NOT RUN.
+- **Status:** working-tree change on `codex/rugby-period-details`; review pending.
+
+## 3 December 2026 — highlight panel presentation polish
+
+- **Change:** grouped event-specific video links and participant/action searches inside a collapsed “Find free highlights” panel, separate from the collapsed official library panel. This keeps the event list compact while preserving one-click discovery. Competition context is accepted only when it is a text label, normalized for whitespace and length-bounded before constructing a YouTube query.
+- **Validation:** manual source review and `git diff --check`; tests, Python compilation and page rendering: NOT RUN.
+- **Status:** working-tree change on `codex/rugby-period-details`; review pending.
+
+## 3 December 2026 — fixture, channel, video and detail coverage audit
+
+- **Change:** channel suggestions now show channel-identity confidence separately from fixture-title/session matching, the guide start time relative to the fixture start when both timestamps are comparable, guide sources and the match basis. Added a collapsed local coverage table by sport: event count, guide suggestions, policy-corroborated matches (two independent guide families or the broadcaster's own guide), approved broadcast links, source-bound provider video URLs and structured match detail. Direct TheSportsDB video URLs now use one shared HTTPS/YouTube/source validator for both display and coverage counts.
+- **Accuracy boundary:** no matcher threshold was loosened. Guide suggestions remain recommendations, corroboration counts independent guide families, and an external video URL is not treated as an event-verified/free clip. The report uses only the private local event snapshot and does not change feed output.
+- **Validation:** manual code/document review and `git diff --check`; tests, Python compilation, live source comparison and Home Assistant UI rendering: NOT RUN.
+- **Status:** working-tree change on `codex/rugby-period-details`; review pending.
+
+## 3 December 2026 — match identification diagnostics and dated video search
+
+- **Change:** the per-sport match coverage panel now counts explicit no-match gap reasons (unconfirmed time, inactive fixture, unmatched title, unmapped channel, absent/out-of-range guide coverage and no recognised slot), making source-vs-identity problems easier to separate. The fixture highlight search now uses both opponents/event title, competition and the UK event date when available, with a year-only fallback; team-specific and action-specific searches remain.
+- **Accuracy/cost boundary:** this adds diagnostic visibility, not fuzzy matching or relaxed channel assignment. No YouTube API request is made; search results remain unverified and free viewing is not guaranteed.
+- **Validation:** manual code/document review and `git diff --check`; tests, Python compilation, live guide comparison and UI rendering: NOT RUN.
+- **Status:** working-tree change on `codex/rugby-period-details`; review pending.
+
+## 3 December 2026 — free-first event video discovery
+
+- **Change:** participant/action YouTube searches now include the event competition and year when available, and request official free clips. The UI labels library links as “free clips only,” warns that mixed-access pages may include paid replays, and tells users not to subscribe or start paid trials. Existing validation still limits provider-supplied video links to HTTPS YouTube domains.
+- **Limit:** search terms cannot guarantee an official, event-matched or freely playable result. Users must skip results that require payment; no automatic link ranking or API lookup was added.
+- **Validation:** manual code/document review and `git diff --check`; tests, Python compilation and UI/runtime verification: NOT RUN.
+- **Status:** working-tree change on `codex/rugby-period-details`; review pending.
+
+## 3 December 2026 — free-to-watch highlights rule
+
+- **Decision:** highlights must be free to watch. No paid subscription, paid trial, paid API plan or provider purchase is in scope. Free registration is acceptable only when it does not require payment details or enroll the viewer in a trial.
+- **Change:** the local Sports events page now labels these as free destinations and tells viewers to skip paywalls, subscriptions and paid trials. Supplied video links and search results are explicitly marked as having unverified free availability. The research document distinguishes mixed free/paid libraries from guaranteed free clips; the latter have not been asserted without event-level verification.
+- **Evidence boundary:** publisher libraries can mix free clips, login-gated material, premium replays and regional restrictions. Linking to the library does not promise that the specific event clip is freely viewable. Paid tiers remain excluded.
+- **Validation:** source/document review and `git diff --check`; tests, Python compilation and UI/runtime verification: NOT RUN.
+- **Status:** working-tree change on `codex/rugby-period-details`; review pending.
+
+## 3 December 2026 — expanded multi-sport highlight destinations
+
+- **Change:** expanded the local collapsed destination list with ICC cricket, ATP/WTA tennis, World Rugby tournament video, NHL highlights, UFC, NBA, PDC, Volleyball World and World Athletics. League/publisher-specific links are gated by recognizable competition names where a broad link could mislead (ICC, World Rugby, NHL, UFC, NBA, PDC, volleyball, athletics); tennis shows both tours only when the provider does not identify one. Other competitions retain participant/action search and provider-supplied links.
+- **Provider research:** official pages visibly expose cricket highlights, tennis video libraries, rugby tournament collections, hockey play-by-play clips/recaps, UFC event/athlete videos, darts highlights/replays, volleyball match highlights and athletics highlights. Some pages gate content behind sign-in or subscription; destination presence does not mean the specific event is covered or the clip is free in every territory.
+- **Safety:** outbound links only; no scraping, API requests, video embedding/download, feed/schema change, public URL publication, or paid-provider access. Rights to redistribute remain ungranted/unreviewed.
+- **Validation:** source/document review and `git diff --check`; tests, Python compilation, UI/runtime verification and event-level link matching: NOT RUN.
+- **Status:** working-tree change on `codex/rugby-period-details`; review pending.
+
 ## 3 December 2026 — local multi-sport live phase labels
 
 - **Baseline:** isolated worktree from local `origin/main` at `6cff8bc` (0.3.38 release). The regular checkout was one commit behind this locally cached ref; network `git fetch` could not resolve GitHub. Last verified Home Assistant state remains 0.3.37; no deploy or provider calls were made.

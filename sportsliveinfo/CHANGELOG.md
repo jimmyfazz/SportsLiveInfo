@@ -2,7 +2,20 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
-## Unreleased — Local live phase labels
+## 0.3.39 — Team and player detail mechanics
+
+### Release summary
+
+- Candidate combines the existing local multi-sport event/channel/video coverage work with safer participant-aligned team/player detail. It makes no public feed/schema additions or provider calls. A source-local Tennis API ID and compact stats are used only when present in the existing live-board response. No paid service was used.
+- Validation: fixture generation completed (21 synthetic feed fixtures); `git diff --check` passed. Unit tests, Python compilation and Home Assistant verification are NOT RUN; PR CI and backed-up deployment are pending.
+
+### Team, player and statistic attribution
+
+- Period and team-stat pairs follow the merged event's participant order when identity resolution is unique; uncertain attribution is omitted. Football player contributions use source-local person IDs and only show a team when it resolves uniquely.
+- The Tennis API board's embedded player IDs/stat summaries remain attached to the corresponding players through event fusion. The UI labels local provider identity and renders only bounded values already in that response; detailed-stat and point-by-point endpoints are not called.
+- These details remain private/local and outside the public feed. Their display does not establish provider licensing for redistribution.
+
+### Local live phase labels
 
 - The private Sports events view translates recognized in-play period/set/inning codes into sport-specific labels. Unknown or non-live statuses stay unlabeled; this changes no feed fields and adds no provider calls.
 - Synthetic tests cover supported labels, invalid/stale states and feed exclusion. Full validation is recorded in `docs/IMPLEMENTATION_PROGRESS.md`.
