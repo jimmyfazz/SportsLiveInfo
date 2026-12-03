@@ -1299,14 +1299,19 @@ class UI(BaseHTTPRequestHandler):
         detail = event["tennis_detail"]
         items = []
         participants = event.get("participants") if isinstance(event.get("participants"), list) else []
+        player_stats = detail.get("player_stats")
+        has_player_stats = isinstance(player_stats, list) and len(player_stats) == 2 and any(
+            isinstance(stats, dict) and stats for stats in player_stats)
         score = detail.get("set_score")
         if isinstance(score, str) and len(score) <= 80 and re.fullmatch(
                 r"\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?(?:,\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?){0,4}", score):
-            pair_label = " (%s / %s)" % (participants[0], participants[1]) if len(participants) == 2 else ""
+            pair_label = " (%s / %s)" % (participants[0], participants[1]) \
+                if has_player_stats and len(participants) == 2 else ""
             items.append("Sets%s " % pair_label + score.replace("-", "–").replace(",", ", "))
         points = detail.get("game_points")
         if isinstance(points, str) and re.fullmatch(r"(?:0|15|30|40|A)-(?:0|15|30|40|A)", points):
-            pair_label = " (%s / %s)" % (participants[0], participants[1]) if len(participants) == 2 else ""
+            pair_label = " (%s / %s)" % (participants[0], participants[1]) \
+                if has_player_stats and len(participants) == 2 else ""
             items.append("Current game%s " % pair_label + points.replace("-", "–"))
         server = detail.get("server")
         if isinstance(server, int) and not isinstance(server, bool) and server in (1, 2) \
@@ -1318,7 +1323,6 @@ class UI(BaseHTTPRequestHandler):
             if isinstance(value, str) and value.strip():
                 items.append(label + " " + value.strip()[:60])
         player_ids = detail.get("player_ids")
-        player_stats = detail.get("player_stats")
         stat_labels = (("aces", "aces"), ("double_faults", "double faults"),
                        ("win_1st_serve", "first-serve points won"),
                        ("break_point_conversions", "break points"))
