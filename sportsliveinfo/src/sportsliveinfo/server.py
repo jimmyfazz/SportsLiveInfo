@@ -800,7 +800,7 @@ class UI(BaseHTTPRequestHandler):
             identity_confidence = candidate.get("channel_identity_confidence", "unknown")
             identity_label = {"high": "channel identity high", "medium": "channel identity needs review"}.get(
                 identity_confidence, "channel identity unknown")
-            items.append("<li>%s · %s<br><small>%s · guide start %s%s · %s%s</small></li>" %
+            items.append("<li>%s · %s<br><small>%s · Guide start %s%s · %s%s</small></li>" %
                          (e(name), e(market), e(identity_label), e(coverage), e(timing), e(sources),
                           " · " + e(basis) if basis else ""))
         first = candidates[0]
@@ -1363,7 +1363,7 @@ class UI(BaseHTTPRequestHandler):
             pair = scores.get(key)
             if isinstance(pair, list) and len(pair) == 2 and all(
                     isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 999 for value in pair):
-                items.append("%s %s %d–%d %s" % (label, participants[0], pair[0], pair[1], participants[1])
+                items.append("%s %d–%d (%s / %s)" % (label, pair[0], pair[1], participants[0], participants[1])
                              if len(participants) == 2 else "%s %d–%d" % (label, pair[0], pair[1]))
         return "Basketball periods · " + " · ".join(items) if items else ""
 
@@ -1383,7 +1383,7 @@ class UI(BaseHTTPRequestHandler):
             pair = scores.get(key)
             if isinstance(pair, list) and len(pair) == 2 and all(
                     isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 999 for value in pair):
-                items.append("%s %s %d–%d %s" % (label, participants[0], pair[0], pair[1], participants[1])
+                items.append("%s %d–%d (%s / %s)" % (label, pair[0], pair[1], participants[0], participants[1])
                              if len(participants) == 2 else "%s %d–%d" % (label, pair[0], pair[1]))
         return "American football periods · " + " · ".join(items) if items else ""
 
@@ -1404,7 +1404,7 @@ class UI(BaseHTTPRequestHandler):
                       for value in pair]
             if any(value is not None for value in values):
                 first, second = "—" if values[0] is None else values[0], "—" if values[1] is None else values[1]
-                items.append("%s %s %s · %s %s" % (label, participants[0], first, participants[1], second)
+                items.append("%s %s–%s (%s / %s)" % (label, first, second, participants[0], participants[1])
                              if len(participants) == 2 else "%s %s–%s" % (label, first, second))
         innings = detail.get("innings") if isinstance(detail.get("innings"), list) else []
         inning_items = []
@@ -1423,7 +1423,7 @@ class UI(BaseHTTPRequestHandler):
                 continue
             first, second = "—" if values[0] is None else values[0], "—" if values[1] is None else values[1]
             inning_label = "Extra" if label == "extra" else "Inn. " + label
-            inning_items.append("%s: %s %s · %s %s" % (inning_label, participants[0], first, participants[1], second)
+            inning_items.append("%s: %s–%s (%s / %s)" % (inning_label, first, second, participants[0], participants[1])
                                 if len(participants) == 2 else "%s: %s–%s" % (inning_label, first, second))
         if inning_items:
             items.append("Runs by inning " + ", ".join(inning_items))
@@ -1518,7 +1518,7 @@ class UI(BaseHTTPRequestHandler):
             pair = score_periods.get(field)
             if isinstance(pair, list) and len(pair) == 2 and all(
                     isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 for value in pair):
-                score_lines.append("%s · %s %d–%d %s" % (label, participants[0], pair[0], pair[1], participants[1])
+                score_lines.append("%s %d–%d (%s / %s)" % (label, pair[0], pair[1], participants[0], participants[1])
                                    if len(participants) == 2 else "%s %d–%d" % (label, pair[0], pair[1]))
         duration_labels = {"REGULAR": "Regular time", "EXTRA_TIME": "Extra time", "PENALTY_SHOOTOUT": "Penalty shootout"}
         duration = duration_labels.get(detail.get("duration"))

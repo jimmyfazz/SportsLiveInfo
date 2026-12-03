@@ -1835,10 +1835,9 @@ def tennis_api_events(data, *, live=False):
 def _tennis_match_detail(row, match_key=None):
     """Read optional detail embedded in the existing Tennis API board response; never makes a follow-up request."""
     detail = {}
-    if isinstance(match_key, str):
-        ids = match_key.split("-")
-        if len(ids) == 4 and all(re.fullmatch(r"[1-9][0-9]{0,11}", value) for value in ids):
-            detail["player_ids"] = ["tennis_api:" + ids[0], "tennis_api:" + ids[1]]
+    ids = match_key.split("-") if isinstance(match_key, str) else []
+    if len(ids) != 4 or not all(re.fullmatch(r"[1-9][0-9]{0,11}", value) for value in ids):
+        ids = []
     score = row.get("score")
     if isinstance(score, str) and len(score) <= 80 and re.fullmatch(
             r"\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?(?:,\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?){0,4}", score):
@@ -1880,5 +1879,7 @@ def _tennis_match_detail(row, match_key=None):
             if value is not None:
                 player_stats[index][field] = value
     if any(player_stats):
+        if ids:
+            detail["player_ids"] = ["tennis_api:" + ids[0], "tennis_api:" + ids[1]]
         detail["player_stats"] = player_stats
     return detail or None
