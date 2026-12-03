@@ -7,7 +7,7 @@
 ### Release summary
 
 - Candidate combines the existing local multi-sport event/channel/video coverage work with safer participant-aligned team/player detail. It makes no public feed/schema additions or provider calls. A source-local Tennis API ID and compact stats are used only when present in the existing live-board response. No paid service was used.
-- Validation: fixture generation completed (21 synthetic feed fixtures); `git diff --check` passed. Unit tests, Python compilation and Home Assistant verification are NOT RUN; PR CI and backed-up deployment are pending.
+- Validation: PR #72 GitHub Actions passed (lint, schema, version, 704 offline tests, golden fixtures and App layout). Local version consistency, 21-fixture regeneration and `git diff --check` passed. Unit tests and Python compilation were NOT RUN locally; Home Assistant backup/update and UI verification remain pending.
 
 ### Team, player and statistic attribution
 
