@@ -517,7 +517,6 @@ def merge_events(events):
                 return None
             return orienter(source[field], _detail_orientation(rows[0], source))
 
-        football_detail_rows = [r for r in rows if isinstance(r.get("football_detail"), dict)]
         football_detail = aligned_detail("football_data", "football_detail")
         api_football_detail = aligned_detail("api_sports", "football_detail")
         openligadb_detail = aligned_detail("openligadb", "football_detail")
