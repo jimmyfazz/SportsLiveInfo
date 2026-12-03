@@ -2,6 +2,11 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — Local live phase labels
+
+- The private Sports events view translates recognized in-play period/set/inning codes into sport-specific labels. Unknown or non-live statuses stay unlabeled; this changes no feed fields and adds no provider calls.
+- Synthetic tests cover supported labels, invalid/stale states and feed exclusion. Full validation is recorded in `docs/IMPLEMENTATION_PROGRESS.md`.
+
 ## 0.3.38 — Baseball inning detail
 
 ### Release summary

@@ -3,6 +3,13 @@
 > **Current documentation context — reviewed 12 November 2026.** Experimental v0.3.1 source is present (13 Nov code audit fixes: see docs/archive/CODE_AUDIT_AND_FIXES_2026-11-13.md). Current source/test evidence and open deployment gates are centralized in CURRENT_STATUS; historical version receipts elsewhere are not current pass claims.
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](CURRENT_STATUS.md).
 
+## 3 December 2026 — local multi-sport live phase labels
+
+- **Baseline:** isolated worktree from local `origin/main` at `6cff8bc` (0.3.38 release). The regular checkout was one commit behind this locally cached ref; network `git fetch` could not resolve GitHub. Last verified Home Assistant state remains 0.3.37; no deploy or provider calls were made.
+- **Changes:** the private Sports events detail now translates recognized live status codes into sport-specific phase labels for football, rugby, handball, ice hockey, basketball, American football, Australian rules, volleyball, baseball and MMA. Labels are derived only when normalized status is `live`; unknown/stale codes remain unlabeled. This is local rendering only: no provider calls, score changes, feed fields or publication behavior.
+- **Validation:** focused tests 4/4; full offline suite 704/704; `compileall`, `bump_version.py --check`, feed fixture generation (21 fixtures) and `git diff --check` passed. `pyflakes` NOT RUN because the module is not installed. All tests use synthetic data; no provider calls, public feed writes or HA changes.
+- **Status:** uncommitted work on `codex/rugby-period-details`; no PR, push, merge, Home Assistant verification or deployment.
+
 ## 2 December 2026 — 0.3.37 release and Home Assistant verification
 
 - PR #66 merged as `e2cd459d2b979cfb5264c5d6a80c6b0654e29367`; release CI passed. The candidate passed 697 local tests, compileall, version consistency and fixture regeneration.

@@ -975,6 +975,9 @@ class UI(BaseHTTPRequestHandler):
         round_stage = event.get("round") or event.get("stage")
         if isinstance(round_stage, str) and round_stage.strip():
             details.append(round_stage.strip())
+        phase = self._live_phase_detail(event)
+        if phase:
+            details.append(phase)
         session = event.get("session_label") or event.get("session")
         if isinstance(session, str) and session.strip():
             details.append(session.strip())
@@ -1015,6 +1018,41 @@ class UI(BaseHTTPRequestHandler):
         if table_note:
             output += '<br><details><summary>Current table positions</summary><small>%s</small></details>' % e(table_note)
         return output
+
+    @staticmethod
+    def _live_phase_detail(event):
+        """Translate recognized in-play provider codes for the local UI; never affects feed status."""
+        if not isinstance(event, dict) or event.get("status_normalized") != "live":
+            return ""
+        sport = event.get("sport")
+        code = event.get("status")
+        if not isinstance(code, str):
+            return ""
+        code = code.strip().casefold()
+        phases = {
+            "football": {"1h": "First half", "ht": "Half-time", "2h": "Second half",
+                         "et": "Extra time", "bt": "Break", "p": "Penalty phase", "pt": "Penalty phase"},
+            "rugby": {"1h": "First half", "ht": "Half-time", "2h": "Second half",
+                      "et": "Extra time", "bt": "Break", "pt": "Penalty phase"},
+            "handball": {"1h": "First half", "ht": "Half-time", "2h": "Second half",
+                          "et": "Extra time", "bt": "Break", "pt": "Penalty phase"},
+            "ice_hockey": {"p1": "First period", "p2": "Second period", "p3": "Third period",
+                            "ot": "Overtime", "pt": "Penalty phase", "bt": "Break"},
+            "basketball": {"q1": "First quarter", "q2": "Second quarter", "q3": "Third quarter",
+                           "q4": "Fourth quarter", "ot": "Overtime", "ht": "Half-time", "bt": "Break"},
+            "american_football": {"q1": "First quarter", "q2": "Second quarter", "q3": "Third quarter",
+                                  "q4": "Fourth quarter", "ot": "Overtime", "ht": "Half-time"},
+            "aussie_rules": {"q1": "First quarter", "q2": "Second quarter", "q3": "Third quarter",
+                             "q4": "Fourth quarter", "qt": "Quarter break", "ht": "Half-time", "bt": "Break"},
+            "volleyball": {"s1": "Set 1", "s2": "Set 2", "s3": "Set 3", "s4": "Set 4", "s5": "Set 5"},
+            "mma": {"in": "In progress", "eor": "End of round"},
+        }
+        if sport == "baseball" and code.startswith("in") and code[2:].isdigit():
+            inning = int(code[2:])
+            label = "Inning %d" % inning if 1 <= inning <= 20 else None
+        else:
+            label = phases.get(sport, {}).get(code)
+        return "Live phase · " + label if label else ""
 
     @staticmethod
     def _venue_fact_sources(event, field):
