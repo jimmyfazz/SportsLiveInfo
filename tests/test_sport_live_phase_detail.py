@@ -26,13 +26,14 @@ class SportLivePhaseDetailTests(unittest.TestCase):
         for sport, status, expected in cases:
             with self.subTest(sport=sport, status=status):
                 self.assertEqual(UI._live_phase_detail({
-                    "sport": sport, "status": status, "status_normalized": "live",
+                    "sport": sport, "status": status, "status_normalized": "live", "live_state": "live",
                 }), "Live phase · " + expected)
 
     def test_unknown_stale_or_out_of_range_codes_are_not_presented_as_live_phase(self):
         cases = (
             {"sport": "ice_hockey", "status": "P1", "status_normalized": "unknown"},
             {"sport": "ice_hockey", "status": "FUTURE", "status_normalized": "live"},
+            {"sport": "ice_hockey", "status": "P1", "status_normalized": "live", "live_state": "unknown"},
             {"sport": "baseball", "status": "IN21", "status_normalized": "live"},
             {"sport": "volleyball", "status": "S6", "status_normalized": "live"},
             {"sport": "rugby", "status": "P1", "status_normalized": "live"},
@@ -49,7 +50,7 @@ class SportLivePhaseDetailTests(unittest.TestCase):
         ui = object.__new__(UI)
         ui.server = SimpleNamespace(store=SimpleNamespace(config=lambda: {"score_approvals": []}))
         rendered = ui._local_event_detail({
-            "sport": "ice_hockey", "status": "P2", "status_normalized": "live",
+            "sport": "ice_hockey", "status": "P2", "status_normalized": "live", "live_state": "live",
             "participants": ["Home", "Away"],
         })
         self.assertIn("Live phase · Second period", rendered)

@@ -1022,7 +1022,8 @@ class UI(BaseHTTPRequestHandler):
     @staticmethod
     def _live_phase_detail(event):
         """Translate recognized in-play provider codes for the local UI; never affects feed status."""
-        if not isinstance(event, dict) or event.get("status_normalized") != "live":
+        if (not isinstance(event, dict) or event.get("status_normalized") != "live"
+                or event.get("live_state") != "live"):
             return ""
         sport = event.get("sport")
         code = event.get("status")
