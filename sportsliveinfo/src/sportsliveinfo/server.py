@@ -776,7 +776,19 @@ class UI(BaseHTTPRequestHandler):
         for candidate in candidates:
             name = candidate.get("channel_name", "")
             market = linking.channel_market(candidate.get("canonical_channel_id")).upper() or "?"
-            coverage = self._uk_time({"start_utc": candidate.get("programme_start_utc")})
+            guide_start = candidate.get("programme_start_utc")
+            coverage = self._uk_time({"start_utc": guide_start})
+            timing = ""
+            try:
+                fixture_start = datetime.fromisoformat(str(event["start_utc"]).replace("Z", "+00:00"))
+                listed_start = datetime.fromisoformat(str(guide_start).replace("Z", "+00:00"))
+                offset = round((listed_start - fixture_start).total_seconds() / 60)
+                if abs(offset) <= 24 * 60:
+                    timing = " · guide listing begins at fixture start" if offset == 0 else (
+                        " · guide listing begins %d min %s fixture start" %
+                        (abs(offset), "before" if offset < 0 else "after"))
+            except (KeyError, TypeError, ValueError):
+                pass
             source_ids = candidate.get("epg_sources", [])
             sources = ", ".join(providers.EPG.get(source, (source,))[0] for source in source_ids)
             family_count = len({providers.EPG_FAMILY.get(source, source) for source in source_ids})
@@ -785,11 +797,15 @@ class UI(BaseHTTPRequestHandler):
                     len(source_ids), family_count, "source" if family_count == 1 else "sources")
             basis = {"epg_title_teams": "Fixture title", "epg_f1_session": "F1 session",
                      "epg_tournament_session": "Named event or session"}.get(candidate.get("match_basis"))
-            items.append("<li>%s · %s<br><small>Guide start %s · %s%s</small></li>" %
-                         (e(name), e(market), e(coverage), e(sources), " · " + e(basis) if basis else ""))
+            identity_confidence = candidate.get("channel_identity_confidence", "unknown")
+            identity_label = {"high": "channel identity high", "medium": "channel identity needs review"}.get(
+                identity_confidence, "channel identity unknown")
+            items.append("<li>%s · %s<br><small>%s · Guide start %s%s · %s%s</small></li>" %
+                         (e(name), e(market), e(identity_label), e(coverage), e(timing), e(sources),
+                          " · " + e(basis) if basis else ""))
         first = candidates[0]
         first_market = linking.channel_market(first.get("canonical_channel_id")).upper() or "?"
-        label = "Guide-corroborated" if linking.guide_corroborated(event, first) else "EPG match (unverified)"
+        label = "Guide-corroborated" if linking.guide_corroborated(event, first) else "Fixture title/session match · not corroborated"
         return '<details><summary>%s · %s (%s)%s</summary><ul>%s</ul></details>' % (
             label,
             e(first.get("channel_name", "")), e(first_market),
@@ -819,6 +835,61 @@ class UI(BaseHTTPRequestHandler):
         return '<tr><td>%s%s</td><td>%s<br><small>%s</small></td><td>%s%s</td><td>%s</td></tr>' % (
             e(self._uk_time(event, fmt)), pill, e(event.get("title", "")), e(confidence) + detail,
             e(category), ('<br><small>%s</small>' % e(sub)) if sub else "", self._channel_cell(event))
+
+    @staticmethod
+    def _local_broadcast_video_coverage(events):
+        """Summarize fixture-to-guide and direct-video evidence without claiming completeness."""
+        if not events:
+            return ""
+        by_sport = {}
+        detail_fields = ("football_detail", "basketball_detail", "american_football_detail",
+                         "tennis_detail", "cricket_scorecard", "baseball_detail")
+        gap_labels = {"time_unconfirmed": "Time unconfirmed", "fixture_inactive": "Inactive fixture",
+                      "fixture_title_unmatched": "Fixture title unmatched", "matching_channel_unmapped": "Channel unmapped",
+                      "no_guide_data": "No guide snapshot", "outside_guide_dates": "Outside guide dates",
+                      "no_recognised_guide_slot": "No recognised guide slot"}
+        for event in events:
+            sport = str(event.get("sport") or "other")
+            row = by_sport.setdefault(sport, {"events": 0, "suggestions": 0, "corroborated": 0,
+                                              "verified": 0, "provider_video": 0, "structured_detail": 0,
+                                              "gap_reasons": {}})
+            row["events"] += 1
+            candidates = linking.rank_candidates(event.get("broadcast_candidates") or [], event)
+            if candidates:
+                row["suggestions"] += 1
+                if any(linking.guide_corroborated(event, candidate) for candidate in candidates):
+                    row["corroborated"] += 1
+            elif event.get("broadcast_verified") is not True:
+                reason = event.get("broadcast_gap")
+                if reason in gap_labels:
+                    gaps = row["gap_reasons"]
+                    gaps[reason] = gaps.get(reason, 0) + 1
+            if event.get("broadcast_verified") is True:
+                row["verified"] += 1
+            if UI._provider_video_url(event):
+                row["provider_video"] += 1
+            if any(bool(event.get(field)) for field in detail_fields):
+                row["structured_detail"] += 1
+
+        rows = []
+        for sport in sorted(by_sport, key=taxonomy.sport_order):
+            item = by_sport[sport]
+            label = taxonomy.SPORTS.get(sport, (sport.replace("_", " ").title(),))[0]
+            gaps = ", ".join("%s: %d" % (gap_labels[key], count)
+                              for key, count in sorted(item["gap_reasons"].items(), key=lambda pair: pair[0])) or "—"
+            rows.append("<tr><td>%s</td><td>%d</td><td>%d (%d%%)</td><td>%d</td><td>%d</td><td>%s</td><td>%d</td><td>%d</td></tr>" % (
+                e(label), item["events"], item["suggestions"],
+                round(100 * item["suggestions"] / item["events"]), item["corroborated"], item["verified"],
+                e(gaps), item["provider_video"], item["structured_detail"]))
+        return ('<details class="card" style="margin-bottom:14px"><summary>Fixture links and detail coverage</summary>'
+                '<p class="help">Local snapshot counts only. A guide suggestion is not a viewing authorization; '
+                'corroboration means two independent guide families agree or the broadcaster’s own guide lists its channel. Provider video URLs are supplied links, '
+                'not verified free clips. Structured detail is present in local event data; absence does not prove '
+                'that a provider has no such information. Nothing in this report is added to the public feed.</p>'
+                '<table><tr><th>Sport</th><th>Fixtures</th><th>Guide suggestions</th><th>Guide-corroborated</th>'
+                '<th>Approved broadcast links</th><th>Why no guide match</th><th>Provider video URLs</th>'
+                '<th>Structured match detail</th></tr>%s</table></details>') % (
+                    "".join(rows))
 
     def _local_detail_coverage(self, events, source_rows=None):
         """Summarize local event detail by sport/source and source-snapshot freshness."""
@@ -975,6 +1046,9 @@ class UI(BaseHTTPRequestHandler):
         round_stage = event.get("round") or event.get("stage")
         if isinstance(round_stage, str) and round_stage.strip():
             details.append(round_stage.strip())
+        phase = self._live_phase_detail(event)
+        if phase:
+            details.append(phase)
         session = event.get("session_label") or event.get("session")
         if isinstance(session, str) and session.strip():
             details.append(session.strip())
@@ -1014,7 +1088,198 @@ class UI(BaseHTTPRequestHandler):
         output = "<br><small>%s</small>" % e(" · ".join(details)) if details else ""
         if table_note:
             output += '<br><details><summary>Current table positions</summary><small>%s</small></details>' % e(table_note)
+        highlight = self._local_highlight_link(event)
+        if highlight:
+            output += highlight
         return output
+
+    @staticmethod
+    def _provider_video_url(event):
+        """Return a source-bound HTTPS YouTube URL or None; never trust arbitrary hosts or markup."""
+        if not isinstance(event, dict):
+            return None
+        sources = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
+        url = event.get("highlight_url")
+        if "thesportsdb" not in sources or not isinstance(url, str) or len(url) > 2048:
+            return None
+        try:
+            parsed = urllib.parse.urlsplit(url.strip())
+            host = (parsed.hostname or "").lower().rstrip(".")
+            if (parsed.scheme == "https" and parsed.port in (None, 443)
+                    and host in ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be")
+                    and parsed.username is None and parsed.password is None):
+                return url.strip()
+        except ValueError:
+            pass
+        return None
+
+    @staticmethod
+    def _local_highlight_link(event):
+        """Show supplied video links and on-demand participant/action searches; never fetch or embed video."""
+        if not isinstance(event, dict):
+            return ""
+        parts = []
+        provider_video = UI._provider_video_url(event)
+        if provider_video:
+            parts.append('<a href="%s" target="_blank" rel="noopener noreferrer">Open provider-supplied video (check free access)</a>' % e(provider_video))
+
+        sport_terms = {
+            "football": ("goals and match highlights", "goals"), "soccer": ("goals and match highlights", "goals"),
+            "boxing": ("fight highlights", "punches and knockouts"), "mma": ("fight highlights", "strikes and finishes"),
+            "golf": ("tournament highlights", "best shots and swings"), "tennis": ("match highlights", "best points and shots"),
+            "cricket": ("match highlights", "boundaries and wickets"), "basketball": ("game highlights", "best plays and shots"),
+            "american_football": ("game highlights", "touchdowns and key plays"), "ice_hockey": ("game highlights", "goals and saves"),
+            "hockey": ("game highlights", "goals and saves"), "rugby": ("match highlights", "tries and tackles"),
+            "rugby_union": ("match highlights", "tries and tackles"), "motorsport": ("race highlights", "overtakes and podium"),
+            "baseball": ("game highlights", "home runs and key plays"),
+            "cycling": ("race highlights", "sprint and finish"), "darts": ("match highlights", "180s and finishes"),
+            "snooker": ("match highlights", "century breaks and shots"), "horse_racing": ("race highlights", "finish and race replay"),
+            "aussie_rules": ("match highlights", "goals and key plays"), "volleyball": ("match highlights", "spikes and blocks"),
+            "handball": ("match highlights", "goals and saves"), "esports": ("match highlights", "best plays"),
+            "netball": ("match highlights", "goals and intercepts"), "athletics": ("event highlights", "race finish and record"),
+        }
+        sport = re.sub(r"[\s-]+", "_", str(event.get("sport") or "").casefold()).strip("_")
+        event_term, action_term = sport_terms.get(sport, ("event highlights", "key moments"))
+        raw_participants = event.get("participants") if isinstance(event.get("participants"), list) else []
+        participants = []
+        for name in raw_participants[:2]:
+            if isinstance(name, str) and name.strip() and name.strip() not in participants:
+                participants.append(name.strip()[:100])
+        title = event.get("title") if isinstance(event.get("title"), str) else ""
+        competition_label = event.get("competition") or event.get("category_label")
+        context = re.sub(r"\s+", " ", competition_label.strip())[:100] if isinstance(competition_label, str) else ""
+        start_utc = event.get("start_utc")
+        uk_day = UI._event_day(event)
+        if uk_day:
+            try:
+                context = (context + " " + date.fromisoformat(uk_day).strftime("%d %b %Y")).strip()
+            except ValueError:
+                pass
+        elif isinstance(start_utc, str) and len(start_utc) >= 4 and start_utc[:4].isdigit():
+            context = (context + " " + start_utc[:4]).strip()
+        subject = " v ".join(participants) or title.strip()[:160]
+        if subject:
+            query = "%s %s %s official free" % (subject, context, event_term)
+            href = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": query})
+            parts.append('<a href="%s" target="_blank" rel="noopener noreferrer">Search this fixture’s highlights</a>' % e(href))
+        for participant in participants:
+            query = "%s %s %s official free" % (participant, context, event_term)
+            href = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": query})
+            parts.append('<a href="%s" target="_blank" rel="noopener noreferrer">Search %s videos</a>' % (e(href), e(participant)))
+        if subject:
+            query = "%s %s %s official free" % (subject, context, action_term)
+            href = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": query})
+            parts.append('<a href="%s" target="_blank" rel="noopener noreferrer">Search action highlights</a>' % e(href))
+        official = UI._official_video_destinations(event, sport)
+        official_html = ""
+        if official:
+            items = ''.join('<li><a href="%s" target="_blank" rel="noopener noreferrer">%s</a></li>' % (e(url), e(label))
+                            for label, url in official)
+            official_html = ('<details><summary>Official video libraries · free clips only</summary><ul>%s</ul>'
+                             '<small>Use free-to-watch clips only. Skip any paid subscription, trial or paywall. '
+                             'Some publishers mix free clips with paid replays; a matching free event clip is not guaranteed.</small></details>' % items)
+        if not parts and not official_html:
+            return ""
+        search_html = ('<details><summary>Find free highlights</summary><ul>%s</ul>'
+                       '<small>Free viewing only: do not subscribe or start a paid trial. Search results and external clips '
+                       'are not verified for event accuracy, official status, free availability or rights.</small></details>'
+                       % "".join("<li>%s</li>" % part for part in parts)) if parts else ""
+        return search_html + official_html
+
+    @staticmethod
+    def _official_video_destinations(event, sport):
+        """Curated official publisher pages; destination links do not assert a clip match or reuse licence."""
+        competition = ' '.join(str(event.get(key) or '') for key in ("competition", "competition_id", "title")).casefold()
+        sources = []
+        if sport in ("football", "soccer") and re.search(r"\b(efl|championship)\b", competition):
+            sources.append(("EFL official YouTube channel", "https://www.youtube.com/channel/UCCmo_NIuQR5eU4AvBa6sEQQ"))
+        if sport == "motorsport" and re.search(r"\b(f1|formula\s*(?:1|one))\b", competition):
+            sources.extend((
+                ("Formula 1 official video", "https://www.formula1.com/en/video"),
+                ("Formula 1 official YouTube channel", "https://www.youtube.com/channel/UCB_qr75-ydFVKSF9Dmo6izg"),
+            ))
+        if sport == "golf":
+            if "pga tour" in competition:
+                sources.append(("PGA TOUR official highlights", "https://www.pgatour.com/watch/video/competition/highlights"))
+            elif "dp world" in competition or "european tour" in competition:
+                sources.append(("DP World Tour official videos", "https://www.europeantour.com/dpworld-tour/watch/"))
+            else:
+                sources.extend((
+                    ("PGA TOUR official highlights", "https://www.pgatour.com/watch/video/competition/highlights"),
+                    ("DP World Tour official videos", "https://www.europeantour.com/dpworld-tour/watch/"),
+                ))
+        if sport == "boxing":
+            sources.extend((
+                ("DAZN Boxing official YouTube channel", "https://www.youtube.com/channel/UCurvRE5fGcdUgCYWgh-BDsg"),
+                ("Top Rank Boxing official YouTube channel", "https://www.youtube.com/channel/UCbzRzJNHx7ZLlJML9BjZQVQ"),
+                ("Queensberry official videos", "https://queensberry.co.uk/pages/videos"),
+                ("Matchroom Boxing official site", "https://matchroom.com/sports/boxing/"),
+            ))
+        # These are intentionally tied to publisher/competition identity where
+        # possible: a sport-wide directory is not evidence that it covers this event.
+        if sport == "cricket" and re.search(r"\b(icc|world cup|world test championship|champions trophy)\b", competition):
+            sources.append(("ICC official cricket highlights", "https://www.icc-cricket.com/videos/category/highlights"))
+        if sport == "tennis":
+            if re.search(r"\b(wta|women.s tennis association)\b", competition):
+                sources.append(("WTA official videos", "https://www.wtatennis.com/videos"))
+            elif re.search(r"\b(atp|association of tennis professionals)\b", competition):
+                sources.append(("ATP Tour official videos", "https://www.atptour.com/en/video/"))
+            else:
+                sources.extend((
+                    ("WTA official videos", "https://www.wtatennis.com/videos"),
+                    ("ATP Tour official videos", "https://www.atptour.com/en/video/"),
+                ))
+        if sport in ("rugby", "rugby_union") and re.search(r"\b(world rugby|rugby world cup|six nations|the rugby championship)\b", competition):
+            sources.append(("World Rugby tournament videos", "https://www.world.rugby/tournaments/videos?lang=en"))
+        if sport in ("ice_hockey", "hockey") and re.search(r"\b(nhl|national hockey league)\b", competition):
+            sources.append(("NHL official highlights", "https://www.nhl.com/video/topic/highlights/"))
+        if sport == "mma" and re.search(r"\b(ufc|ultimate fighting championship)\b", competition):
+            sources.append(("UFC official video library", "https://www.ufc.com/watch/library"))
+        if sport == "basketball" and re.search(r"\bnba\b|national basketball association", competition):
+            sources.append(("NBA official video", "https://www.nba.com/watch/featured"))
+        if sport == "darts" and re.search(r"\b(pdc|professional darts corporation|world darts championship)\b", competition):
+            sources.append(("PDC official video library", "https://www.video.pdc.tv/videos"))
+        if sport == "volleyball" and re.search(r"\b(vnl|volleyball nations league|volleyball world|fivb)\b", competition):
+            sources.append(("Volleyball World video highlights", "https://www.volleyballworld.com/"))
+        if sport == "athletics" and re.search(r"\b(world athletics|diamond league|world indoor|world relays)\b", competition):
+            sources.append(("World Athletics videos and highlights", "https://worldathletics.org/videos"))
+        return sources
+
+    @staticmethod
+    def _live_phase_detail(event):
+        """Translate recognized in-play provider codes for the local UI; never affects feed status."""
+        if (not isinstance(event, dict) or event.get("status_normalized") != "live"
+                or event.get("live_state") != "live"):
+            return ""
+        sport = event.get("sport")
+        code = event.get("status")
+        if not isinstance(code, str):
+            return ""
+        code = code.strip().casefold()
+        phases = {
+            "football": {"1h": "First half", "ht": "Half-time", "2h": "Second half",
+                         "et": "Extra time", "bt": "Break", "p": "Penalty phase", "pt": "Penalty phase"},
+            "rugby": {"1h": "First half", "ht": "Half-time", "2h": "Second half",
+                      "et": "Extra time", "bt": "Break", "pt": "Penalty phase"},
+            "handball": {"1h": "First half", "ht": "Half-time", "2h": "Second half",
+                          "et": "Extra time", "bt": "Break", "pt": "Penalty phase"},
+            "ice_hockey": {"p1": "First period", "p2": "Second period", "p3": "Third period",
+                            "ot": "Overtime", "pt": "Penalty phase", "bt": "Break"},
+            "basketball": {"q1": "First quarter", "q2": "Second quarter", "q3": "Third quarter",
+                           "q4": "Fourth quarter", "ot": "Overtime", "ht": "Half-time", "bt": "Break"},
+            "american_football": {"q1": "First quarter", "q2": "Second quarter", "q3": "Third quarter",
+                                  "q4": "Fourth quarter", "ot": "Overtime", "ht": "Half-time"},
+            "aussie_rules": {"q1": "First quarter", "q2": "Second quarter", "q3": "Third quarter",
+                             "q4": "Fourth quarter", "qt": "Quarter break", "ht": "Half-time", "bt": "Break"},
+            "volleyball": {"s1": "Set 1", "s2": "Set 2", "s3": "Set 3", "s4": "Set 4", "s5": "Set 5"},
+            "mma": {"in": "In progress", "eor": "End of round"},
+        }
+        if sport == "baseball" and code.startswith("in") and code[2:].isdigit():
+            inning = int(code[2:])
+            label = "Inning %d" % inning if 1 <= inning <= 20 else None
+        else:
+            label = phases.get(sport, {}).get(code)
+        return "Live phase · " + label if label else ""
 
     @staticmethod
     def _venue_fact_sources(event, field):
@@ -1033,15 +1298,22 @@ class UI(BaseHTTPRequestHandler):
             return ""
         detail = event["tennis_detail"]
         items = []
+        participants = event.get("participants") if isinstance(event.get("participants"), list) else []
+        player_stats = detail.get("player_stats")
+        has_player_stats = isinstance(player_stats, list) and len(player_stats) == 2 and any(
+            isinstance(stats, dict) and stats for stats in player_stats)
         score = detail.get("set_score")
         if isinstance(score, str) and len(score) <= 80 and re.fullmatch(
                 r"\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?(?:,\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?){0,4}", score):
-            items.append("Sets " + score.replace("-", "–").replace(",", ", "))
+            pair_label = " (%s / %s)" % (participants[0], participants[1]) \
+                if has_player_stats and len(participants) == 2 else ""
+            items.append("Sets%s " % pair_label + score.replace("-", "–").replace(",", ", "))
         points = detail.get("game_points")
         if isinstance(points, str) and re.fullmatch(r"(?:0|15|30|40|A)-(?:0|15|30|40|A)", points):
-            items.append("Current game " + points.replace("-", "–"))
+            pair_label = " (%s / %s)" % (participants[0], participants[1]) \
+                if has_player_stats and len(participants) == 2 else ""
+            items.append("Current game%s " % pair_label + points.replace("-", "–"))
         server = detail.get("server")
-        participants = event.get("participants")
         if isinstance(server, int) and not isinstance(server, bool) and server in (1, 2) \
                 and isinstance(participants, list) and len(participants) == 2 and participants[server - 1]:
             items.append("Serving: " + str(participants[server - 1]))
@@ -1050,6 +1322,33 @@ class UI(BaseHTTPRequestHandler):
             value = detail.get(field)
             if isinstance(value, str) and value.strip():
                 items.append(label + " " + value.strip()[:60])
+        player_ids = detail.get("player_ids")
+        stat_labels = (("aces", "aces"), ("double_faults", "double faults"),
+                       ("win_1st_serve", "first-serve points won"),
+                       ("break_point_conversions", "break points"))
+        if isinstance(player_stats, list) and len(player_stats) == 2 and len(participants) == 2:
+            for index, stats in enumerate(player_stats):
+                if not isinstance(stats, dict):
+                    continue
+                fragments = []
+                for key, label in stat_labels:
+                    value = stats.get(key)
+                    if not isinstance(value, str) or len(value) > 12:
+                        continue
+                    if key == "break_point_conversions":
+                        match = re.fullmatch(r"([0-9]{1,2})/([0-9]{1,2})", value)
+                        valid = bool(match and int(match.group(1)) <= int(match.group(2)))
+                    else:
+                        match = re.fullmatch(r"([0-9]{1,3}(?:\.[0-9]{1,2})?)%?", value)
+                        valid = bool(match and float(match.group(1)) <= 100)
+                    if valid:
+                        fragments.append(label + " " + value)
+                if fragments:
+                    name = str(participants[index])
+                    identity = player_ids[index] if isinstance(player_ids, list) and len(player_ids) == 2 else None
+                    if isinstance(identity, str) and re.fullmatch(r"tennis_api:[1-9][0-9]{0,11}", identity):
+                        name += " [Tennis API-local ID " + identity.split(":", 1)[1] + "]"
+                    items.append(name + " · " + ", ".join(fragments))
         return "Tennis · " + " · ".join(items) if items else ""
 
     @staticmethod
@@ -1062,12 +1361,14 @@ class UI(BaseHTTPRequestHandler):
             return ""
         labels = (("quarter_1", "Q1"), ("quarter_2", "Q2"), ("quarter_3", "Q3"),
                   ("quarter_4", "Q4"), ("over_time", "OT"))
+        participants = event.get("participants") if isinstance(event.get("participants"), list) else []
         items = []
         for key, label in labels:
             pair = scores.get(key)
             if isinstance(pair, list) and len(pair) == 2 and all(
                     isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 999 for value in pair):
-                items.append("%s %d–%d" % (label, pair[0], pair[1]))
+                items.append("%s %d–%d (%s / %s)" % (label, pair[0], pair[1], participants[0], participants[1])
+                             if len(participants) == 2 else "%s %d–%d" % (label, pair[0], pair[1]))
         return "Basketball periods · " + " · ".join(items) if items else ""
 
     @staticmethod
@@ -1080,12 +1381,14 @@ class UI(BaseHTTPRequestHandler):
             return ""
         labels = (("quarter_1", "Q1"), ("quarter_2", "Q2"), ("quarter_3", "Q3"),
                   ("quarter_4", "Q4"), ("overtime", "OT"))
+        participants = event.get("participants") if isinstance(event.get("participants"), list) else []
         items = []
         for key, label in labels:
             pair = scores.get(key)
             if isinstance(pair, list) and len(pair) == 2 and all(
                     isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 999 for value in pair):
-                items.append("%s %d–%d" % (label, pair[0], pair[1]))
+                items.append("%s %d–%d (%s / %s)" % (label, pair[0], pair[1], participants[0], participants[1])
+                             if len(participants) == 2 else "%s %d–%d" % (label, pair[0], pair[1]))
         return "American football periods · " + " · ".join(items) if items else ""
 
     @staticmethod
@@ -1098,13 +1401,15 @@ class UI(BaseHTTPRequestHandler):
         stats = detail.get("team_stats") if isinstance(detail.get("team_stats"), dict) else {}
         home = stats.get("home") if isinstance(stats.get("home"), dict) else {}
         away = stats.get("away") if isinstance(stats.get("away"), dict) else {}
+        participants = event.get("participants") if isinstance(event.get("participants"), list) else []
         for field, label in (("hits", "Hits"), ("errors", "Errors")):
             pair = (home.get(field), away.get(field))
             values = [value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 else None
                       for value in pair]
             if any(value is not None for value in values):
-                items.append("%s %s–%s" % (label, "—" if values[0] is None else values[0],
-                                            "—" if values[1] is None else values[1]))
+                first, second = "—" if values[0] is None else values[0], "—" if values[1] is None else values[1]
+                items.append("%s %s–%s (%s / %s)" % (label, first, second, participants[0], participants[1])
+                             if len(participants) == 2 else "%s %s–%s" % (label, first, second))
         innings = detail.get("innings") if isinstance(detail.get("innings"), list) else []
         inning_items = []
         for row in innings[:21]:
@@ -1120,8 +1425,10 @@ class UI(BaseHTTPRequestHandler):
                       for value in pair]
             if all(value is None for value in values):
                 continue
-            inning_items.append("%s: %s–%s" % ("Extra" if label == "extra" else "Inn. " + label,
-                "—" if values[0] is None else values[0], "—" if values[1] is None else values[1]))
+            first, second = "—" if values[0] is None else values[0], "—" if values[1] is None else values[1]
+            inning_label = "Extra" if label == "extra" else "Inn. " + label
+            inning_items.append("%s: %s–%s (%s / %s)" % (inning_label, first, second, participants[0], participants[1])
+                                if len(participants) == 2 else "%s: %s–%s" % (inning_label, first, second))
         if inning_items:
             items.append("Runs by inning " + ", ".join(inning_items))
         return "Baseball · " + " · ".join(items) if items else ""
@@ -1195,15 +1502,28 @@ class UI(BaseHTTPRequestHandler):
         detail = event.get("football_detail")
         if event.get("sport") != "football" or not isinstance(detail, dict):
             return ""
+        participants = event.get("participants") if isinstance(event.get("participants"), list) else []
+        identity_warning = False
+
+        def fixture_team(label):
+            if not isinstance(label, str) or not label.strip() or len(participants) != 2:
+                return None
+            key = metadata.participant_key(label)
+            matches = [name for name in participants if isinstance(name, str) and key
+                       and metadata.participant_key(name) == key]
+            return matches[0] if len(matches) == 1 else None
+
         score_period_labels = (("half_time", "Half-time"), ("full_time", "Full-time"),
                                ("extra_time", "Extra time"), ("penalties", "Penalties"))
+        participants = event.get("participants") if isinstance(event.get("participants"), list) else []
         score_periods = detail.get("score_periods") if isinstance(detail.get("score_periods"), dict) else {}
         score_lines = []
         for field, label in score_period_labels:
             pair = score_periods.get(field)
             if isinstance(pair, list) and len(pair) == 2 and all(
                     isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99 for value in pair):
-                score_lines.append("%s %d–%d" % (label, pair[0], pair[1]))
+                score_lines.append("%s %d–%d (%s / %s)" % (label, pair[0], pair[1], participants[0], participants[1])
+                                   if len(participants) == 2 else "%s %d–%d" % (label, pair[0], pair[1]))
         duration_labels = {"REGULAR": "Regular time", "EXTRA_TIME": "Extra time", "PENALTY_SHOOTOUT": "Penalty shootout"}
         duration = duration_labels.get(detail.get("duration"))
         facts = []
@@ -1225,6 +1545,20 @@ class UI(BaseHTTPRequestHandler):
             if isinstance(name, str) and name.strip() and isinstance(role, str) and re.fullmatch(r"[A-Z0-9_]{1,40}", role):
                 officials.append((role.replace("_", " ").title(), name.strip()[:100]))
         timeline = []
+        player_contributions = {}
+
+        def record_person(person, person_id, kind, team_name):
+            if not isinstance(person, str) or not person.strip() or not isinstance(person_id, str) \
+                    or not re.fullmatch(r"[1-9][0-9]{0,15}", person_id):
+                return
+            entry = player_contributions.setdefault(person_id, {"name": person.strip()[:100], "teams": set(),
+                                                                  "goals": 0, "assists": 0, "cards": 0,
+                                                                  "sub_on": 0, "sub_off": 0})
+            team = fixture_team(team_name) if team_name else None
+            if team:
+                entry["teams"].add(team)
+            entry[kind] += 1
+
         for item in detail.get("timeline", [])[:100] if isinstance(detail.get("timeline"), list) else []:
             if not isinstance(item, dict):
                 continue
@@ -1235,24 +1569,46 @@ class UI(BaseHTTPRequestHandler):
             kind = item.get("kind")
             if kind == "goal":
                 text = "Goal: " + (item.get("player") or "")
+                record_person(item.get("player"), item.get("player_id"), "goals", item.get("team"))
                 if item.get("detail") and item["detail"] != "REGULAR":
                     text += " · " + item["detail"].replace("_", " ").title()
                 if item.get("assist"):
                     text += " (assist: " + item["assist"] + ")"
+                    record_person(item.get("assist"), item.get("assist_id"), "assists", item.get("team"))
             elif kind == "booking":
                 text = (item.get("detail") or "Card").replace("_", " ").title() + ": " + (item.get("player") or "")
+                record_person(item.get("player"), item.get("player_id"), "cards", item.get("team"))
             elif kind == "substitution":
                 text = "Substitution: %s → %s" % (item.get("player_out") or "", item.get("player_in") or "")
+                record_person(item.get("player_in"), item.get("player_in_id"), "sub_on", item.get("team"))
+                record_person(item.get("player_out"), item.get("player_out_id"), "sub_off", item.get("team"))
             else:
                 continue
-            if item.get("team"):
-                text += " · " + item["team"]
+            reported_team = item.get("team")
+            if reported_team:
+                resolved_team = fixture_team(reported_team)
+                if resolved_team:
+                    text += " · " + resolved_team
+                else:
+                    identity_warning = True
+            if isinstance(item.get("score"), str) and re.fullmatch(r"\d{1,2}–\d{1,2}", item["score"]):
+                text += " · " + item["score"]
             timeline.append("<li>%s%s</li>" % (e(minute_label), (" · " if minute_label else "") + e(text)))
         teams = []
         for side in detail.get("teams", [])[:2] if isinstance(detail.get("teams"), list) else []:
             if not isinstance(side, dict):
                 continue
-            label = side.get("name") or ("Home" if side.get("side") == "home" else "Away")
+            reported_name = side.get("name")
+            if isinstance(reported_name, str) and reported_name.strip():
+                label = fixture_team(reported_name)
+                if not label:
+                    identity_warning = True
+                    continue
+            elif len(participants) == 2 and side.get("side") in ("home", "away"):
+                label = participants[0 if side["side"] == "home" else 1]
+            else:
+                identity_warning = True
+                continue
             players = []
             for field, title in (("starters", "Starting XI"), ("bench", "Bench")):
                 entries = side.get(field) if isinstance(side.get(field), list) else []
@@ -1265,6 +1621,9 @@ class UI(BaseHTTPRequestHandler):
                         value = "%d. %s" % (player["shirt"], value)
                     if isinstance(player.get("position"), str) and player["position"]:
                         value += " · " + player["position"]
+                    person_id = player.get("provider_person_id")
+                    if isinstance(person_id, str) and re.fullmatch(r"[1-9][0-9]{0,15}", person_id):
+                        value += " · football-data ID " + person_id
                     names.append(e(value))
                 if names:
                     players.append("<small><b>%s</b>: %s</small>" % (e(title), ", ".join(names)))
@@ -1275,6 +1634,18 @@ class UI(BaseHTTPRequestHandler):
             if players or meta:
                 teams.append("<p><b>%s</b>%s%s</p>" % (
                     e(label), " · " + " · ".join(meta) if meta else "", "<br>".join(players)))
+        if player_contributions:
+            player_rows = []
+            for person_id, item in sorted(player_contributions.items(), key=lambda pair: pair[1]["name"].casefold()):
+                team = next(iter(item["teams"])) if len(item["teams"]) == 1 else "Team not uniquely resolved"
+                player_rows.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%d</td><td>%d</td><td>%d</td><td>%d</td><td>%d</td></tr>" % (
+                    e(item["name"]), e(person_id), e(team), item["goals"], item["assists"], item["cards"],
+                    item["sub_on"], item["sub_off"]))
+            teams.append('<details><summary>Identified player contributions · football-data.org</summary>'
+                         '<table><tr><th>Player</th><th>Provider ID</th><th>Fixture team</th><th>Goals</th>'
+                         '<th>Assists</th><th>Cards</th><th>Subbed on</th><th>Subbed off</th></tr>%s</table>'
+                         '<small>IDs are specific to football-data.org, not universal player identities.</small></details>'
+                         % "".join(player_rows))
         if not timeline and not teams and not score_lines and not facts and not officials:
             return ""
         parts = []
@@ -1282,6 +1653,8 @@ class UI(BaseHTTPRequestHandler):
             parts.append("<p>%s</p>" % e(" · ".join(facts)))
         if officials:
             parts.append("<p>%s</p>" % e(" · ".join("%s: %s" % item for item in officials)))
+        if identity_warning:
+            parts.append('<p class="help">A provider team label did not resolve uniquely to this fixture; that team attribution was hidden.</p>')
         if score_lines:
             score_summary = " · ".join(score_lines)
             if duration:
@@ -1290,7 +1663,16 @@ class UI(BaseHTTPRequestHandler):
         if timeline:
             parts.append("<ul>%s</ul>" % "".join(timeline))
         parts.extend(teams)
-        return '<br><details><summary>Match detail · football-data.org (local only)</summary>%s</details>' % "".join(parts)
+        source_labels = {"football_data": "football-data.org", "api_sports": "API-Sports",
+                         "openligadb": "OpenLigaDB"}
+        score_sources = event.get("football_score_sources") if isinstance(event.get("football_score_sources"), list) else []
+        other_sources = event.get("football_other_detail_sources") if isinstance(event.get("football_other_detail_sources"), list) else []
+        source_ids = set(score_sources) | set(other_sources)
+        if not source_ids and isinstance(event.get("source_id"), str):
+            source_ids.add(event["source_id"])
+        sources = sorted(source_labels.get(source, source) for source in source_ids if isinstance(source, str))
+        source_text = ", ".join(sources) if sources else "provider"
+        return '<br><details><summary>Match detail · %s (local only)</summary>%s</details>' % (e(source_text), "".join(parts))
 
     def today(self, query=None):
         snapshot = self.store.snapshot("today")
@@ -1458,6 +1840,7 @@ class UI(BaseHTTPRequestHandler):
                 body += '<tr><td>%s</td><td>%s</td><td>%s</td></tr>' % (
                     e(providers.SPORTS.get(name, (name,))[0]), e(row["window_fixtures"]), e(row["exclusive_fixtures"]))
             body += '</table></details>'
+        body += self._local_broadcast_video_coverage(events)
         body += self._local_detail_coverage(events, data.get("sources", []))
         body += '<p class="help">The Missing detail and Contributing source filters below apply to the event list. Coverage above remains the full local snapshot; a source-filtered gap means no contributing source supplied that field on the merged event row.</p>'
         competition_groups = {}

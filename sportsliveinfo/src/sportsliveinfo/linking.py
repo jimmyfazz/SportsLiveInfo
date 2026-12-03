@@ -319,6 +319,97 @@ def _orientation(own, other, generic, blocked):
     return 1 if straight else -1
 
 
+def _detail_orientation(primary, source):
+    """Direction of a source's home/away or participant-indexed detail relative to the merged event."""
+    if source.get("id") == primary.get("id"):
+        return 1
+    family = _sport_family(primary.get("sport", ""))
+    generic = _GENERIC | _RUGBY_GENERIC if family == "rugby" else _GENERIC
+    blocked = frozenset() if family == "rugby" else _RUGBY_GENERIC
+    return _orientation(primary.get("_teams") or [], source.get("_teams") or [], generic, blocked)
+
+
+def _swap_indexed_pair(value):
+    return [value[1], value[0]] if isinstance(value, list) and len(value) == 2 else value
+
+
+def _orient_score_detail(detail, direction):
+    """Align period/inning team pairs and baseball home/away maps to primary participant order."""
+    if not isinstance(detail, dict) or direction not in (-1, 1):
+        return None
+    result = dict(detail)
+    periods = detail.get("period_scores")
+    if isinstance(periods, dict):
+        result["period_scores"] = {key: _swap_indexed_pair(pair) if direction < 0 else pair
+                                   for key, pair in periods.items()}
+    stats = detail.get("team_stats")
+    if isinstance(stats, dict) and direction < 0:
+        result["team_stats"] = {"home": stats.get("away"), "away": stats.get("home")}
+    teams = detail.get("teams")
+    if isinstance(teams, list) and direction < 0:
+        result["teams"] = [dict(row, side={"home": "away", "away": "home"}.get(row.get("side"), row.get("side")))
+                           if isinstance(row, dict) else row for row in reversed(teams)]
+    innings = detail.get("innings")
+    if isinstance(innings, list) and direction < 0:
+        result["innings"] = [dict(row, runs=_swap_indexed_pair(row.get("runs"))) if isinstance(row, dict) else row
+                             for row in innings]
+    timeline = detail.get("timeline")
+    if isinstance(timeline, list) and direction < 0:
+        aligned = []
+        for row in timeline:
+            if not isinstance(row, dict):
+                aligned.append(row)
+                continue
+            item = dict(row)
+            score = item.get("score")
+            match = re.fullmatch(r"(\d{1,2})–(\d{1,2})", score) if isinstance(score, str) else None
+            if match:
+                item["score"] = "%s–%s" % (match.group(2), match.group(1))
+            aligned.append(item)
+        result["timeline"] = aligned
+    return result
+
+
+def _orient_tennis_detail(detail, direction):
+    """Keep player-indexed live tennis fields aligned; preserve non-indexed tournament facts."""
+    if not isinstance(detail, dict):
+        return None
+    result = dict(detail)
+    # Tennis API's embedded stats and matchKey IDs follow participant1/participant2,
+    # so keep both indexed lists in the merged event's participant order.
+    if direction == -1:
+        for key in ("player_ids", "player_stats"):
+            result[key] = _swap_indexed_pair(result.get(key))
+    elif direction is None:
+        for key in ("player_ids", "player_stats"):
+            result.pop(key, None)
+    if direction == -1:
+        score = result.get("set_score")
+        if isinstance(score, str):
+            # A tie-break annotation cannot be safely re-expressed from the compact score string.
+            if "(" in score:
+                result.pop("set_score", None)
+            else:
+                sets = [part.split("-") for part in score.split(",")]
+                if all(len(pair) == 2 and all(side.isdigit() for side in pair) for pair in sets):
+                    result["set_score"] = ",".join(pair[1] + "-" + pair[0] for pair in sets)
+                else:
+                    result.pop("set_score", None)
+        points = result.get("game_points")
+        if isinstance(points, str) and len(points.split("-")) == 2:
+            pair = points.split("-")
+            result["game_points"] = pair[1] + "-" + pair[0]
+        server = result.get("server")
+        if server in (1, 2):
+            result["server"] = 3 - server
+    elif direction not in (None, 1):
+        return None
+    if direction is None:
+        for key in ("set_score", "game_points", "server"):
+            result.pop(key, None)
+    return result
+
+
 def _group_scores(rows, primary):
     """(``scores``, ``score_align``) for a merged group (feed sli/1.7). Every contributor's own ``score`` (its home and
     away follow its own participants order) is re-expressed in the merged event's participants order, which is the
@@ -413,42 +504,53 @@ def merge_events(events):
     for rows in groups.values():
         rows.sort(key=_quality)
         primary = dict(rows[0])
-        football_detail_rows = [r for r in rows if isinstance(r.get("football_detail"), dict)]
-        football_detail = next((r.get("football_detail") for r in football_detail_rows
-                                if r.get("source_id") == "football_data"), None)
-        api_football_detail = next((r.get("football_detail") for r in football_detail_rows
-                                    if r.get("source_id") == "api_sports"), None)
-        if football_detail or api_football_detail:
+        # TheSportsDB may include a YouTube highlight reference in its existing day-event response.
+        # Keep the link local-only and source-bound when the merged row's primary source differs.
+        highlight_row = next((row for row in rows if row.get("source_id") == "thesportsdb"
+                              and isinstance(row.get("highlight_url"), str)), None)
+        if highlight_row:
+            primary["highlight_url"] = highlight_row["highlight_url"]
+        def aligned_detail(source_id, field, orienter=_orient_score_detail):
+            source = next((row for row in rows if row.get("source_id") == source_id
+                           and isinstance(row.get(field), dict)), None)
+            if source is None:
+                return None
+            return orienter(source[field], _detail_orientation(rows[0], source))
+
+        football_detail = aligned_detail("football_data", "football_detail")
+        api_football_detail = aligned_detail("api_sports", "football_detail")
+        openligadb_detail = aligned_detail("openligadb", "football_detail")
+        if football_detail or api_football_detail or openligadb_detail:
             detail = dict(football_detail or {})
-            api_periods = api_football_detail.get("score_periods") if api_football_detail else None
-            periods = dict(api_periods) if isinstance(api_periods, dict) else {}
-            fd_periods = detail.get("score_periods")
-            if isinstance(fd_periods, dict):
-                periods.update(fd_periods)
+            periods = {}
+            for source_detail in (api_football_detail, openligadb_detail, football_detail):
+                source_periods = source_detail.get("score_periods") if source_detail else None
+                if isinstance(source_periods, dict):
+                    periods.update(source_periods)
             if periods:
                 detail["score_periods"] = periods
+            # Keep one authoritative timeline instead of concatenating potentially
+            # duplicated goals from providers; prefer football-data, then ODB.
+            if not detail.get("timeline") and openligadb_detail and openligadb_detail.get("timeline"):
+                detail["timeline"] = openligadb_detail["timeline"]
             primary["football_detail"] = detail
-            primary["football_score_sources"] = sorted({r["source_id"] for r in football_detail_rows
-                if isinstance((r["football_detail"].get("score_periods")), dict) and r["football_detail"]["score_periods"]})
-            primary["football_other_detail_sources"] = sorted({r["source_id"] for r in football_detail_rows
-                if any(r["football_detail"].get(key) for key in ("timeline", "teams", "match_clock", "attendance", "referees"))})
-        tennis_detail = next((r.get("tennis_detail") for r in rows
-                              if r.get("source_id") == "tennis_api" and isinstance(r.get("tennis_detail"), dict)), None)
+            oriented_football = {"football_data": football_detail, "api_sports": api_football_detail,
+                                 "openligadb": openligadb_detail}
+            primary["football_score_sources"] = sorted(source for source, detail_source in oriented_football.items()
+                if detail_source and isinstance(detail_source.get("score_periods"), dict) and detail_source["score_periods"])
+            primary["football_other_detail_sources"] = sorted(source for source, detail_source in oriented_football.items()
+                if detail_source and any(detail_source.get(key) for key in
+                    ("timeline", "teams", "match_clock", "attendance", "referees")))
+        tennis_detail = aligned_detail("tennis_api", "tennis_detail", _orient_tennis_detail)
         if tennis_detail:
             primary["tennis_detail"] = tennis_detail
-        basketball_detail = next((r.get("basketball_detail") for r in rows
-                                  if r.get("source_id") == "api_sports_basketball"
-                                  and isinstance(r.get("basketball_detail"), dict)), None)
+        basketball_detail = aligned_detail("api_sports_basketball", "basketball_detail")
         if primary.get("sport") == "basketball" and basketball_detail:
             primary["basketball_detail"] = basketball_detail
-        nfl_detail = next((r.get("american_football_detail") for r in rows
-                           if r.get("source_id") == "api_sports_nfl"
-                           and isinstance(r.get("american_football_detail"), dict)), None)
+        nfl_detail = aligned_detail("api_sports_nfl", "american_football_detail")
         if primary.get("sport") == "american_football" and nfl_detail:
             primary["american_football_detail"] = nfl_detail
-        baseball_detail = next((r.get("baseball_detail") for r in rows
-                                if r.get("source_id") == "api_sports_baseball"
-                                and isinstance(r.get("baseball_detail"), dict)), None)
+        baseball_detail = aligned_detail("api_sports_baseball", "baseball_detail")
         if primary.get("sport") == "baseball" and baseball_detail:
             primary["baseball_detail"] = baseball_detail
         # Preserve venue facts present on an event source, but only borrow a fact when contributors agree.

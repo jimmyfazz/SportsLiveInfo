@@ -889,6 +889,16 @@ def _football_data_name(value):
     return value.strip()[:100] if isinstance(value, str) and value.strip() else ""
 
 
+def _football_data_person_id(value):
+    """Preserve a bounded provider-local person ID when the existing match payload supplies one."""
+    raw = value.get("id") if isinstance(value, dict) else None
+    if isinstance(raw, int) and not isinstance(raw, bool) and 0 < raw <= 9_999_999_999_999_999:
+        return str(raw)
+    if isinstance(raw, str) and re.fullmatch(r"[1-9][0-9]{0,15}", raw.strip()):
+        return raw.strip()
+    return None
+
+
 def _football_data_minute(value):
     if isinstance(value, bool):
         return None
@@ -920,9 +930,15 @@ def _football_data_detail(match):
         item = {"kind": "goal", "minute": _football_data_minute(row.get("minute")),
                 "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
                 "player": player, "detail": str(row.get("type") or "")[:40]}
+        person_id = _football_data_person_id(row.get("scorer"))
+        if person_id:
+            item["player_id"] = person_id
         assist = _football_data_name(row.get("assist"))
         if assist:
             item["assist"] = assist
+            assist_id = _football_data_person_id(row.get("assist"))
+            if assist_id:
+                item["assist_id"] = assist_id
         timeline.append(item)
     for row in (match.get("bookings") if isinstance(match.get("bookings"), list) else [])[:50]:
         if not isinstance(row, dict):
@@ -930,9 +946,13 @@ def _football_data_detail(match):
         player, team = _football_data_name(row.get("player")), _football_data_name(row.get("team"))
         if not player and not team:
             continue
-        timeline.append({"kind": "booking", "minute": _football_data_minute(row.get("minute")),
-                         "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
-                         "player": player, "detail": str(row.get("card") or "Card")[:40]})
+        item = {"kind": "booking", "minute": _football_data_minute(row.get("minute")),
+                "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
+                "player": player, "detail": str(row.get("card") or "Card")[:40]}
+        person_id = _football_data_person_id(row.get("player"))
+        if person_id:
+            item["player_id"] = person_id
+        timeline.append(item)
     for row in (match.get("substitutions") if isinstance(match.get("substitutions"), list) else [])[:50]:
         if not isinstance(row, dict):
             continue
@@ -940,9 +960,16 @@ def _football_data_detail(match):
         team = _football_data_name(row.get("team"))
         if not player_out and not player_in:
             continue
-        timeline.append({"kind": "substitution", "minute": _football_data_minute(row.get("minute")),
-                         "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
-                         "player_out": player_out, "player_in": player_in})
+        item = {"kind": "substitution", "minute": _football_data_minute(row.get("minute")),
+                "extra_minute": _football_data_minute(row.get("extraTime")), "team": team,
+                "player_out": player_out, "player_in": player_in}
+        player_out_id = _football_data_person_id(row.get("playerOut"))
+        player_in_id = _football_data_person_id(row.get("playerIn"))
+        if player_out_id:
+            item["player_out_id"] = player_out_id
+        if player_in_id:
+            item["player_in_id"] = player_in_id
+        timeline.append(item)
     timeline.sort(key=lambda item: (item.get("minute") is None, item.get("minute") or 0,
                                     item.get("extra_minute") or 0))
     teams = []
@@ -965,6 +992,9 @@ def _football_data_detail(match):
                 if not name:
                     continue
                 entry = {"name": name}
+                person_id = _football_data_person_id(player)
+                if person_id:
+                    entry["provider_person_id"] = person_id
                 role = player.get("position")
                 if isinstance(role, str) and role.strip():
                     entry["position"] = role.strip()[:30]
@@ -1494,6 +1524,19 @@ def thesportsdb_events(data):
                            "status": raw_status, "status_normalized": status_of(raw_status),
                            "round": str(row.get("intRound") or ""), "venue": row.get("strVenue") or "",
                            "source_id": "thesportsdb", "broadcasts": [], "broadcast_verified": False})
+            # Keep only a direct YouTube link already embedded in this scheduled-event response. This is a
+            # local UI reference, not permission to download, embed, or republish the video.
+            video = row.get("strVideo")
+            if isinstance(video, str) and len(video) <= 2048:
+                try:
+                    parsed = urllib.parse.urlsplit(video.strip())
+                    host = (parsed.hostname or "").lower().rstrip(".")
+                    if (parsed.scheme == "https" and parsed.port in (None, 443)
+                            and host in ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be")
+                            and parsed.username is None and parsed.password is None):
+                        events[-1]["highlight_url"] = video.strip()
+                except ValueError:
+                    pass  # A malformed optional media URL must not discard the fixture row.
             city = row.get("strCity")
             if isinstance(city, str) and city.strip():
                 _set_venue_fact(events[-1], "venue_city", city.strip()[:100])
@@ -1653,7 +1696,7 @@ def openligadb_events(data, league=None):
             if league and m.get("leagueShortcut") not in (None, league):
                 continue
             label, country = OPENLIGADB_LEAGUES.get(shortcut, ("OpenLigaDB football", ""))
-            events.append({
+            event = {
                 "id": "openligadb:%s" % m["matchID"],
                 "sport": "football", "competition": label if shortcut in OPENLIGADB_LEAGUES else m.get("leagueName") or label,
                 "competition_code": "old:%s" % shortcut, "competition_country": country,
@@ -1666,7 +1709,68 @@ def openligadb_events(data, league=None):
                 "round": (m.get("group") or {}).get("groupName") or "",
                 "venue": (m.get("location") or {}).get("locationStadium") or "",
                 "source_id": "openligadb", "broadcasts": [], "broadcast_verified": False,
-            })
+            }
+            # Match-list payloads already contain period results and scorers. Keep
+            # these as local detail only; aggregate-score publication stays gated.
+            detail = {}
+            score_periods = {}
+            result_kinds = {
+                "HalfTime": "half_time", "After90Minutes": "full_time",
+                "AfterExtraTime": "extra_time", "AfterPenalties": "penalties",
+            }
+            for result in (m.get("matchResults") if isinstance(m.get("matchResults"), list) else [])[:12]:
+                if not isinstance(result, dict):
+                    continue
+                target = result_kinds.get(result.get("resultTypeKind"))
+                # Older rows may lack resultTypeKind. Half-time is unambiguous;
+                # “Endergebnis” is not, especially for knockout matches.
+                if target is None and str(result.get("resultName") or "").strip().casefold() in (
+                        "halbzeit", "halbzeitergebnis", "half time", "half-time"):
+                    target = "half_time"
+                home_score, away_score = result.get("pointsTeam1"), result.get("pointsTeam2")
+                if target and all(isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99
+                                  for value in (home_score, away_score)):
+                    score_periods[target] = [home_score, away_score]
+            if score_periods:
+                detail["score_periods"] = score_periods
+            timeline = []
+            previous_goal_score = (0, 0)
+            for goal in (m.get("goals") if isinstance(m.get("goals"), list) else [])[:50]:
+                if not isinstance(goal, dict):
+                    continue
+                score1, score2 = goal.get("scoreTeam1"), goal.get("scoreTeam2")
+                team = ""
+                score_label = ""
+                if all(isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 99
+                       for value in (score1, score2)):
+                    delta = (score1 - previous_goal_score[0], score2 - previous_goal_score[1])
+                    if delta == (1, 0):
+                        team = str(home)[:100]
+                    elif delta == (0, 1):
+                        team = str(away)[:100]
+                    if delta in ((1, 0), (0, 1)):
+                        score_label = "%d–%d" % (score1, score2)
+                    if score1 >= previous_goal_score[0] and score2 >= previous_goal_score[1]:
+                        previous_goal_score = (score1, score2)
+                player = goal.get("goalGetterName")
+                if not isinstance(player, str) or not player.strip():
+                    continue
+                minute = goal.get("matchMinute")
+                if isinstance(minute, bool) or not isinstance(minute, int) or not 0 <= minute <= 150:
+                    minute = None
+                annotations = []
+                if goal.get("isOwnGoal") is True:
+                    annotations.append("Own goal")
+                if goal.get("isPenalty") is True:
+                    annotations.append("Penalty")
+                timeline.append({"kind": "goal", "minute": minute, "team": team, "score": score_label,
+                                 "player": player.strip()[:100], "detail": " · ".join(annotations)})
+            if timeline:
+                timeline.sort(key=lambda item: (item.get("minute") is None, item.get("minute") or 0))
+                detail["timeline"] = timeline
+            if detail:
+                event["football_detail"] = detail
+            events.append(event)
             city = (m.get("location") or {}).get("locationCity")
             if isinstance(city, str) and city.strip():
                 _set_venue_fact(events[-1], "venue_city", city.strip()[:100])
@@ -1714,7 +1818,7 @@ def tennis_api_events(data, *, live=False):
                 "status_normalized": "live" if live else "scheduled",
                 "broadcasts": [], "broadcast_verified": False,
             }
-            detail = _tennis_match_detail(row)
+            detail = _tennis_match_detail(row, match_key)
             if detail:
                 event["tennis_detail"] = detail
             events.append(event)
@@ -1728,9 +1832,12 @@ def tennis_api_events(data, *, live=False):
     return events
 
 
-def _tennis_match_detail(row):
+def _tennis_match_detail(row, match_key=None):
     """Read optional detail embedded in the existing Tennis API board response; never makes a follow-up request."""
     detail = {}
+    ids = match_key.split("-") if isinstance(match_key, str) else []
+    if len(ids) != 4 or not all(re.fullmatch(r"[1-9][0-9]{0,11}", value) for value in ids):
+        ids = []
     score = row.get("score")
     if isinstance(score, str) and len(score) <= 80 and re.fullmatch(
             r"\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?(?:,\d{1,2}-\d{1,2}(?:\(\d{1,2}\))?){0,4}", score):
@@ -1746,4 +1853,33 @@ def _tennis_match_detail(row):
         value = tournament.get(source)
         if isinstance(value, str) and value.strip():
             detail[target] = value.strip()[:limit]
+    # The current live-board response can include a compact two-player stats summary. Keep only bounded values already
+    # present in this response; detailed-stat endpoints require separate calls and are deliberately not requested.
+    stats = row.get("stats") if isinstance(row.get("stats"), dict) else {}
+    player_stats = [{}, {}]
+    for field in ("aces", "double_faults", "win_1st_serve", "break_point_conversions"):
+        values = stats.get(field)
+        if not isinstance(values, list) or len(values) != 2:
+            continue
+        cleaned = []
+        for value in values:
+            if not isinstance(value, (str, int)) or isinstance(value, bool):
+                cleaned.append(None)
+                continue
+            text = str(value).strip()
+            if field in ("aces", "double_faults"):
+                cleaned.append(text if re.fullmatch(r"\d{1,3}", text) else None)
+            elif field == "break_point_conversions":
+                match = re.fullmatch(r"(\d{1,2})/(\d{1,2})", text)
+                cleaned.append(text if match and 0 <= int(match.group(1)) <= int(match.group(2)) <= 99 else None)
+            else:
+                match = re.fullmatch(r"(\d{1,3}(?:\.\d{1,2})?)%?", text)
+                cleaned.append((match.group(1) + "%") if match and float(match.group(1)) <= 100 else None)
+        for index, value in enumerate(cleaned):
+            if value is not None:
+                player_stats[index][field] = value
+    if any(player_stats):
+        if ids:
+            detail["player_ids"] = ["tennis_api:" + ids[0], "tennis_api:" + ids[1]]
+        detail["player_stats"] = player_stats
     return detail or None
