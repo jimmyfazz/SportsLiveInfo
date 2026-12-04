@@ -1,11 +1,11 @@
 # SportsLiveInfo — implementation progress and agent handover
 
-## 4 December 2026 — local broadcast-gap review filter (work in progress)
+## 4 December 2026 — local broadcast-gap review filter and 0.3.41 release candidate
 
 - **Change:** added a reason-specific `Broadcast-link gap` filter to the private Sports Events page. Operators can isolate local saved events marked title-unmatched, channel-unmapped, inactive, time-unconfirmed, missing guide data, outside guide dates, or another recognized gap. The existing per-sport coverage summary remains the single summary; no duplicate report was added.
 - **Safety:** filter reads the saved local event snapshot only. It does not expose guide programme text, alter public health/feed assets or schemas, or call providers. A title-unmatched result remains a review queue, not proof of a missed broadcast.
-- **Validation:** focused Events UI suite **48/48 passed**; full offline suite **710/710 passed**; `compileall` passed. Existing mocked failure-path logs appeared as expected. No golden fixture regeneration was needed because producer/feed code is unchanged. Home Assistant runtime and real saved-snapshot behavior: NOT RUN.
-- **Status:** uncommitted on `codex/local-channel-gap-audit`, reset onto freshly fetched `origin/main` `9c4cea8` (same source tree as the earlier local validation base). No push or PR created yet.
+- **Validation:** focused Events UI suite **48/48 passed**; full offline suite **710/710 passed** after release bump; Python `compileall`, version consistency, `git diff --check` and regeneration of all 21 golden fixtures passed. Existing mocked failure-path logs appeared as expected. `pyflakes` NOT RUN because it is not installed. Home Assistant runtime and real saved-snapshot behavior: NOT RUN.
+- **Status:** PR #75 was merged as `75ca706bd6ffca31c1459931e9505b6d42e03ec6`. Release candidate changes are prepared locally on `release/0.3.41-local-gap-filter`; the installed HA app remains 0.3.38 pending release and backup.
 
 ## 3 December 2026 — WWE event scope and safer guide matching (0.3.40 work in progress)
 
