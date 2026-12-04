@@ -1,5 +1,12 @@
 # SportsLiveInfo — implementation progress and agent handover
 
+## 4 December 2026 — local broadcast-gap review filter (work in progress)
+
+- **Change:** added a reason-specific `Broadcast-link gap` filter to the private Sports Events page. Operators can isolate local saved events marked title-unmatched, channel-unmapped, inactive, time-unconfirmed, missing guide data, outside guide dates, or another recognized gap. The existing per-sport coverage summary remains the single summary; no duplicate report was added.
+- **Safety:** filter reads the saved local event snapshot only. It does not expose guide programme text, alter public health/feed assets or schemas, or call providers. A title-unmatched result remains a review queue, not proof of a missed broadcast.
+- **Validation:** focused Events UI suite **48/48 passed**; full offline suite **710/710 passed**; `compileall` passed. Existing mocked failure-path logs appeared as expected. No golden fixture regeneration was needed because producer/feed code is unchanged. Home Assistant runtime and real saved-snapshot behavior: NOT RUN.
+- **Status:** uncommitted on `codex/local-channel-gap-audit`, reset onto freshly fetched `origin/main` `9c4cea8` (same source tree as the earlier local validation base). No push or PR created yet.
+
 ## 3 December 2026 — WWE event scope and safer guide matching (0.3.40 work in progress)
 
 - **Change:** restored explicitly WWE-branded scheduled rows as local `wrestling` events and a distinct WWE competition category. Sumo and non-WWE promotions remain excluded. When the source labels a WWE show under generic "Professional Wrestling", classification uses the event title only if it includes an explicit WWE marker. Guide matching recognizes named WWE programming (including Raw, SmackDown, NXT and listed premium events) on recognized live channels. Highlight/replay/recap/preview programme titles no longer create private guide-listed live events.
