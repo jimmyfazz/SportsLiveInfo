@@ -24,6 +24,9 @@ DEFAULT = {
     "github": {"owner": "jimmyfazz", "repository": "LiveSports-EPG", "branch": "main",
                "token": "", "enabled": False, "auto_publish": False},
     "publication_approvals": [],
+    # Reader-foundation/browse assets are optional and disabled until the receiving reader has passed compatibility
+    # acceptance. Synthetic contract fixtures opt in; a normal install never changes the public feed by default.
+    "publish_sports_browse": False,
     # Scores (feed sli/1.7): sources whose live and final scores may be published. Fresh installs start with the
     # eligible football sources ticked (owner statement 20 Nov 2026, docs/RIGHTS_RECORD.md). Empty list = off (kill switch).
     # Separate from publication_approvals: a score is published only for an event that is itself publishable.

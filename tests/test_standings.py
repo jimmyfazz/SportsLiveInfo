@@ -335,7 +335,7 @@ class FeedTests(CollectionCase):
         manifest, files = self.build()
         self.assertEqual(len(self.assets(manifest)), len(standings.COMPETITIONS))
         self.assertIn("standings", manifest["capabilities"])
-        self.assertIn(manifest["format"], ("sli/1.6", "sli/1.7"))
+        self.assertIn(manifest["format"], ("sli/1.7", "sli/1.8"))
 
     def test_published_with_capability_rights_and_attribution(self):
         self.stub_all()

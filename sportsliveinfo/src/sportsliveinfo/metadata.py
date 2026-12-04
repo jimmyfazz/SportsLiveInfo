@@ -1,10 +1,11 @@
-"""Event and taxonomy metadata published in the feed (additive, sli/1.6 compatible; contract section 4.3 "Metadata").
+"""Event and taxonomy metadata published in the feed (additive, sli/1 compatible; contract section 4.3 "Metadata").
 
 Design rule: SportsLiveInfo decides, B1G follows the feed. Everything here is computed centrally and deterministically
 from fields the feed already carries, so a correction reaches every TV with the next feed and needs no B1G update:
 
 * sport and competition icon keys and the default sport order (taxonomy asset);
 * ``participants_short`` for every event, and ``participant_ids``;
+* stable, name-derived browse participant ids (separate from provider ids and crosswalks);
 * ``competition_logo`` references (same gating as team crests; see ``feed._event_public``);
 * ``feature_rank`` (0-100) and the ordering built from it, ``ppv`` / ``ppv_label``;
 * F1 ``session_label`` and ``weekend_id``.
@@ -185,6 +186,42 @@ def participant_ids(event):
     return out if any(out) else None
 
 
+def participant_entity_ids(event):
+    """Stable feed-local browse ids, independent of provider-id arrival or migration.
+
+    These are intentionally derived only from the sport and normalized display name. They are candidate identities,
+    not an assertion that unreviewed aliases are the same real-world entity. The catalogue exposes exact observed
+    labels and provider IDs as crosswalks; it does not silently merge spelling variants.
+    """
+    names = event.get("participants")
+    if not isinstance(names, list) or not names:
+        return None
+    sport = str(event.get("sport") or "other")
+    out = []
+    for name in names:
+        key = browse_name_key(str(name or "")) if participant_key(str(name or "")) else None
+        out.append("sli:participant:%s:%s" % (sport, key) if key else None)
+    return out if any(out) else None
+
+
+def competition_entity_id(event):
+    """Stable browse id for a competition; known taxonomy ids win, unknown labels remain distinct candidates."""
+    sport = str(event.get("sport") or "other")
+    taxonomy_id = str(event.get("competition_id") or "")
+    if taxonomy_id and not taxonomy_id.endswith(".other"):
+        return "sli:competition:%s" % taxonomy_id
+    key = browse_name_key(str(event.get("competition") or ""))
+    if key:
+        return "sli:competition:%s:%s" % (sport, key)
+    return "sli:competition:%s:other" % sport
+
+
+def browse_name_key(name):
+    """Conservative deterministic label key; unlike participant_key, retains every normalized name token."""
+    normalized = taxonomy.norm(name)
+    return re.sub(r"[^a-z0-9]+", "-", normalized).strip("-") if normalized else None
+
+
 # ---------------------------------------------------------------- competition logo reference
 
 LEAGUE_REF = re.compile(r"^[a-z][a-z-]{1,30}/leagues/[1-9][0-9]{0,11}$")
@@ -323,10 +360,11 @@ def rank_order(rows):
 # ---------------------------------------------------------------- wire
 
 # Fields computed here and published by feed._event_public (never copied from the internal record).
-EVENT_FIELDS = ("participant_ids", "competition_logo", "feature_rank", "ppv", "ppv_label", "session_label", "weekend_id")
+EVENT_FIELDS = ("participant_ids", "participant_entity_ids", "competition_entity_id", "competition_logo", "feature_rank",
+                "ppv", "ppv_label", "session_label", "weekend_id")
 
 
-def event_metadata(event, row, crests=False):
+def event_metadata(event, row, crests=False, browse=False):
     """Metadata fields for a published row: ``event`` is the internal record, ``row`` the public row built so far
     (it already has tags, tier, links, corroboration). ``crests`` is the crest kill switch for ``competition_logo``."""
     out = {}
@@ -336,6 +374,11 @@ def event_metadata(event, row, crests=False):
     ids = participant_ids(event)
     if ids:
         out["participant_ids"] = ids
+    if browse:
+        entity_ids = participant_entity_ids(event)
+        if entity_ids:
+            out["participant_entity_ids"] = entity_ids
+        out["competition_entity_id"] = competition_entity_id(row)
     logo = competition_logo_public(event) if crests else None
     if logo:
         out["competition_logo"] = logo

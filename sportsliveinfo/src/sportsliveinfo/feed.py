@@ -31,6 +31,8 @@ FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: option
 # 1.6: event `status_observed_at`, `expected_end_utc` and `tier`; optional `live` and `events_extra:<date>` assets;
 # broadcast link status `guide_corroborated` (contract agreed 15 Nov 2026);
 # 1.7 (published only while config `score_approvals` is non-empty): optional `score` on events and live rows
+# 1.8 (only while config `publish_sports_browse` is true): optional sports_catalog and browse:<date> assets;
+# participant_entity_ids / competition_entity_id fields
 ROOT = "v1"
 # B1G refuses any asset above this size (SliFeedContract.MAX_ASSET_BYTES, sized for 32-bit Fire TV sticks).
 # An optional asset over it is not published; a required one fails the build loudly.
@@ -68,6 +70,7 @@ FEATURED_TAGS = sorted(linking.FEATURED_TAGS)
 # `score_approvals` (fresh-install default: the football pair; an empty list is the kill switch). With none the feed is
 # byte-identical to 1.6 and still says sli/1.6.
 FORMAT_MINOR_SCORES = 7
+FORMAT_MINOR_BROWSE = 8
 SCORE_RULE = ("score.home is the score of participants[0] and score.away the score of participants[1], whatever their "
               "home or away role; a reader that cannot pair a score with exactly two participants ignores it. period is one "
               "of 1H HT 2H ET PEN FT AET Q1-Q4 P1-P3 OT or null; there is no minute. events:<date> rows carry the final "
@@ -392,6 +395,87 @@ def taxonomy_document():
     }
 
 
+def sports_catalog_document(events):
+    """Build a browse identity catalogue from events already approved for this feed.
+
+    Exact observed labels are retained. No alias resolution is inferred and no participant country is inferred from
+    event or competition country. Provider IDs are crosswalk observations, not canonical IDs.
+    """
+    participants_index, competitions = {}, {}
+    for event in events:
+        sport = str(event.get("sport") or "other")
+        participants = event.get("participants") if isinstance(event.get("participants"), list) else []
+        stable_ids = event.get("participant_entity_ids") if isinstance(event.get("participant_entity_ids"), list) else []
+        provider_ids = event.get("participant_ids") if isinstance(event.get("participant_ids"), list) else []
+        for index, name in enumerate(participants):
+            entity_id = stable_ids[index] if index < len(stable_ids) else None
+            if not entity_id:
+                continue
+            entity = participants_index.setdefault(entity_id, {"id": entity_id, "sport": sport, "labels": set(),
+                "provider_ids": set(), "competition_ids": set(), "identity_basis": "normalized_display_name",
+                "participant_type": "unknown", "alias_reviewed": False})
+            entity["labels"].add(str(name))
+            if index < len(provider_ids) and isinstance(provider_ids[index], str) and not provider_ids[index].startswith("key:"):
+                entity["provider_ids"].add(provider_ids[index])
+            entity["competition_ids"].add(metadata.competition_entity_id(event))
+        competition_id = metadata.competition_entity_id(event)
+        competition = competitions.setdefault(competition_id, {"id": competition_id, "sport": sport,
+            "labels": set(), "taxonomy_ids": set(), "countries_observed": set(), "seasons": set(),
+            "identity_basis": "taxonomy_id" if not str(event.get("competition_id") or "").endswith(".other")
+                             else "normalized_display_name", "alias_reviewed": False})
+        for value in (event.get("competition"), event.get("category_label")):
+            if isinstance(value, str) and value.strip():
+                competition["labels"].add(value.strip())
+        if not competition["labels"]:
+            competition["labels"].add("Other")
+        taxonomy_id = event.get("competition_id")
+        if isinstance(taxonomy_id, str) and not taxonomy_id.endswith(".other"):
+            competition["taxonomy_ids"].add(taxonomy_id)
+        country = event.get("competition_country")
+        if isinstance(country, str) and country.strip():
+            competition["countries_observed"].add(country.strip())
+        season = event.get("season")
+        if isinstance(season, str) and season.strip():
+            competition["seasons"].add(season.strip())
+
+    def freeze(row):
+        return {key: (sorted(value) if isinstance(value, set) else value)
+                for key, value in sorted(row.items()) if value or not isinstance(value, set)}
+
+    return {"schema": "sli.sports-catalog/1", "identity_policy":
+            "IDs are deterministic feed-local browse candidates. Exact labels only; alias_reviewed=false means do not "
+            "merge spelling variants automatically. provider_ids are observed crosswalks, not canonical IDs. No team "
+            "country is inferred from a fixture or competition.",
+            "participants": [freeze(participants_index[key]) for key in sorted(participants_index)],
+            "competitions": [freeze(competitions[key]) for key in sorted(competitions)]}
+
+
+def browse_day_document(day, events, state, reason):
+    """All published candidates on a London date, including core and extra tiers, grouped deterministically."""
+    groups = {}
+    for event in events:
+        cid = metadata.competition_entity_id(event)
+        key = (str(event.get("sport") or "other"), cid)
+        group = groups.setdefault(key, {"sport": key[0], "competition_id": cid,
+            "taxonomy_competition_id": event.get("competition_id"),
+            "competition_label": event.get("competition") or event.get("category_label") or "Other",
+            "category_id": event.get("category_id"), "event_ids": []})
+        group["event_ids"].append(event["id"])
+    sport_order = {sid: item[2] for sid, item in taxonomy.SPORTS.items()}
+    ordered_groups = sorted(groups.values(), key=lambda row: (sport_order.get(row["sport"], 999), row["sport"],
+                                                               str(row.get("category_id") or ""), row["competition_id"]))
+    ranked = metadata.rank_order(events)
+    rank_by_id = {row["id"]: row for row in ranked}
+    for group in ordered_groups:
+        group["event_ids"].sort(key=lambda eid: (-int(rank_by_id[eid].get("feature_rank") or 0),
+                                                  str(rank_by_id[eid].get("start_utc") or ""), eid))
+    return {"schema": "sli.browse-day/1", "date": day, "timezone": "Europe/London",
+            "coverage": {"state": state, "reason": reason, "published_event_count": len(events),
+                         "completeness_rule": "unknown unless upstream collection completeness is explicitly proven; "
+                         "empty means no published rows, not proof that no event exists"},
+            "ordered_event_ids": [row["id"] for row in ranked], "groups": ordered_groups}
+
+
 def channels_document():
     services = {}
     for market, table in SERVICES.items():
@@ -569,7 +653,7 @@ def link_policy(conf):
 
 
 def _event_public(event, private=False, observed_fallback=None, score_sources=frozenset(), crests=False, at=None,
-                  policy=None):
+                  policy=None, browse=False):
     row = {k: event[k] for k in EVENT_FIELDS if k != "participant_crests" and k not in metadata.EVENT_FIELDS
            and k in event and event[k] not in (None, "", [])}
     refs = _crests_public(event) if crests else None
@@ -619,7 +703,7 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
     if private and event.get("origin") == "guide_listing":
         row["origin"] = "guide_listing"     # live sport listed in the guides, no event-source fixture
     row["b1g_priority_group"] = _priority_group(event.get("sport"), event.get("competition_id"))
-    row.update(metadata.event_metadata(event, row, crests))
+    row.update(metadata.event_metadata(event, row, crests, browse=browse))
     row["feature_rank"] = metadata.feature_rank(row)
     if score_sources:
         score = published_score(event, list((event.get("scores") or {}).values()), score_sources,
@@ -1071,6 +1155,7 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                 if licensed(e) and not providers.is_not_carried(e.get("sport"), e.get("competition"), e.get("title"))]
     # Legacy/unclassified snapshot rows still need category fields the schema requires.
     score_sources = score_approvals(conf)
+    browse_enabled = conf.get("publish_sports_browse") is True
     if private:
         approved = {src for e in all_events for src in (e.get("sources") or [e.get("source_id")])
                     if isinstance(src, str) and src != "guide_listing"}
@@ -1083,7 +1168,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     # CA-17: a tennis row nobody has settled (no evidence it finished) is dropped once it is past its expected end plus
     # the settle grace, evaluated at the collection time like the display state. It is never published as finished.
     selected = [e for e in selected if not tennis_lapsed(e, state_at)]
-    events = [_event_public(e, private, observed_fallback, score_sources, crests_apisports, at=state_at, policy=policy)
+    events = [_event_public(e, private, observed_fallback, score_sources, crests_apisports, at=state_at, policy=policy,
+                            browse=browse_enabled)
               for e in selected]
     omitted = sorted({src for e in all_events if e.get("origin") != "guide_listing"
                       for src in (e.get("sources") or [e.get("source_id")])
@@ -1159,6 +1245,32 @@ def build_feed(store, now=None, previous_revision=None, private=False):
         if rows:      # contract sli/1.6 §3: the long tail, same schema as events:<date>
             add("events_extra:" + day, {"schema": "sli.events-day/1", "date": day, "timezone": "Europe/London",
                                         "events": rows}, "sli.events-day/1", False, date=day, records=len(rows))
+    if browse_enabled:
+        listed_kinds = {asset["kind"] for asset in assets}
+        published_window_events = []
+        browse_docs = []
+        for day in window:
+            core_kind, extra_kind = "events:" + day, "events_extra:" + day
+            core_rows = list(by_day.get(day, [])) if core_kind in listed_kinds else []
+            extra_rows = list(extra_by_day.get(day, [])) if extra_kind in listed_kinds else []
+            published_window_events.extend(core_rows)
+            published_window_events.extend(extra_rows)
+            if not snap:
+                state, reason = "unavailable", "no sports collection snapshot is available"
+            elif now - state_at > timedelta(hours=30):
+                state, reason = "stale", "sports collection is older than the published 30-hour freshness window"
+            elif (by_day.get(day) and core_kind not in listed_kinds) or \
+                    (extra_by_day.get(day) and extra_kind not in listed_kinds):
+                state, reason = "partial", "one or more event tier assets for this date were not published"
+            else:
+                state, reason = "unknown", "upstream completeness is not proven by the available source contracts"
+            browse_docs.append((day, browse_day_document(day, core_rows + extra_rows, state, reason)))
+        if published_window_events:
+            add("sports_catalog", sports_catalog_document(published_window_events), "sli.sports-catalog/1", False,
+                records=len(published_window_events))
+        for day, browse_doc in browse_docs:
+            add("browse:" + day, browse_doc, "sli.browse-day/1", False, date=day,
+                records=browse_doc["coverage"]["published_event_count"])
     todays = by_day.get(window[0], [])
     groups = {}
     for event in todays:
@@ -1197,7 +1309,7 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     # Revision = data assets + meaningful manifest settings. The health asset is
     # excluded because its timestamps change on every collection and would force
     # a new GitHub commit each refresh with no data change.
-    minor = FORMAT_MINOR_SCORES if score_sources else FORMAT_MINOR
+    minor = FORMAT_MINOR_BROWSE if browse_enabled else (FORMAT_MINOR_SCORES if score_sources else FORMAT_MINOR)
     stable = {"assets": [a["sha256"] for a in assets if a["kind"] != "health"], "approved": sorted(approved),
               "schedule": schedule, "version": __version__, "format": [FORMAT_MAJOR, minor]}
     revision = hashlib.sha256(_json(stable)).hexdigest()[:20]
@@ -1287,6 +1399,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                          "event_source_coverage", "standings_summary"]
                         + (["channel_identity"] if identity_doc else [])
                         + ["channel_hints"]
+                        + (["sports_catalog"] if any(a["kind"] == "sports_catalog" for a in assets) else [])
+                        + (["day_browse"] if any(a["kind"].startswith("browse:") for a in assets) else [])
                         + (["channel_dictionary"] if dictionary_doc else [])
                         + (["channel_dictionary_parts"] if dictionary_split else [])
                         + (["guide_map_parts"] if guide_map_split else [])

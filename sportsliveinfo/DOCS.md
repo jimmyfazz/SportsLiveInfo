@@ -81,7 +81,7 @@ Not done: Home Assistant sensor entities (for example `sensor.sli_manifest_age`)
 
 ## Important limits
 
-The current `sli/1.7` output has events, taxonomy, channel/guide metadata, Today grouping and health, **no EPG programme rows**. The local suggestion evaluator in `supplement.py` does not implement a public programme supplement or a B1G Guide reader. Keep provider EPG primary and preserve local account, manual mapping and hidden choices. Provisional candidates are not verified broadcasts or playable streams.
+The source contract has an opt-in browse extension: `sports_catalog` and all-candidate `browse:<date>` indexes (`sli/1.8`) are disabled by default pending receiver acceptance; scores remain `sli/1.7`. It still publishes **no EPG programme rows**. The local suggestion evaluator in `supplement.py` does not implement a public programme supplement or a B1G Guide reader. Keep provider EPG primary and preserve local account, manual mapping and hidden choices. Provisional candidates are not verified broadcasts or playable streams.
 
 See [current validation](../docs/CURRENT_STATUS.md) for tested behaviour and open deployment checks.
 

@@ -180,7 +180,7 @@ def standings_snapshot():
             "football.champions_league", STANDINGS_OBSERVED)}, "tried": {}}
 
 
-# sli/1.7 scores variant (schemas/fixtures/sli-v1-scores): the same feed with score_approvals set. The football fixture
+# sli/1.7 variant (schemas/fixtures/sli-v1-scores): scores are enabled. The football fixture
 # is reported by two sources that name the sides in opposite order (football-data first), so the golden file proves the
 # score stays attached to participants[0]/[1] of the merged event; the rugby is live with a live score.
 SCORE_APPROVALS = ["api_sports", "api_sports_rugby", "football_data"]
@@ -214,8 +214,8 @@ beINSports1.qa,France,France,,FALSE,c/FR,Europe/Paris,fra,1080i
 """
 
 
-def build(scores=False):
-    """Return (manifest, files) for the fixed fixture day; ``scores=True`` builds the sli/1.7 scores variant."""
+def build(scores=False, browse=False):
+    """Return (manifest, files) for the fixed fixture day; opt in to browse for its dedicated golden fixture."""
     from sportsliveinfo import dictionary, feed, identity
     from sportsliveinfo.engine import Engine
     from sportsliveinfo.guide import analyze_guide
@@ -230,7 +230,8 @@ def build(scores=False):
                          "dictionary": {"iptvorg": True},
                          # Pinned to the legacy values (not the fresh-install defaults of 20 Nov 2026) so the committed
                          # golden files stay the byte-identical sli/1.6 contract; the scores variant sets its own list.
-                         "score_approvals": SCORE_APPROVALS if scores else [], "publish_crest_refs": False})
+                         "score_approvals": SCORE_APPROVALS if scores else [], "publish_crest_refs": False,
+                         "publish_sports_browse": browse})
         for name, events in snapshots.items():
             store.save_snapshot("sports:" + name, {"events": events, "source_id": name})
         store.save_snapshot("standings", standings_snapshot())
@@ -764,12 +765,25 @@ def write(out=OUT):
 
 
 SCORES_OUT = OUT.parent / "sli-v1-scores"
+BROWSE_OUT = OUT.parent / "sli-v1-browse"
 
 
 def write_scores(out=SCORES_OUT):
-    """The sli/1.7 scores variant: feed files only (manifest and assets), no conformance side files."""
+    """The sli/1.7 scores fixture variant: feed files only (manifest and assets), no conformance side files."""
     from sportsliveinfo import feed
-    manifest, files = build(scores=True)
+    manifest, files = build(scores=True, browse=False)
+    shutil.rmtree(out, ignore_errors=True)
+    for path, data in list(files.items()) + [("v1/manifest.json", feed._json(manifest))]:
+        target = out / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    return manifest
+
+
+def write_browse(out=BROWSE_OUT):
+    """The opt-in sli/1.8 browse fixture: synthetic feed files only, no conformance side files."""
+    from sportsliveinfo import feed
+    manifest, files = build(scores=True, browse=True)
     shutil.rmtree(out, ignore_errors=True)
     for path, data in list(files.items()) + [("v1/manifest.json", feed._json(manifest))]:
         target = out / path
@@ -780,6 +794,7 @@ def write_scores(out=SCORES_OUT):
 
 if __name__ == "__main__":
     write_scores()
+    write_browse()
     m = write()
     json.dump({"revision": m["revision"], "assets": len(m["assets"]), "coverage": m["coverage"]}, sys.stdout, indent=1)
     print()
