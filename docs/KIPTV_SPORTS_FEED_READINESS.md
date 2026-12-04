@@ -1,6 +1,6 @@
 # KIPTV Sports consumer readiness for SportsLiveInfo
 
-**Status:** design/readiness audit only. No public feed fields, provider calls, source rights, or runtime behavior changed. This maps the recovered KIPTV 4.1 TV consumer model to the current SLI feed and proposes staged, backward-compatible work before a new KIPTV reader is built.
+**Status:** the analysis and staged recommendations below remain the original readiness audit; see the dated implementation follow-up at the end. They map recovered KIPTV 4.1 consumer models to SLI and do not describe a KIPTV reader implementation.
 
 ## Evidence and scope
 
@@ -77,3 +77,10 @@ Keep event ranking and deterministic tie-break rules documented in SLI. Keep fea
 Start with the reader foundation and catalog/identity gap. Then add match detail from already collected, documented, publication-permitted fields before adding providers or endpoints. Do not change the public feed until identity/detail schemas have synthetic fixtures and the receiving app proves it safely ignores unknown optional assets.
 
 This readiness plan does **not** claim current SLI source coverage is comprehensive or that every KIPTV detail type is available from SLI sources. Installed coverage and collection health remain in [`CURRENT_STATUS.md`](CURRENT_STATUS.md); live-provider, rights and current-KIPTV-decompilation checks remain separate gates.
+
+## 2 December 2026 — Stage 1–2 offline producer foundation
+
+- **Changes:** added deterministic fixture-backed browse candidate IDs, a sport-neutral participant and competition catalogue, selected-day all-candidate indexes, ordering/grouping, and explicit `unknown`/`partial`/`stale`/`unavailable` coverage semantics. Existing timestamp, status, score, broadcast and standings mappings remain covered by fixtures. Candidate names are not fuzzy-merged; participant kind/country are not inferred.
+- **Publication gate:** the extension is `sli/1.8` behind `publish_sports_browse`, default **false**. Existing feed output remains on its established `sli/1.6` or `sli/1.7` path unless explicitly enabled. No live source calls or public feed changes were made. This does not complete Stage 1–2 acceptance: a receiving KIPTV reader has not validated unknown assets, IDs or empty/stale handling.
+- **Validation:** see the matching dated entry in [`IMPLEMENTATION_PROGRESS.md`](IMPLEMENTATION_PROGRESS.md) for exact test totals and commands.
+- **NOT RUN:** receiving-app compatibility/device checks, live-provider coverage checks, Home Assistant runtime verification, deployment or publication.

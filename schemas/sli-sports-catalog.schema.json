@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sli.sports-catalog/1",
+  "title": "Observed participant and competition browse identities",
+  "type": "object",
+  "required": ["schema", "identity_policy", "participants", "competitions"],
+  "properties": {
+    "schema": {"const": "sli.sports-catalog/1"},
+    "identity_policy": {"type": "string"},
+    "participants": {"type": "array", "items": {"$ref": "#/$defs/participant"}},
+    "competitions": {"type": "array", "items": {"$ref": "#/$defs/competition"}}
+  },
+  "$defs": {
+    "participant": {"type": "object", "required": ["id", "sport", "labels", "competition_ids", "identity_basis", "participant_type", "alias_reviewed"],
+      "properties": {"id": {"type": "string", "pattern": "^sli:participant:"}, "sport": {"type": "string"},
+        "labels": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "provider_ids": {"type": "array", "items": {"type": "string"}},
+        "competition_ids": {"type": "array", "items": {"type": "string"}},
+        "identity_basis": {"const": "normalized_display_name"}, "participant_type": {"const": "unknown"},
+        "alias_reviewed": {"const": false}}},
+    "competition": {"type": "object", "required": ["id", "sport", "labels", "identity_basis", "alias_reviewed"],
+      "properties": {"id": {"type": "string", "pattern": "^sli:competition:"}, "sport": {"type": "string"},
+        "labels": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "taxonomy_ids": {"type": "array", "items": {"type": "string"}},
+        "countries_observed": {"type": "array", "items": {"type": "string"}},
+        "seasons": {"type": "array", "items": {"type": "string"}},
+        "identity_basis": {"enum": ["taxonomy_id", "normalized_display_name"]}, "alias_reviewed": {"const": false}}}
+  }
+}

@@ -14,10 +14,12 @@ from sportsliveinfo.storage import Store
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "schemas" / "fixtures" / "sli-v1"
+BROWSE_FIXTURES = ROOT / "schemas" / "fixtures" / "sli-v1-browse"
 SCHEMAS = {"sli.manifest/1": "sli-manifest", "sli.taxonomy/1": "sli-taxonomy", "sli.channels/1": "sli-channels",
            "sli.events-day/1": "sli-events-day", "sli.today/1": "sli-today", "sli.health/1": "sli-health",
            "sli.identity/1": "sli-identity", "sli.dictionary/1": "sli-dictionary", "sli.guide-map/1": "sli-guide-map",
-           "sli.live/1": "sli-live", "sli.standings/1": "sli-standings", "sli.channel-hints/1": "sli-channel-hints"}
+           "sli.live/1": "sli-live", "sli.standings/1": "sli-standings", "sli.channel-hints/1": "sli-channel-hints",
+           "sli.sports-catalog/1": "sli-sports-catalog", "sli.browse-day/1": "sli-browse-day"}
 NOW = datetime(2026, 11, 14, 14, 0, tzinfo=timezone.utc)
 _spec = importlib.util.spec_from_file_location("feed_fixtures", ROOT / "tools" / "generate_feed_fixtures.py")
 fixtures_tool = importlib.util.module_from_spec(_spec)
@@ -131,6 +133,123 @@ class GoldenFixtureContractTests(unittest.TestCase):
         self.assertNotIn("title", json.dumps(guide_map))                            # no programme text
         self.assertEqual(guide_map["service_aliases"], {"SkySportsMainEvent.uk": "gb.sky.sports.main_event"})
         self.assertEqual(sum(a["kind"].startswith("events:") for a in self.manifest["assets"]), 9)   # 8 days + history
+
+    def test_reader_foundation_and_browse_index_are_fixture_backed(self):
+        """Exercise feed-to-reader semantics without an app reader or live provider calls."""
+        manifest, files = fixtures_tool.build(scores=True, browse=True)
+        self.assertEqual(manifest["format"], "sli/1.8")
+        self.assertEqual(feed._json(manifest), (BROWSE_FIXTURES / "v1" / "manifest.json").read_bytes())
+        for path, data in files.items():
+            self.assertEqual(data, (BROWSE_FIXTURES / path).read_bytes(), path)
+        validate(manifest, load_schema("sli.manifest/1"), load_schema("sli.manifest/1"))
+        for entry in manifest["assets"]:
+            data = files[entry["path"]]
+            self.assertEqual(hashlib.sha256(data).hexdigest(), entry["sha256"])
+            schema = load_schema(entry["schema"])
+            validate(json.loads(data), schema, schema)
+        def browse_asset(kind):
+            entry = next(a for a in manifest["assets"] if a["kind"] == kind)
+            return json.loads(files[entry["path"]])
+        self.assertEqual(manifest["compatibility"]["unknown_assets"], "ignore")
+        self.assertEqual(manifest["rights"]["epg_programmes"], "not_published")
+        day_assets = {a["date"]: browse_asset(a["kind"]) for a in manifest["assets"]
+                      if a["kind"].startswith("events:") and not a.get("history")}
+        extra_assets = {a["date"]: browse_asset(a["kind"]) for a in manifest["assets"]
+                        if a["kind"].startswith("events_extra:")}
+        all_window_ids = set()
+        for day, browse in ((a["date"], browse_asset(a["kind"])) for a in manifest["assets"]
+                            if a["kind"].startswith("browse:")):
+            rows = day_assets.get(day, {"events": []})["events"] + extra_assets.get(day, {"events": []})["events"]
+            ids = {row["id"] for row in rows}
+            self.assertEqual(set(browse["ordered_event_ids"]), ids)
+            self.assertEqual(browse["coverage"]["published_event_count"], len(ids))
+            self.assertEqual({eid for group in browse["groups"] for eid in group["event_ids"]}, ids)
+            self.assertEqual(browse["coverage"]["state"], "unknown")
+            self.assertEqual(feed.browse_day_document(day, list(reversed(rows)), browse["coverage"]["state"],
+                                                     browse["coverage"]["reason"]), browse)
+            all_window_ids |= ids
+        catalog = browse_asset("sports_catalog")
+        self.assertTrue(catalog["participants"])
+        self.assertTrue(catalog["competitions"])
+        participants = {row["id"]: row for row in catalog["participants"]}
+        self.assertTrue(all(row["alias_reviewed"] is False for row in participants.values()))
+        self.assertTrue(all(row["participant_type"] == "unknown" for row in participants.values()))
+        self.assertNotIn("country", json.dumps(catalog["participants"]))
+        for row in (event for asset in day_assets.values() for event in asset["events"]):
+            self.assertEqual(len(row.get("participant_entity_ids", [])), len(row.get("participants", [])))
+            for entity_id in row.get("participant_entity_ids", []):
+                if entity_id:
+                    self.assertIn(entity_id, participants)
+            self.assertTrue(row["competition_entity_id"].startswith("sli:competition:"))
+
+        # Time and live semantics remain the existing canonical contract: UTC timestamps, date-only London midnight,
+        # a stale/unobserved live flag is not trusted, and approved rugby scores stay attached to the live row.
+        date_only = next(row for asset in day_assets.values() for row in asset["events"]
+                         if row["id"] == "thesportsdb:6002")
+        self.assertEqual(date_only["start_utc"], "2026-11-16T00:00:00+00:00")
+        self.assertEqual(date_only["start_precision"], "date_only")
+        live = browse_asset("live")["events"]
+        rugby = next(row for row in live if row["id"] == "api-sports-rugby:301")
+        self.assertEqual(rugby["status_normalized"], "live")
+        self.assertEqual(rugby["live_until_utc"], "2026-11-14T15:05:00Z")
+        self.assertEqual((rugby["score"]["home"], rugby["score"]["away"]), (17, 10))
+        self.assertTrue(manifest["compatibility"]["scores"]["enabled"])
+
+    def test_browse_ids_do_not_migrate_when_provider_ids_arrive(self):
+        first = {"sport": "football", "participants": ["Example United"],
+                 "participant_crests": [None]}
+        second = {"sport": "football", "participants": ["Example United"],
+                  "participant_crests": [{"src": "apisports", "ref": "football/teams/42"}]}
+        self.assertEqual(feed.metadata.participant_entity_ids(first), feed.metadata.participant_entity_ids(second))
+        self.assertNotEqual(feed.metadata.participant_ids(first), feed.metadata.participant_ids(second))
+        self.assertNotEqual(feed.metadata.participant_entity_ids({"sport": "football", "participants": ["Arsenal FC"]}),
+                            feed.metadata.participant_entity_ids({"sport": "football", "participants": ["Arsenal"]}))
+
+    def test_browse_publication_is_disabled_by_default(self):
+        manifest, files = fixtures_tool.build(scores=True)
+        kinds = {asset["kind"] for asset in manifest["assets"]}
+        self.assertFalse(any(kind == "sports_catalog" or kind.startswith("browse:") for kind in kinds))
+        self.assertNotIn("sports_catalog", manifest["capabilities"])
+        self.assertNotIn("day_browse", manifest["capabilities"])
+        self.assertEqual(manifest["format"], "sli/1.7")
+        for asset in manifest["assets"]:
+            if asset["kind"].startswith(("events:", "events_extra:")):
+                rows = json.loads(files[asset["path"]])["events"]
+                self.assertTrue(all("participant_entity_ids" not in row and "competition_entity_id" not in row
+                                    for row in rows))
+
+    def test_scores_standings_and_broadcast_mapping_are_fixture_backed(self):
+        scores_manifest, scores_files = fixtures_tool.build(scores=True)
+        self.assertEqual(scores_manifest["format"], "sli/1.7")
+        score_compat = scores_manifest["compatibility"]["scores"]
+        self.assertTrue(score_compat["enabled"])
+        day_rows = {}
+        for asset in scores_manifest["assets"]:
+            if asset["kind"].startswith("events:") and not asset.get("history"):
+                day_rows.update({row["id"]: row for row in json.loads(scores_files[asset["path"]])["events"]})
+        football = day_rows["football-data:5008"]
+        self.assertEqual(football["participants"], ["Tottenham Hotspur FC", "Chelsea FC"])
+        self.assertEqual((football["score"]["home"], football["score"]["away"]), (1, 2))
+        self.assertEqual(football["score"]["source"], "football_data")
+        self.assertEqual(football["score"]["period"], "FT")
+        rugby_live_asset = next(a for a in scores_manifest["assets"] if a["kind"] == "live")
+        rugby = json.loads(scores_files[rugby_live_asset["path"]])["events"][0]
+        self.assertEqual((rugby["status_normalized"], rugby["score"]["home"], rugby["score"]["away"]),
+                         ("live", 17, 10))
+
+        standings_assets = [a for a in scores_manifest["assets"] if a["kind"].startswith("standings:")]
+        self.assertTrue(standings_assets)
+        partial = next(a for a in standings_assets if a["kind"].endswith("champions_league"))
+        table = json.loads(scores_files[partial["path"]])
+        self.assertFalse(table["table_complete"])
+        self.assertEqual(table["teams"], 3)
+        self.assertTrue(scores_manifest["compatibility"]["standings"]["enabled"])
+
+        premiere = next(row for row in day_rows.values() if row["id"] == "football-data:5001")
+        link = premiere["broadcast_links"][0]
+        self.assertEqual(link["status"], "guide_corroborated")
+        self.assertTrue(link["binds"])
+        self.assertFalse(premiere["broadcast_verified"])
 
     def asset(self, kind):
         entry = next(a for a in self.manifest["assets"] if a["kind"] == kind)

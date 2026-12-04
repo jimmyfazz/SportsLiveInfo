@@ -2,6 +2,14 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## Unreleased — public sports browse foundation (format 1.8; scores remain 1.7)
+
+- Adds fixture-backed consumer mapping for manifest, taxonomy, day/live events, score semantics, broadcast confidence and rights-gated standings.
+- Adds opt-in `sports_catalog` and `browse:<date>` assets behind `publish_sports_browse` (off by default until receiver acceptance). The index covers every published core and extra event for each selected day, with deterministic event and group ordering and explicit conservative coverage states.
+- Adds deterministic feed-local participant and competition browse IDs independent of provider-ID arrival; IDs are name-derived candidates, exact observed labels/provider IDs remain separate, and unreviewed aliases are not merged.
+- No provider calls, runtime LLM, programme text, images, or new provider rights are used. This is a feed contract change only; the separate KIPTV rebuild has an opt-in reader, but direct interop with this refreshed full fixture and live-feed/device acceptance remain NOT RUN.
+- **NOT RUN:** live collection, public feed publication, B1G/KIPTV reader acceptance or Home Assistant deployment. See `docs/IMPLEMENTATION_PROGRESS.md` for the branch-specific validation receipt.
+
 ## 0.3.40 — WWE event scope and safer guide matching
 
 ### Release summary
@@ -9,7 +17,7 @@
 - Restores explicitly WWE-branded scheduled shows as a distinct local `wrestling` category, while keeping Sumo and non-WWE promotions excluded. WWE events remain excluded from the public feed until source redistribution rights are documented and approved.
 - Explicitly WWE-marked titles can classify as WWE when TheSportsDB's competition label is only "Professional Wrestling". Generic wrestling labels do not gain that category from inference.
 - Live guide discovery now rejects titles marked highlights, replay, recap, preview, or other existing negative terms before creating private guide-listed events. Named WWE shows still match a compatible live EPG slot; highlights do not.
-- Validation: 28 focused provider, taxonomy, feed-publication and guide-link tests pass. Full suite, static checks and HA/runtime verification are pending.
+- Validation: PR #74's focused provider, taxonomy, feed-publication and guide-link tests pass (28). The combined PR #71 browse + WWE integration passes the full offline suite (709), compileall, version check, fixture regeneration and `git diff --check`; `pyflakes` is unavailable locally. HA/runtime and live-provider verification are NOT RUN.
 
 ## 0.3.39 — Team and player detail mechanics
 

@@ -26,6 +26,7 @@ class FreshInstallDefaultsTests(StoreCase):
         config = self.store.config()
         self.assertEqual(config["score_approvals"], ["api_sports", "football_data"])
         self.assertIs(config["publish_crest_refs"], True)
+        self.assertIs(config["publish_sports_browse"], False)
         for name in config["score_approvals"]:
             self.assertIn(name, providers.SCORE_ELIGIBLE)
         for excluded in ("thesportsdb", "jolpica", "openf1", "api_sports_mma", "cricketdata"):
@@ -56,6 +57,8 @@ class FreshInstallDefaultsTests(StoreCase):
     def test_flags_keep_their_types_and_eligibility_is_still_enforced(self):
         with self.assertRaises(ValueError):
             self.store.configure({"publish_crest_refs": "yes"})
+        with self.assertRaises(ValueError):
+            self.store.configure({"publish_sports_browse": "yes"})
         with self.assertRaises(ValueError):
             self.store.configure({"score_approvals": ["thesportsdb"]})
         self.assertEqual(self.store.config()["score_approvals"], ["api_sports", "football_data"])
@@ -94,15 +97,17 @@ class UpgradeTests(unittest.TestCase):
             path = Path(tmp) / "old.sqlite3"
             store = Store(path)
             saved = store._get("config")
-            del saved["score_approvals"], saved["publish_crest_refs"]
+            del saved["score_approvals"], saved["publish_crest_refs"], saved["publish_sports_browse"]
             store._put("config", saved)
             reopened = Store(path)
             self.assertEqual(reopened.config()["score_approvals"], [])
             self.assertIs(reopened.config()["publish_crest_refs"], False)
+            self.assertIs(reopened.config()["publish_sports_browse"], False)
             reopened.configure({"setup_complete": True})        # any save writes the legacy values explicitly
             written = Store(path)._get("config")
             self.assertEqual(written["score_approvals"], [])
             self.assertIs(written["publish_crest_refs"], False)
+            self.assertIs(written["publish_sports_browse"], False)
 
     def test_saved_values_are_respected_on_upgrade(self):
         with tempfile.TemporaryDirectory() as tmp:

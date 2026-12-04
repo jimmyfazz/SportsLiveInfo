@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sli.browse-day/1",
+  "title": "All published event candidates for one Europe/London date",
+  "type": "object",
+  "required": ["schema", "date", "timezone", "coverage", "ordered_event_ids", "groups"],
+  "properties": {
+    "schema": {"const": "sli.browse-day/1"},
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "timezone": {"const": "Europe/London"},
+    "coverage": {"type": "object", "required": ["state", "reason", "published_event_count", "completeness_rule"],
+      "properties": {"state": {"enum": ["complete", "partial", "stale", "unavailable", "unknown"]},
+        "reason": {"type": "string"}, "published_event_count": {"type": "integer", "minimum": 0},
+        "completeness_rule": {"type": "string"}}},
+    "ordered_event_ids": {"type": "array", "items": {"type": "string"}},
+    "groups": {"type": "array", "items": {"type": "object",
+      "required": ["sport", "competition_id", "competition_label", "event_ids"],
+      "properties": {"sport": {"type": "string"}, "competition_id": {"type": "string"},
+        "taxonomy_competition_id": {"type": ["string", "null"]}, "competition_label": {"type": "string"},
+        "category_id": {"type": ["string", "null"]}, "event_ids": {"type": "array", "items": {"type": "string"}}}}}
+  }
+}
