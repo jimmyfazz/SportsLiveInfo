@@ -264,7 +264,7 @@ SOURCE_NOTES = {
     "cricketdata": "Free lifetime plan 100 hits/day. Key travels in the query string (provider requirement); never logged.",
 }
 THESPORTSDB_DEFAULT_SPORTS = ["Soccer", "Rugby", "Cricket", "Motorsport", "Fighting", "Golf", "Darts", "Snooker",
-                      "Tennis", "Ice Hockey", "Basketball", "American Football", "Cycling", "Horse Racing"]
+                      "Tennis", "Ice Hockey", "Basketball", "American Football", "Cycling", "Horse Racing", "Wrestling"]
 THESPORTSDB_SPORTS = THESPORTSDB_DEFAULT_SPORTS + ["Athletics", "Bowling", "eSports", "Boxing"]
 # TheSportsDB competitions asked for day by day over the week ahead (eventsday.php?d=…&l=…). The free key returns at
 # most 3 events per request, so a competition filter recovers fixtures a whole-sport day request would cut off.
@@ -1462,16 +1462,26 @@ _MIDNIGHT_STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T00:00:00(?:Z|\+00:00)?")
 _DAY_ONLY_SPORTS = {"golf", "snooker", "darts", "motorsport"}
 
 
-# Owner decision 20 Nov 2026 (CA-16): professional wrestling and sumo are not sport this feed carries (they were being
-# labelled MMA). They are removed at collection, not moved to the extra tier. Real combat sports (boxing, MMA/UFC, BKFC,
-# kickboxing) never match: only these whole words in the league, title or sport name count.
-_NOT_CARRIED = re.compile(r"\b(?:wwe|wwf|aew|nxt|tna|wrestling|sumo|basho)\b", re.I)
+# Owner decision 3 Dec 2026 supersedes CA-16 for WWE only: restore WWE programming as its own
+# `wrestling` event category. Sumo and non-WWE wrestling promotions remain excluded. This is local
+# collection/display support only; TheSportsDB-derived WWE rows stay out of the public feed until
+# source rights are reviewed and approved separately.
+_SUMO = re.compile(r"\b(?:sumo|basho)\b", re.I)
+_WRESTLING = re.compile(r"\b(?:wwe|wwf|aew|nxt|tna|wrestling)\b", re.I)
+_WWE_EVENT = re.compile(
+    r"\b(?:wwe|wwf|world wrestling entertainment|nxt|wrestlemania|royal rumble|survivor series|"
+    r"summerslam|summer slam|money in the bank|elimination chamber|backlash|crown jewel|john cena classic)\b", re.I)
+
+
+def is_wwe_event(*names):
+    """Require an explicit WWE brand or named WWE event; generic wrestling is not enough."""
+    return bool(_WWE_EVENT.search(" ".join(str(n or "") for n in names)))
 
 
 def is_not_carried(*names):
-    """True for an event whose sport, competition/league or title identifies professional wrestling or sumo
-    (WWE, WWF, AEW, NXT, TNA, wrestling, sumo, basho, grand sumo). Pure; used by the decoder and the feed build."""
-    return bool(_NOT_CARRIED.search(" ".join(str(n or "") for n in names)))
+    """Exclude sumo and non-WWE wrestling; WWE is restored as a separate local event category."""
+    text = " ".join(str(n or "") for n in names)
+    return bool(_SUMO.search(text) or (_WRESTLING.search(text) and not is_wwe_event(text)))
 
 
 def thesportsdb_events(data):
@@ -1512,7 +1522,9 @@ def thesportsdb_events(data):
             title = row.get("strEvent") or " v ".join(participants)
             if is_not_carried(sport, league, title):
                 continue
-            if sport.casefold() == "fighting" and re.search(r"\bboxing\b", f"{league} {title}", re.I):
+            if is_wwe_event(sport, league, title):
+                sport = "wrestling"
+            elif sport.casefold() == "fighting" and re.search(r"\bboxing\b", f"{league} {title}", re.I):
                 sport = "boxing"
             events.append({"id": "thesportsdb:%s" % row["idEvent"], "sport": sport,
                            "competition": league, "season": _season_label(row.get("strSeason")),

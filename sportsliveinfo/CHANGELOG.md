@@ -2,6 +2,15 @@
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
+## 0.3.40 — WWE event scope and safer guide matching
+
+### Release summary
+
+- Restores explicitly WWE-branded scheduled shows as a distinct local `wrestling` category, while keeping Sumo and non-WWE promotions excluded. WWE events remain excluded from the public feed until source redistribution rights are documented and approved.
+- Explicitly WWE-marked titles can classify as WWE when TheSportsDB's competition label is only "Professional Wrestling". Generic wrestling labels do not gain that category from inference.
+- Live guide discovery now rejects titles marked highlights, replay, recap, preview, or other existing negative terms before creating private guide-listed events. Named WWE shows still match a compatible live EPG slot; highlights do not.
+- Validation: 28 focused provider, taxonomy, feed-publication and guide-link tests pass. Full suite, static checks and HA/runtime verification are pending.
+
 ## 0.3.39 — Team and player detail mechanics
 
 ### Release summary

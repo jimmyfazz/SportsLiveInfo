@@ -22,6 +22,7 @@ SPORTS = {
     "motorsport": ("Motorsport", 120, 15),
     "boxing": ("Boxing", 240, 35),
     "mma": ("MMA", 240, 36),
+    "wrestling": ("WWE", 180, 37),
     "golf": ("Golf", 600, 40),
     "darts": ("Darts", 240, 42),
     "snooker": ("Snooker", 300, 44),
@@ -48,6 +49,8 @@ SPORT_ALIASES = {
     "cricket": "cricket", "tennis": "tennis",
     "motorsport": "motorsport", "motor sport": "motorsport", "formula 1": "motorsport", "f1": "motorsport",
     "boxing": "boxing", "mma": "mma", "fighting": "mma",
+    "wrestling": "wrestling", "professional wrestling": "wrestling", "sports entertainment": "wrestling",
+    "wwe": "wrestling", "wwf": "wrestling", "world wrestling entertainment": "wrestling",
     "golf": "golf", "darts": "darts", "snooker": "snooker",
     "horse racing": "horse_racing", "racing": "horse_racing", "cycling": "cycling", "athletics": "athletics",
     "tenpin bowling": "bowling", "ten pin bowling": "bowling", "e sports": "esports",
@@ -227,6 +230,13 @@ COMPETITIONS = {
         C("mma.one", "ONE Championship", 3, [], None, prefixes=["one championship", "one fight night"]),
         C("mma.bellator", "Bellator", 4, [], None, prefixes=["bellator"]),
     ],
+    "wrestling": [
+        C("wrestling.wwe", "WWE", 1,
+          ["wwe", "wwf", "wwe raw", "monday night raw", "raw", "wwe smackdown", "smackdown", "wwe nxt", "nxt",
+           "wrestlemania", "royal rumble", "survivor series", "summerslam", "summer slam", "money in the bank",
+           "elimination chamber", "wwe backlash", "wwe crown jewel", "john cena classic"], None,
+          prefixes=["wwe", "wwf"]),
+    ],
     "golf": [
         C("golf.majors", "Majors", 1, ["the masters", "masters tournament", "pga championship", "us open", "u s open", "the open", "the open championship"], None),
         C("golf.ryder_cup", "Ryder Cup / Solheim Cup", 1, ["ryder cup", "solheim cup"], None),
@@ -331,6 +341,9 @@ _WOMENS = re.compile(r"\b(?:women|womens|ladies|feminine|feminin|w)\b")
 _CLUBS = re.compile(r"\bclubs?\b")
 _WOMENS_NATION = {"england": "england_women", "scotland": "scotland_women", "wales": "wales_women"}
 _PPV = re.compile(r"\b(?:ppv|box office|pay per view)\b")
+_WWE_EVENT = re.compile(
+    r"\b(?:wwe|wwf|world wrestling entertainment|wrestlemania|royal rumble|survivor series|"
+    r"summerslam|summer slam|money in the bank|elimination chamber|backlash|crown jewel|john cena classic)\b")
 _PUNCT = re.compile(r"[^a-z0-9 ]+")
 _SPACE = re.compile(r"\s+")
 
@@ -426,6 +439,12 @@ def classify(event):
                 break
     else:
         entry = _match(COMPETITIONS.get(sport, []), name, country, codes)
+        # TheSportsDB sometimes labels a named WWE show under the generic
+        # "Professional Wrestling" competition. Use the title only when it
+        # carries an explicit WWE brand/event marker; generic wrestling rows
+        # stay in wrestling.other.
+        if not entry and sport == "wrestling" and _WWE_EVENT.search(norm(event.get("title"))):
+            entry = _match(COMPETITIONS.get(sport, []), norm(event.get("title")), country, codes)
     if entry:
         category = (entry["id"], entry["label"], entry["priority"])
     else:
@@ -473,7 +492,7 @@ EXPECTED_MINUTES = {
     "football": 120, "rugby_union": 120, "rugby_league": 120, "rugby": 120, "tennis": 180, "golf": 360,
     "darts": 240, "snooker": 240, "boxing": 240, "basketball": 150, "ice_hockey": 165, "american_football": 210,
     "baseball": 210,
-    "horse_racing": 300, "cycling": 300, "mma": 240,
+    "horse_racing": 300, "cycling": 300, "mma": 240, "wrestling": 180,
     "aussie_rules": 150, "handball": 100, "netball": 90, "volleyball": 120,
 }
 DEFAULT_EXPECTED_MINUTES = 180

@@ -103,6 +103,22 @@ class GuideListedEventTests(unittest.TestCase):
         self.assertEqual(linking._guide_sport("live grand slam of darts day 1", "Sky Sports Main Event"), "darts")
         self.assertEqual(linking._guide_sport("live 2026 synthetic open", "Sky Sports Golf"), "golf")
 
+    def test_wwe_named_show_matches_guide_but_highlights_do_not_create_a_live_event(self):
+        event = {"id": "wwe:1", "sport": "wrestling", "title": "WWE Raw", "competition": "WWE",
+                 "participants": [], "start_utc": KICKOFF.isoformat(), "start_precision": "scheduled"}
+        guide_data = {"farleyflex": guide("farleyflex", {"main": "Sky Sports Main Event"}, [
+            listing("main", "Live: WWE Raw")])}
+        result, found = run(guide_data, [event])
+        self.assertEqual(result["wwe:1"][0], "single_guide_match")
+        self.assertEqual(result["wwe:1"][1][0]["canonical_channel_id"], "gb.sky.sports.main_event")
+        self.assertEqual(found, [])
+
+        replay = {"farleyflex": guide("farleyflex", {"main": "Sky Sports Main Event"}, [
+            listing("main", "Live: WWE Raw Highlights")])}
+        replay_result, replay_found = run(replay, [event])
+        self.assertNotIn("wwe:1", replay_result)
+        self.assertEqual(replay_found, [])
+
     def test_french_german_spanish_and_italian_sport_words(self):
         for text, sport in (("en direct cyclisme tour de france", "cycling"), ("basket betclic elite", "basketball"),
                             ("formule 1 grand prix du bresil", "motorsport"), ("hippisme quinte", "horse_racing"),

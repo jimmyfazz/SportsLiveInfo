@@ -1,5 +1,4 @@
-"""Owner decisions of 20 Nov 2026: CA-16 (wrestling and sumo removed), CA-17 (tennis lapse + extra tier),
-CA-18 (15 minute live re-stamp and the separate live commit budget). CA-09 is deliberately unchanged."""
+"""Regression coverage for CA-16's 3 Dec 2026 WWE restoration plus CA-17/18 from 20 Nov."""
 import json
 import tempfile
 import unittest
@@ -25,21 +24,27 @@ def decode(*rows):
     return providers.thesportsdb_events(json.dumps({"events": list(rows)}))
 
 
-class WrestlingAndSumoRemovedTests(unittest.TestCase):
-    def test_the_decoder_drops_wrestling_and_sumo_and_keeps_real_combat_sports(self):
+class WrestlingAndSumoScopeTests(unittest.TestCase):
+    def test_the_decoder_restores_wwe_but_keeps_sumo_and_other_promotions_excluded(self):
         events = decode(
             sdb_row(1, "SmackDown #1422", "WWE"),
             sdb_row(2, "Kyushu Basho Day 13", "Grand Sumo Tournament", sport="Sumo"),
             sdb_row(3, "NXT Deadline", "WWE NXT"),
             sdb_row(4, "Dynamite", "AEW"),
             sdb_row(5, "Impact", "TNA Wrestling"),
-            sdb_row(6, "Raw", "Professional Wrestling", sport="Wrestling"),
+            sdb_row(6, "WWE Raw", "Professional Wrestling", sport="Wrestling"),
             sdb_row(7, "BKFC Fight Night Myrtle Beach", "BKFC"),
             sdb_row(8, "UFC Fight Night: Smith vs Jones", "UFC"),
             sdb_row(9, "Kickboxing Glory 99", "Glory Kickboxing"),
             sdb_row(10, "Smith v Jones", "Boxing", stamp="2026-11-20T20:00:00"))
-        self.assertEqual(sorted(e["id"] for e in events),
-                         ["thesportsdb:10", "thesportsdb:7", "thesportsdb:8", "thesportsdb:9"])
+        by_id = {e["id"]: e for e in events}
+        self.assertEqual(sorted(by_id), ["thesportsdb:1", "thesportsdb:10", "thesportsdb:3", "thesportsdb:6",
+                                         "thesportsdb:7", "thesportsdb:8", "thesportsdb:9"])
+        for event_id in ("thesportsdb:1", "thesportsdb:3", "thesportsdb:6"):
+            event = by_id[event_id]
+            self.assertEqual(event["sport"], "wrestling")
+            self.assertEqual(taxonomy.classify(event)["category_id"], "wrestling.wwe")
+        self.assertIn("Wrestling", providers.THESPORTSDB_DEFAULT_SPORTS)
 
     def test_real_fighting_rows_keep_their_existing_time_rules(self):
         by_id = {e["id"]: e for e in decode(sdb_row(7, "BKFC Fight Night Myrtle Beach", "BKFC"),
@@ -52,7 +57,11 @@ class WrestlingAndSumoRemovedTests(unittest.TestCase):
     def test_no_name_that_merely_contains_the_letters_matches(self):
         for league in ("Tnafc Cup", "Sumoto League", "Anxt Series"):
             self.assertFalse(providers.is_not_carried("Soccer", league, "A v B"), league)
-        self.assertTrue(providers.is_not_carried("", "wwe raw", ""))
+        self.assertFalse(providers.is_not_carried("", "wwe raw", ""))
+        self.assertFalse(providers.is_not_carried("Wrestling", "WWE", "Raw"))
+        self.assertTrue(providers.is_not_carried("Wrestling", "Professional Wrestling", "Raw"))
+        self.assertTrue(providers.is_not_carried("Wrestling", "AEW", "Dynamite"))
+        self.assertTrue(providers.is_not_carried("Wrestling", "TNA", "Impact"))
         self.assertTrue(providers.is_not_carried("", "", "Natsu BASHO Day 1"))
 
     def test_a_stored_snapshot_from_before_the_upgrade_never_reaches_an_asset(self):
@@ -64,8 +73,9 @@ class WrestlingAndSumoRemovedTests(unittest.TestCase):
             for e in decode(sdb_row(1, "SmackDown #1422", "WWE"), sdb_row(7, "BKFC Fight Night Myrtle Beach", "BKFC"),
                             sdb_row(8, "UFC 999", "UFC")):
                 stored.append(e)
-            # Simulate an old snapshot that still holds a wrestling row.
-            stored.append(dict(stored[0], id="thesportsdb:99", title="SmackDown #1422", competition="WWE", sport="mma"))
+            # A WWE event remains local-only even if it survives in an older approved-source snapshot.
+            stored.append(dict(next(e for e in stored if e["id"] == "thesportsdb:1"),
+                              id="thesportsdb:99", title="SmackDown #1422", competition="WWE", sport="mma"))
             store.save_snapshot("sports:thesportsdb", {"events": stored, "source_id": "thesportsdb"})
             Engine(store)._materialize(now=NOW)
             manifest, files = feed.build_feed(store, now=NOW)
@@ -73,6 +83,9 @@ class WrestlingAndSumoRemovedTests(unittest.TestCase):
             self.assertIn("BKFC Fight Night Myrtle Beach", text)
             self.assertIn("UFC 999", text)
             self.assertNotIn("SmackDown", text)
+            _, private_files = feed.build_feed(store, now=NOW, private=True)
+            private_text = "".join(data.decode() for path, data in private_files.items() if "/events" in path)
+            self.assertIn("SmackDown", private_text)
 
 
 def tennis(i, competition, start, status="scheduled", **kw):

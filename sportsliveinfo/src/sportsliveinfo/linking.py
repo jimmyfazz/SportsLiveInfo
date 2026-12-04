@@ -101,6 +101,15 @@ _SESSION_WORDS = {"race": ("race", "grand prix"), "qualifying": ("qualifying",),
 # Named events only. Broad tours and ambiguous labels such as "The Masters"
 # require sport context in the programme or an unambiguous alternative name.
 _TOURNAMENT_NAMES = {
+    # Recurring WWE programming and named premium events are series/title matches, not participant
+    # fixtures. Keep aliases explicit: a generic "Raw" or "SmackDown" label outside wrestling
+    # remains ineligible, and replay/highlights listings are rejected by the negative-title gate.
+    "wrestling": (
+        ("wwe raw", "monday night raw"), ("wwe smackdown", "smackdown"), ("wwe nxt", "nxt"),
+        ("wrestlemania",), ("royal rumble",), ("survivor series",), ("summerslam", "summer slam"),
+        ("money in the bank",), ("elimination chamber",), ("wwe backlash",), ("wwe crown jewel",),
+        ("john cena classic",),
+    ),
     "golf": (
         ("masters tournament", "us masters", "augusta masters", "the masters"),
         ("pga championship", "us pga championship"),
@@ -154,6 +163,7 @@ _CHANNEL_SPORT_HINTS = {
     "basketball": {"basketball", "nba"}, "american_football": {"nfl", "american football"},
     "ice_hockey": {"ice hockey", "nhl", "hockey"}, "baseball": {"baseball", "mlb"},
     "boxing": {"boxing", "box office", "ppv"}, "mma": {"mma", "ufc"},
+    "wrestling": {"wwe", "wrestling"},
     "darts": {"darts"}, "snooker": {"snooker"}, "cycling": {"cycling"},
     "athletics": {"athletics"}, "handball": {"handball"}, "volleyball": {"volleyball"},
     "aussie_rules": {"aussie rules", "afl"}, "netball": {"netball"},
@@ -1609,6 +1619,7 @@ _SPORT_WORDS = [
     ("baseball", r"\b(mlb|baseball)\b"), ("motorsport", r"\b(f1|formula 1|formula one|formule 1|formel 1|formula uno|motogp|moto gp|indycar|nascar|wec|"
                    r"grand prix|gran premio|rallye)\b"),
     ("boxing", r"\b(boxing|boxe|boxen|boxeo|pugilato)\b"), ("mma", r"\b(ufc|mma|pfl)\b"),
+    ("wrestling", r"\b(wwe|wwf|wrestling|wrestlemania|royal rumble|survivor series|summerslam|money in the bank)\b"),
     ("horse_racing", r"\b(racing|raceday|race day|horse|hippisme|quinte|courses hippiques|turf|pferderennen)\b"),
     ("cycling", r"\b(cycling|cyclocross|cyclisme|radsport|ciclismo|tour de|giro|vuelta)\b"),
     ("athletics", r"\b(athletics|athletisme|leichtathletik|atletismo|atletica|marathon|diamond league)\b"),
@@ -1624,7 +1635,7 @@ _SPORT_WORDS = [(sport, re.compile(pattern)) for sport, pattern in _SPORT_WORDS]
 _CHANNEL_SPORT = [("golf", "golf"), ("cricket", "cricket"), ("tennis", "tennis"), ("motorsport", "f1"),
                   ("horse_racing", "racing"), ("darts", "darts"), ("football", "football")]
 _GENERIC_CORE = {"live", "new", "sport", "sports", "football", "tennis", "golf", "cricket", "rugby", "racing", "darts",
-                 "snooker", "boxing", "basketball", "baseball", "nfl", "nba", "nhl", "ufc", "the", "and", "of", "on",
+                 "snooker", "boxing", "basketball", "baseball", "nfl", "nba", "nhl", "ufc", "wwe", "wwf", "wrestling", "the", "and", "of", "on",
                  "day", "session", "game", "match", "coverage", "beo"}
 _FIXTURE_SPLIT = re.compile(r"\s+(?:v|vs|versus)\.?\s+|\s+@\s+", re.I)
 # North American listings write "Away at Home"; only trusted for those sports.
@@ -1734,7 +1745,8 @@ def _guide_live_events(by_start, programme_starts, matched_rows, now, timed=()):
     clusters = []        # [key, start, [(row_index, row, title, competition, participants)]]
     for row_index, row in by_start:
         canonical, text = row[5], row[3]
-        if not canonical or row[1] <= now or not (row[4] or _LIVE_TEXT.match(text)):
+        if (not canonical or row[1] <= now or _NEGATIVE.search(text)
+                or not (row[4] or _LIVE_TEXT.match(text))):
             continue
         raw_title, raw_subtitle = row[11]
         sport = _guide_sport(text, row[6])
