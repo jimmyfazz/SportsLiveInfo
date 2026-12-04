@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — local broadcast-gap review filter
+
+- The private Sports Events page can filter the saved event snapshot by recognized broadcast-link gap reason. The filter exposes no EPG programme text and makes no public feed or schema change.
+- Validation: focused Events UI tests 48/48, full offline suite 710/710, Python compileall passed. Home Assistant runtime verification is pending.
+
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
 ## Unreleased — public sports browse foundation (format 1.8; scores remain 1.7)

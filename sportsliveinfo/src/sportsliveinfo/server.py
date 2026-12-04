@@ -1796,6 +1796,19 @@ class UI(BaseHTTPRequestHandler):
         sport, category, text = query.get("sport", ""), query.get("category", ""), query.get("q", "").casefold()
         source = query.get("source", "")
         gap = query.get("gap", "")
+        link_gap = query.get("link_gap", "")
+        link_gap_labels = {
+            "fixture_inactive": "Postponed or cancelled",
+            "fixture_title_unmatched": "Fixture title unmatched",
+            "matching_channel_unmapped": "Matching channel unmapped",
+            "no_guide_data": "No saved guide data",
+            "outside_guide_dates": "Outside available guide dates",
+            "no_recognised_guide_slot": "No recognised guide slot",
+            "time_unconfirmed": "Fixture time unconfirmed",
+            "unknown": "Unknown gap reason",
+        }
+        if link_gap not in link_gap_labels:
+            link_gap = ""
         detail_gaps = {
             "participants": "Named participants", "score_detail": "Sport-specific score detail",
             "venue": "Venue name", "venue_city": "Venue city", "venue_capacity": "Venue capacity",
@@ -1820,17 +1833,21 @@ class UI(BaseHTTPRequestHandler):
                  and (not source or source in self._event_sources(ev))
                  and (not gap or not self._event_has_detail(ev, gap))
                  and (not uk_date or self._event_day(ev) == uk_date)
-                 and (not with_guide or ev.get("broadcast_candidates") or ev.get("broadcast_verified"))
+                 and (not with_guide or link_gap or ev.get("broadcast_candidates") or ev.get("broadcast_verified"))
+                 and (not link_gap or (not ev.get("broadcast_candidates") and not ev.get("broadcast_verified")
+                                       and (ev.get("broadcast_gap") or "unknown") == link_gap))
                  and (not text or text in ("%s %s %s" % (ev.get("title", ""), ev.get("competition", ""), " ".join(ev.get("participants") or []))).casefold())]
         body = '<h2>Sporting events</h2><p>Independent sports fixtures, races and sessions for the next eight UK days, de-duplicated across sources. Open an EPG match to see the service, region, guide start time and source.</p>'
-        filters = '<form method="get"><input type="hidden" name="page" value="events"><div class="formrow"><div><label for="f-sport">Sport</label><select id="f-sport" name="sport"><option value="">All sports</option>%s</select></div><div><label for="f-cat">Competition</label><select id="f-cat" name="category"><option value="">All competitions</option>%s</select></div><div><label for="f-source">Contributing source</label><select id="f-source" name="source"><option value="">All sources</option>%s</select></div><div><label for="f-gap">Missing detail</label><select id="f-gap" name="gap"><option value="">All detail states</option>%s</select></div><div><label for="f-q">Team or competition</label><input id="f-q" type="text" name="q" value="%s" placeholder="e.g. England, Arsenal, Six Nations"></div><div><label for="f-date">UK date</label><input id="f-date" name="date" type="date" value="%s"></div><label><input type="checkbox" name="guide" value="1"%s> With channel information</label><button type="submit">Filter</button></div></form>' % (
+        filters = '<form method="get"><input type="hidden" name="page" value="events"><div class="formrow"><div><label for="f-sport">Sport</label><select id="f-sport" name="sport"><option value="">All sports</option>%s</select></div><div><label for="f-cat">Competition</label><select id="f-cat" name="category"><option value="">All competitions</option>%s</select></div><div><label for="f-source">Contributing source</label><select id="f-source" name="source"><option value="">All sources</option>%s</select></div><div><label for="f-gap">Missing detail</label><select id="f-gap" name="gap"><option value="">All detail states</option>%s</select></div><div><label for="f-link-gap">Broadcast-link gap</label><select id="f-link-gap" name="link_gap"><option value="">All channel states</option>%s</select></div><div><label for="f-q">Team or competition</label><input id="f-q" type="text" name="q" value="%s" placeholder="e.g. England, Arsenal, Six Nations"></div><div><label for="f-date">UK date</label><input id="f-date" name="date" type="date" value="%s"></div><label><input type="checkbox" name="guide" value="1"%s> With channel information</label><button type="submit">Filter</button></div></form>' % (
             "".join('<option value="%s" %s>%s</option>' % (e(s), "selected" if s == sport else "", e(taxonomy.SPORTS.get(s, ("Other",))[0])) for s in sports_present),
             "".join('<option value="%s" %s>%s</option>' % (e(c), "selected" if c == category else "", e(label)) for c, label in categories_present),
             "".join('<option value="%s" %s>%s</option>' % (e(s), "selected" if s == source else "",
                      e(providers.SPORTS.get(s, (s.replace("_", " ").title(),))[0])) for s in sources_present),
             "".join('<option value="%s" %s>%s</option>' % (e(key), "selected" if key == gap else "", e(label))
                     for key, label in detail_gaps.items()),
-            e(query.get("q", "")), e(uk_date), " checked" if with_guide else "")
+            "".join('<option value="%s" %s>%s</option>' % (e(key), "selected" if key == link_gap else "", e(label))
+                    for key, label in link_gap_labels.items()),
+            e(query.get("q", "")), e(uk_date), " checked" if with_guide and not link_gap else "")
         contributions = [row for row in data.get("sources", []) if "window_fixtures" in row]
         if contributions:
             body += '<details class="card"><summary>Fixture contribution by source</summary><p class="help">Counts are for the full eight-day window after de-duplication. Exclusive fixtures were supplied by just one source.</p>'

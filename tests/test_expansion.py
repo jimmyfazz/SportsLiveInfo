@@ -680,6 +680,26 @@ class IngressExpansionTests(unittest.TestCase):
         self.assertIn("Premier League", page)
         self.assertIn("category=football.premier_league", page)
 
+    def test_events_broadcast_gap_filter_is_reason_specific(self):
+        events = [
+            taxonomy.classify(ev(id="miss", sport="football", title="Arsenal v Chelsea",
+                                 participants=["Arsenal", "Chelsea"], broadcast_gap="fixture_title_unmatched",
+                                 broadcast_candidates=[])),
+            taxonomy.classify(ev(id="unmapped", sport="boxing", title="Fight Night",
+                                 participants=["Fighter A", "Fighter B"], broadcast_gap="matching_channel_unmapped",
+                                 broadcast_candidates=[])),
+        ]
+        self.store.save_snapshot("sports", {"events": events})
+
+        page = self.get("?page=events&link_gap=fixture_title_unmatched")
+
+        self.assertIn("Broadcast-link gap", page)
+        self.assertIn('value="fixture_title_unmatched" selected', page)
+        self.assertIn("1 of 2 events", page)
+        self.assertIn("Arsenal v Chelsea", page)
+        self.assertNotIn("Fight Night", page)
+        self.assertIn("Fixture title unmatched", page)
+
     def test_guide_displays_zero_and_excludes_full_coverage_from_gaps(self):
         self.store.save_snapshot("epg-quality:farleyflex", {
             "channels": 2, "full_coverage_channels": {"24h": 1, "72h": 0},
