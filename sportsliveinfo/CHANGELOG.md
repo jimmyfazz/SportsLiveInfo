@@ -1,13 +1,15 @@
 # Changelog
 
-## Unreleased — local broadcast-gap review filter
+## 0.3.41 — Local broadcast gap review filter
+
+### local broadcast-gap review filter
 
 - The private Sports Events page can filter the saved event snapshot by recognized broadcast-link gap reason. The filter exposes no EPG programme text and makes no public feed or schema change.
-- Validation: focused Events UI tests 48/48, full offline suite 710/710, Python compileall passed. Home Assistant runtime verification is pending.
+- Validation: focused Events UI tests 48/48; full offline suite **710/710**; Python `compileall`, version consistency and `git diff --check` passed; all **21** synthetic golden fixtures regenerated. `pyflakes` NOT RUN (module unavailable). Home Assistant runtime verification is pending.
 
 [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) hosts the App source. [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is the separate feed repository.
 
-## Unreleased — public sports browse foundation (format 1.8; scores remain 1.7)
+### public sports browse foundation (format 1.8; scores remain 1.7)
 
 - Adds fixture-backed consumer mapping for manifest, taxonomy, day/live events, score semantics, broadcast confidence and rights-gated standings.
 - Adds opt-in `sports_catalog` and `browse:<date>` assets behind `publish_sports_browse` (off by default until receiver acceptance). The index covers every published core and extra event for each selected day, with deterministic event and group ordering and explicit conservative coverage states.
