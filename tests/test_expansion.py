@@ -540,13 +540,51 @@ class IngressExpansionTests(unittest.TestCase):
         cfg = self.store.config()
         self.assertEqual(cfg["keys"], {"api_sports": "shared-secret"})
         self.assertTrue(cfg["sports"]["api_sports_rugby"])
-        self.post({"action": "options", "tsdb": ["Darts", "Snooker", "NotASport"], "tsdbl": ["5852", "9999"], "old": ["bl2"]})
-        self.assertEqual(self.store.config()["options"], {"thesportsdb_sports": ["Darts", "Snooker"],
-                                                          "thesportsdb_leagues": ["5852"], "openligadb_leagues": ["bl2"]})
+        self.post({"action": "options", "tsdb": ["Darts", "Snooker", "NotASport"], "tsdbl": ["5852", "9999"],
+                   "old": ["bl2"], "highlightly_sports": ["football", "cricket"],
+                   "highlightly_leagues": ["Premier League"]})
+        options = self.store.config()["options"]
+        self.assertEqual(options["thesportsdb_sports"], ["Darts", "Snooker"])
+        self.assertEqual(options["thesportsdb_leagues"], ["5852"])
+        self.assertEqual(options["openligadb_leagues"], ["bl2"])
+        self.assertEqual(options["highlightly_sports"], ["football", "cricket"])
+        self.assertEqual(options["highlightly_leagues"], ["Premier League"])
         sources = self.get("?page=sources")
         self.assertNotIn("shared-secret", sources)
         self.assertIn("EPG Share HK1", sources)
         self.assertNotIn("Georgia · EPGShare GE1", sources)
+
+    def test_highlightly_card_key_storage_and_safe_defaults(self):
+        before = self.store.config()
+        self.assertFalse(before["sports"]["highlightly"])
+        self.assertNotIn("highlightly", before["keys"])
+
+        sources = self.get("?page=sources")
+        self.assertIn("Highlightly All Sports API (RapidAPI)", sources)
+        self.assertIn("highlightly", sources)
+        self.assertIn("Sports provider settings and connection tests", sources)
+        self.assertIn("Highlightly mapped sports", sources)
+        self.assertIn("100 requests/day", providers.SOURCE_NOTES["highlightly"])
+
+        response = self.post({"action": "sports", "provider": "highlightly", "enabled": "on",
+                              "key": "highlightly-test-secret"})
+        self.assertNotIn("highlightly-test-secret", response)
+        saved = self.store.config()
+        self.assertTrue(saved["sports"]["highlightly"])
+        self.assertEqual(saved["keys"]["highlightly"], "highlightly-test-secret")
+        page = self.get("?page=sources")
+        self.assertNotIn("highlightly-test-secret", page)
+        self.assertIn("Key saved (highlightly)", page)
+        self.assertIn("Saved — enter a replacement", page)
+
+    def test_openboxing_is_keyless_and_separately_selectable(self):
+        page = self.get("?page=sources")
+        self.assertIn("Boxing · Open Boxing world title bouts", page)
+        self.assertIn("No API key required", page)
+        self.post({"action": "bulk_sources", "group": "keyless_sports", "selected": ["openboxing"]})
+        config = self.store.config()
+        self.assertTrue(config["sports"]["openboxing"])
+        self.assertNotIn("openboxing", config["keys"])
 
     def test_source_cards_show_remaining_budget_and_latest_failure(self):
         self.store.save_snapshot("epg:farleyflex", {"programmes": []})

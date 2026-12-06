@@ -656,6 +656,23 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
                   policy=None, browse=False):
     row = {k: event[k] for k in EVENT_FIELDS if k != "participant_crests" and k not in metadata.EVENT_FIELDS
            and k in event and event[k] not in (None, "", [])}
+    contributors = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
+    # Highlightly's structured detail is carried only in the owner's private TV feed, never in the public feed.
+    if (private and "highlightly" in contributors and isinstance(event.get("highlightly_detail"), dict)
+            and event["highlightly_detail"]):
+        row["highlightly_detail"] = event["highlightly_detail"]
+    if (private and "highlightly" in contributors and isinstance(event.get("highlightly_highlights"), dict)
+            and event["highlightly_highlights"]):
+        row["highlightly_highlights"] = event["highlightly_highlights"]
+    if private and "highlightly" in contributors:
+        # Sport-specific score formats are private reader extensions until a versioned shared contract exists.
+        for field in ("highlightly_score_display", "highlightly_period_scores"):
+            value = event.get(field)
+            if isinstance(value, dict) and value:
+                row[field] = value
+    if (private and "openboxing" in contributors and isinstance(event.get("boxing_detail"), dict)
+            and event["boxing_detail"]):
+        row["boxing_detail"] = event["boxing_detail"]
     refs = _crests_public(event) if crests else None
     if refs:
         row["participant_crests"] = refs
@@ -1128,8 +1145,19 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     # longer remove it. Every published record must still come from approved sources only: a fused fixture whose
     # contributors are not all approved is never published (field-level lineage is not tracked).
     def licensed(event):
+        origin = event.get("source_id")
+        contributors = event.get("sources") or [origin]
         if private:
             return True                   # personal use in the owner's private repository
+        # Highlightly is collected for the owner's own SLI product and private TV feed. The public feed is a
+        # separate distribution surface, so keep Highlightly rows out of it until the provider clarifies public
+        # redistribution rights in writing.
+        if (("highlightly" in contributors or origin == "highlightly")
+                and not conf.get("highlightly_feed_delivery_approved")):
+            return False
+        if ("openboxing" in contributors or origin == "openboxing") \
+                and not conf.get("openboxing_feed_delivery_approved"):
+            return False
         # WWE is back in local SLI collection/display by owner decision (3 Dec 2026), but the
         # provider-derived event facts have not passed the separate public-redistribution review.
         # Keep the public feed fail-closed even if TheSportsDB is approved for other sports.
@@ -1139,8 +1167,6 @@ def build_feed(store, now=None, previous_revision=None, private=False):
             return False
         if event.get("origin") == "guide_listing":
             return False                  # derived from guide programme text: never published
-        origin = event.get("source_id")
-        contributors = event.get("sources") or [origin]
         return (isinstance(origin, str) and origin in approved
                 and isinstance(contributors, list) and bool(contributors)
                 and all(isinstance(src, str) and src in approved for src in contributors))

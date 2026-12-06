@@ -16,7 +16,9 @@ DEFAULT = {
     "epg": {name: False for name in providers.EPG},
     "options": {"thesportsdb_sports": list(providers.THESPORTSDB_DEFAULT_SPORTS),
                 "thesportsdb_leagues": list(providers.THESPORTSDB_DEFAULT_LEAGUES),
-                "openligadb_leagues": list(providers.OPENLIGADB_DEFAULT_LEAGUES)},
+                "openligadb_leagues": list(providers.OPENLIGADB_DEFAULT_LEAGUES),
+                "highlightly_sports": list(providers.HIGHLIGHTLY_DEFAULT_SPORTS),
+                "highlightly_leagues": list(providers.HIGHLIGHTLY_DEFAULT_LEAGUES)},
     "keys": {},
     "schedule": ["04:00", "12:00", "17:00"],
     # Separate public *data* destination, separate from the Home Assistant App repository.
@@ -24,6 +26,12 @@ DEFAULT = {
     "github": {"owner": "jimmyfazz", "repository": "LiveSports-EPG", "branch": "main",
                "token": "", "enabled": False, "auto_publish": False},
     "publication_approvals": [],
+    # Separate public-output approval only. The owner states SLI is an internal data component of their KIPTV app;
+    # the private first-party path is available when explicitly enabled. Public export stays off.
+    "highlightly_feed_delivery_approved": False,
+    # Open Boxing's endpoint provides useful historical/title facts, but no data licence was found; keep its rows
+    # and private enrichment out of the public feed independently of the general source approval list.
+    "openboxing_feed_delivery_approved": False,
     # Reader-foundation/browse assets are optional and disabled until the receiving reader has passed compatibility
     # acceptance. Synthetic contract fixtures opt in; a normal install never changes the public feed by default.
     "publish_sports_browse": False,
@@ -176,7 +184,9 @@ class Store:
                         for option, values in value.items():
                             allowed = {"thesportsdb_sports": providers.THESPORTSDB_SPORTS,
                                        "thesportsdb_leagues": providers.THESPORTSDB_LEAGUES,
-                                       "openligadb_leagues": providers.OPENLIGADB_LEAGUES}.get(option)
+                                       "openligadb_leagues": providers.OPENLIGADB_LEAGUES,
+                                       "highlightly_sports": providers.HIGHLIGHTLY_IMPLEMENTED_SPORTS,
+                                       "highlightly_leagues": providers.HIGHLIGHTLY_DEFAULT_LEAGUES}.get(option)
                             if (allowed is None or not isinstance(values, list)
                                     or any(not isinstance(entry, str) or entry not in allowed for entry in values)):
                                 raise ValueError("Invalid source options")

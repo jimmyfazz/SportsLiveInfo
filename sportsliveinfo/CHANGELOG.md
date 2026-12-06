@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.42 — Highlightly and Open Boxing sports integration
+
+### Highlightly All Sports source (first-party SLI integration)
+
+- Adds an opt-in RapidAPI All Sports football source to SLI, disabled by default and using the existing Home Assistant key store. It collects the seven-day schedule for selected Premier League, Champions League, FA Cup and Championship names. The source hard cap is 80 requests/day; match-detail and Championship-highlight hydration each have an 8/day sub-cap under the same total.
+- Paginates only when totals/offsets validate and preserves last-good fixtures on incomplete pages. Fixture mapping covers football, cricket, rugby and basketball; cricket innings strings and basketball period strings remain private source-specific fields. A bounded football `matches/{id}` detail sample retains events, statistics, venue and referee when supplied. A second collector uses up to eight calls/day for live/finished eligible events: Championship football, cricket and rugby; only `VERIFIED` clips with HTTPS links and returned source/channel/category labels are retained. Basketball clips are disabled until free-plan league exclusions are mapped. The SLI Events page renders football detail/clips, and only the private owner TV feed receives the optional extensions. Public feed output is unchanged and Highlightly remains fail-closed there. Separate statistics/lineup endpoints and the other documented Highlightly sport mappers are not implemented. Existing F1 sources are unchanged.
+- The installed Open Boxing scheduled-bout mapper now retains rounds, weight limit, title organisations, venue location and known champion IDs from its existing response. A cache-first profile hydrator uses at most two daily calls within the existing four-call source cap to add recent world-title form and reigns, prioritizing heavyweight bouts. Confirmed heavyweight world-title fights get a 15-point feed-priority boost; the PPV boost still requires explicit PPV evidence. The SLI Events page shows these details and source profile links. Its new `boxing_detail` field is available to the owner's same-app private SLI-to-KIPTV path, and an independent gate blocks Open Boxing rows from public output while data rights remain unresolved.
+- API key and RapidAPI headers remain server-side in Home Assistant. No credentials, API call, feed publication or HA setting change was made. Owner's private SLI-to-TV feed path is wired for first-party use when enabled; public export remains gated pending provider clarification and separate source approval.
+- Validation: Python `compileall` and diff checks passed after the Highlightly and Open Boxing changes. Unit tests, live API, HA UI and TV feed verification NOT RUN. Branch `codex/highlightly-sli`, based on `origin/main` `db053ba`.
+
 ## 0.3.41 — Local broadcast gap review filter
 
 ### local broadcast-gap review filter

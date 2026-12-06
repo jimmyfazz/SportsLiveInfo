@@ -374,10 +374,20 @@ class UI(BaseHTTPRequestHandler):
             sports = [s for s in form.get("tsdb", []) if s in providers.THESPORTSDB_SPORTS]
             competitions = [c for c in form.get("tsdbl", []) if c in providers.THESPORTSDB_LEAGUES]
             leagues = [l for l in form.get("old", []) if l in providers.OPENLIGADB_LEAGUES]
+            highlightly_sports = [s for s in form.get("highlightly_sports", [])
+                                  if s in providers.HIGHLIGHTLY_IMPLEMENTED_SPORTS]
+            highlightly_leagues = [s.strip()[:120] for s in form.get("highlightly_leagues", [])
+                                   if isinstance(s, str) and s.strip()][:4]
             if not sports or not leagues:
                 raise ValueError("Choose at least one TheSportsDB sport and one OpenLigaDB league")
+            if not highlightly_sports or len(highlightly_sports) > 4:
+                raise ValueError("Choose one to four mapped Highlightly sports")
+            if "football" in highlightly_sports and not highlightly_leagues:
+                raise ValueError("Choose at least one Highlightly football competition")
             self.store.configure({"options": {"thesportsdb_sports": sports, "thesportsdb_leagues": competitions,
-                                              "openligadb_leagues": leagues}})
+                                              "openligadb_leagues": leagues,
+                                              "highlightly_sports": highlightly_sports,
+                                              "highlightly_leagues": highlightly_leagues}})
             return "sources", message
         if action == "epg":
             name = value("provider")
@@ -731,6 +741,17 @@ class UI(BaseHTTPRequestHandler):
         option_form += ''.join('<label><input type="checkbox" name="tsdbl" value="%s" %s> %s</label>' % (e(c), "checked" if c in chosen_competitions else "", e(label)) for c, (label, _) in providers.THESPORTSDB_LEAGUES.items())
         option_form += '</div><h3>OpenLigaDB leagues</h3><div class="formrow">'
         option_form += ''.join('<label><input type="checkbox" name="old" value="%s" %s> %s</label>' % (e(l), "checked" if l in chosen_leagues else "", e(label)) for l, (label, _) in providers.OPENLIGADB_LEAGUES.items())
+        hl_sports = set(options.get("highlightly_sports", providers.HIGHLIGHTLY_DEFAULT_SPORTS))
+        hl_leagues = set(options.get("highlightly_leagues", providers.HIGHLIGHTLY_DEFAULT_LEAGUES))
+        option_form += '</div><h3>Highlightly mapped sports</h3><div class="formrow">'
+        option_form += ''.join('<label><input type="checkbox" name="highlightly_sports" value="%s" %s> %s</label>' %
+                               (e(prefix), "checked" if prefix in hl_sports else "", e(prefix.replace("-", " ").title()))
+                               for prefix in sorted(providers.HIGHLIGHTLY_IMPLEMENTED_SPORTS))
+        option_form += '<p class="help">Other documented sports will be enabled after their response shapes are verified against provider fixtures.</p>'
+        option_form += '</div><h3>Highlightly football competitions (7-day schedule)</h3><div class="formrow">'
+        option_form += ''.join('<label><input type="checkbox" name="highlightly_leagues" value="%s" %s> %s</label>' %
+                               (e(league), "checked" if league in hl_leagues else "", e(league))
+                               for league in providers.HIGHLIGHTLY_DEFAULT_LEAGUES)
         option_form += '</div><button type="submit">Save source options</button>'
         body += '</div></details><section class="card" style="margin-top:16px"><h2>Source options</h2>%s</section>' % self._form("options", option_form)
         body += '<h2 style="margin-top:28px">International television EPG sources</h2><p>Sources marked "verify" use a URL pattern that must pass Test EPG first. Optional, private guide collection only. Public re-publication of third-party programme text is DISABLED until verified rights are available. Source quality, geography and licence restrictions vary.</p><div class="grid">'
@@ -831,7 +852,8 @@ class UI(BaseHTTPRequestHandler):
         competition = event.get("competition", "")
         sub = "" if not competition or competition == event.get("category_label") else competition
         detail = (self._local_event_detail(event, standings_docs) + self._cricket_scorecard(event)
-                  + self._football_match_detail(event)) if show_sport else ""
+                  + self._football_match_detail(event) + self._highlightly_match_detail(event)
+                  + self._highlightly_match_highlights(event) + self._openboxing_detail(event)) if show_sport else ""
         return '<tr><td>%s%s</td><td>%s<br><small>%s</small></td><td>%s%s</td><td>%s</td></tr>' % (
             e(self._uk_time(event, fmt)), pill, e(event.get("title", "")), e(confidence) + detail,
             e(category), ('<br><small>%s</small>' % e(sub)) if sub else "", self._channel_cell(event))
@@ -843,7 +865,7 @@ class UI(BaseHTTPRequestHandler):
             return ""
         by_sport = {}
         detail_fields = ("football_detail", "basketball_detail", "american_football_detail",
-                         "tennis_detail", "cricket_scorecard", "baseball_detail")
+                         "tennis_detail", "cricket_scorecard", "baseball_detail", "highlightly_detail")
         gap_labels = {"time_unconfirmed": "Time unconfirmed", "fixture_inactive": "Inactive fixture",
                       "fixture_title_unmatched": "Fixture title unmatched", "matching_channel_unmapped": "Channel unmapped",
                       "no_guide_data": "No guide snapshot", "outside_guide_dates": "Outside guide dates",
@@ -868,7 +890,9 @@ class UI(BaseHTTPRequestHandler):
                 row["verified"] += 1
             if UI._provider_video_url(event):
                 row["provider_video"] += 1
-            if any(bool(event.get(field)) for field in detail_fields):
+            highlightly_detail = event.get("highlightly_detail") if isinstance(event.get("highlightly_detail"), dict) else {}
+            if any(bool(event.get(field)) for field in detail_fields if field != "highlightly_detail") \
+                    or highlightly_detail.get("available") is True:
                 row["structured_detail"] += 1
 
         rows = []
@@ -978,6 +1002,8 @@ class UI(BaseHTTPRequestHandler):
                 other_sources.update(detail_sources(event, "tennis_detail", "tennis_api"))
             if isinstance(baseball.get("team_stats"), dict) and baseball["team_stats"]:
                 other_sources.update(detail_sources(event, "baseball_detail", "api_sports_baseball"))
+            if isinstance(event.get("highlightly_detail"), dict) and event["highlightly_detail"].get("available") is True:
+                other_sources.update(detail_sources(event, "highlightly_detail", "highlightly"))
             for source in other_sources & set(contributors):
                 by_source_sport[(sport, source)]["other_detail"] += 1
 
@@ -1092,6 +1118,269 @@ class UI(BaseHTTPRequestHandler):
         if highlight:
             output += highlight
         return output
+
+    @staticmethod
+    def _highlightly_match_detail(event):
+        """Render only sanitized Highlightly fields already present in the local/private event snapshot."""
+        detail = event.get("highlightly_detail") if isinstance(event.get("highlightly_detail"), dict) else {}
+        if not detail:
+            return ""
+        observed = detail.get("observed_at")
+        stamp = " · checked %s" % e(when(observed)) if isinstance(observed, str) and observed else ""
+        if detail.get("available") is not True:
+            return '<br><small>Highlightly match detail unavailable%s</small>' % stamp
+        sections = []
+        venue = detail.get("venue") if isinstance(detail.get("venue"), dict) else {}
+        venue_text = " · ".join(str(venue[key]) for key in ("name", "city", "country")
+                                if isinstance(venue.get(key), str) and venue[key].strip())
+        if isinstance(venue.get("capacity"), int) and not isinstance(venue.get("capacity"), bool):
+            venue_text += (" · " if venue_text else "") + "capacity %s" % format(venue["capacity"], ",")
+        if venue_text:
+            sections.append("<p>Venue · %s</p>" % e(venue_text))
+        referee = detail.get("referee") if isinstance(detail.get("referee"), dict) else {}
+        referee_text = " · ".join(str(referee[key]) for key in ("name", "nationality")
+                                  if isinstance(referee.get(key), str) and referee[key].strip())
+        if referee_text:
+            sections.append("<p>Referee · %s</p>" % e(referee_text))
+        statistics = detail.get("statistics") if isinstance(detail.get("statistics"), list) else []
+        stat_rows = []
+        for team in statistics[:2]:
+            if not isinstance(team, dict):
+                continue
+            team_name = team.get("team") if isinstance(team.get("team"), str) else ""
+            values = team.get("values") if isinstance(team.get("values"), list) else []
+            for item in values[:80]:
+                if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+                    continue
+                value = item.get("value")
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    continue
+                display = str(value) if isinstance(value, int) else ("%.3f" % value).rstrip("0").rstrip(".")
+                stat_rows.append("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" %
+                                 (e(team_name), e(item["name"]), e(display)))
+        if stat_rows:
+            sections.append("<h4>Match statistics · Highlightly</h4><table><tr><th>Team</th><th>Statistic</th><th>Value</th></tr>%s</table>"
+                            % "".join(stat_rows))
+
+        events = detail.get("events") if isinstance(detail.get("events"), list) else []
+        event_rows = []
+        for item in events[:100]:
+            if not isinstance(item, dict):
+                continue
+            label = str(item.get("type") or "")
+            player = item.get("player")
+            if isinstance(player, str) and player:
+                label += ": " + player
+            assist = item.get("assist")
+            if isinstance(assist, str) and assist:
+                label += " (assist: " + assist + ")"
+            substituted = item.get("substituted")
+            if isinstance(substituted, str) and substituted:
+                label += " · " + substituted
+            team = item.get("team")
+            if isinstance(team, str) and team:
+                label += " · " + team
+            time_label = item.get("time") if isinstance(item.get("time"), str) else ""
+            event_rows.append("<li>%s%s</li>" % (e(time_label), (" · " if time_label else "") + e(label)))
+        if event_rows:
+            sections.append("<h4>Match events · Highlightly</h4><ul>%s</ul>" % "".join(event_rows))
+
+        shots = detail.get("shots") if isinstance(detail.get("shots"), list) else []
+        shot_rows = []
+        for shot in shots[:60]:
+            if not isinstance(shot, dict):
+                continue
+            cells = [shot.get(key, "") for key in ("team", "time", "player", "outcome", "target")]
+            shot_rows.append("<tr>%s</tr>" % "".join("<td>%s</td>" % e(value) for value in cells))
+        if shot_rows:
+            sections.append("<details><summary>Shot detail · Highlightly</summary><table><tr><th>Team</th><th>Time</th>"
+                            "<th>Player</th><th>Outcome</th><th>Target</th></tr>%s</table></details>" % "".join(shot_rows))
+
+        players = detail.get("top_players") if isinstance(detail.get("top_players"), list) else []
+        player_rows = []
+        for player in players[:20]:
+            if not isinstance(player, dict):
+                continue
+            stats = player.get("statistics") if isinstance(player.get("statistics"), list) else []
+            stat_text = []
+            for stat in stats[:20]:
+                if isinstance(stat, dict) and isinstance(stat.get("name"), str) \
+                        and isinstance(stat.get("value"), (int, float)) and not isinstance(stat.get("value"), bool):
+                    stat_text.append("%s: %s" % (stat["name"], stat["value"]))
+            player_rows.append("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+                e(player.get("team", "")), e(player.get("name", "")), e(player.get("position", "")),
+                e(" · ".join(stat_text))))
+        if player_rows:
+            sections.append("<details><summary>Top player contributions · Highlightly</summary><table><tr><th>Team</th>"
+                            "<th>Player</th><th>Position</th><th>Available stats</th></tr>%s</table></details>" %
+                            "".join(player_rows))
+        missing = detail.get("unavailable_fields") if isinstance(detail.get("unavailable_fields"), list) else []
+        missing = [field.replace("_", " ") for field in missing if isinstance(field, str)]
+        if missing:
+            sections.append("<small>Unavailable in provider response: %s</small>" % e(", ".join(missing)))
+        if not sections:
+            return ""
+        return '<br><details><summary>Match detail · Highlightly%s</summary>%s</details>' % (stamp, "".join(sections))
+
+    @staticmethod
+    def _highlightly_match_highlights(event):
+        """Render only cached, sanitized HTTPS clip links; do not embed or fetch the video from the admin UI."""
+        result = event.get("highlightly_highlights") if isinstance(event.get("highlightly_highlights"), dict) else {}
+        if not result:
+            return ""
+        observed = result.get("observed_at")
+        stamp = " · checked %s" % e(when(observed)) if isinstance(observed, str) and observed else ""
+        clips = result.get("clips") if isinstance(result.get("clips"), list) else []
+        rows = []
+        for clip in clips[:10]:
+            if not isinstance(clip, dict):
+                continue
+            title = clip.get("title") if isinstance(clip.get("title"), str) else "Highlight"
+            source = clip.get("source") if isinstance(clip.get("source"), str) else ""
+            channel = clip.get("channel") if isinstance(clip.get("channel"), str) else ""
+            category = clip.get("category") if isinstance(clip.get("category"), str) else ""
+            verification = clip.get("verification") if isinstance(clip.get("verification"), str) else ""
+            url = clip.get("url") if isinstance(clip.get("url"), str) else ""
+            embed_url = clip.get("embed_url") if isinstance(clip.get("embed_url"), str) else ""
+            link = url or embed_url
+            if link:
+                try:
+                    parsed = urllib.parse.urlsplit(link)
+                    if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+                        link = ""
+                except ValueError:
+                    link = ""
+            label = " · ".join(value for value in (category, source, channel, verification) if value)
+            content = e(title) + (" <small>· %s</small>" % e(label) if label else "")
+            if link:
+                content = '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (e(link), content)
+            rows.append("<li>%s</li>" % content)
+        if not rows:
+            suffix = " · coverage limited by plan" if result.get("coverage_limited") is True else ""
+            if result.get("unverified_excluded") is True:
+                suffix += " · unverified clips excluded"
+            return '<br><small>Highlightly clips unavailable%s%s</small>' % (e(suffix), stamp)
+        return '<br><details><summary>Match highlights · Highlightly%s</summary><ul>%s</ul></details>' % (
+            stamp, "".join(rows))
+
+    @staticmethod
+    def _openboxing_detail(event):
+        """Show the scheduled-bout facts present in Open Boxing's own response; never infer PPV or card billing."""
+        detail = event.get("boxing_detail") if isinstance(event.get("boxing_detail"), dict) else {}
+        sources = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
+        if not detail or "openboxing" not in sources:
+            return ""
+        rows = []
+        rounds = detail.get("scheduled_rounds")
+        if isinstance(rounds, int) and not isinstance(rounds, bool) and 1 <= rounds <= 20:
+            rows.append("Scheduled rounds: %d" % rounds)
+        limit_lb = detail.get("weight_limit_lb")
+        if isinstance(limit_lb, str) and limit_lb.strip():
+            rows.append("Weight limit: %s lb" % e(limit_lb))
+        titles = detail.get("titles_at_stake") if isinstance(detail.get("titles_at_stake"), list) else []
+        title_labels = []
+        for title in titles[:12]:
+            if not isinstance(title, dict) or not isinstance(title.get("organization"), str):
+                continue
+            weight = title.get("weight_class") if isinstance(title.get("weight_class"), str) else ""
+            title_labels.append("%s%s" % (title["organization"], " · " + weight if weight else ""))
+        if title_labels:
+            rows.append("Titles at stake: %s" % e(", ".join(title_labels)))
+        boxers = detail.get("boxers") if isinstance(detail.get("boxers"), list) else []
+        profiles = []
+        for boxer in boxers[:2]:
+            if not isinstance(boxer, dict) or not isinstance(boxer.get("champion_id"), str) \
+                    or not boxer["champion_id"].isdigit():
+                continue
+            name = boxer.get("name") if isinstance(boxer.get("name"), str) else "Champion profile"
+            href = "https://openboxing.org/champions/%s/" % boxer["champion_id"]
+            profiles.append('<a href="%s" target="_blank" rel="noopener noreferrer">%s profile</a>' %
+                            (e(href), e(name)))
+        if profiles:
+            rows.append("Boxer history: " + " · ".join(profiles))
+        boxer_names = {row.get("champion_id"): row.get("name") for row in boxers if isinstance(row, dict)
+                       and isinstance(row.get("champion_id"), str) and isinstance(row.get("name"), str)}
+        history_items = []
+        profile_rows = detail.get("profiles") if isinstance(detail.get("profiles"), list) else []
+        seen_profile_ids = set()
+        for profile in profile_rows:
+            if not isinstance(profile, dict):
+                continue
+            champion_id = profile.get("champion_id")
+            if isinstance(champion_id, str):
+                seen_profile_ids.add(champion_id)
+            name = profile.get("name") if isinstance(profile.get("name"), str) else boxer_names.get(champion_id, "Boxer")
+            if profile.get("available") is not True:
+                note = "no world-title history returned" if profile.get("request_succeeded") is True else \
+                    "profile request unavailable"
+                history_items.append("<li>%s · %s</li>" % (e(name), e(note)))
+                continue
+            record = profile.get("record") if isinstance(profile.get("record"), dict) else {}
+            counts = []
+            for key, label in (("wins", "W"), ("losses", "L"), ("draws", "D"), ("no_contests", "NC")):
+                value = record.get(key)
+                if isinstance(value, int) and not isinstance(value, bool):
+                    counts.append("%s %d" % (label, value))
+            item_text = e(name) + (" · title-bout record " + e("–".join(counts)) if counts else "")
+            result_count = profile.get("recorded_results")
+            if counts and isinstance(result_count, int) and not isinstance(result_count, bool):
+                item_text += " (%d recorded outcomes)" % result_count
+            reigns = profile.get("reigns") if isinstance(profile.get("reigns"), list) else []
+            reign_labels = []
+            for reign in reigns[:3]:
+                if not isinstance(reign, dict):
+                    continue
+                title = " ".join(value for value in (reign.get("organization"), reign.get("weight_class"))
+                                 if isinstance(value, str) and value.strip())
+                if not title:
+                    continue
+                period = "current reign" if reign.get("current") is True else "reign"
+                begins = reign.get("begins")
+                ends = reign.get("ends")
+                dates = "–".join(value for value in (begins, ends) if isinstance(value, str) and value)
+                reign_labels.append("%s %s%s" % (title, period, " · " + dates if dates else ""))
+            if reign_labels:
+                item_text += "<br><small>Title reigns: %s</small>" % e(" | ".join(reign_labels))
+            bouts = profile.get("recent_bouts") if isinstance(profile.get("recent_bouts"), list) else []
+            recent = []
+            for bout in bouts[:5]:
+                if not isinstance(bout, dict):
+                    continue
+                outcome = bout.get("outcome") if isinstance(bout.get("outcome"), str) else "unknown"
+                opponent = bout.get("opponent") if isinstance(bout.get("opponent"), str) else "opponent unavailable"
+                date_label = bout.get("date") if isinstance(bout.get("date"), str) else "date unavailable"
+                label = "%s %s vs %s" % (date_label, outcome.upper(), opponent)
+                method = bout.get("method")
+                rounds = bout.get("rounds")
+                if isinstance(method, str) and method:
+                    label += " · " + method
+                if isinstance(rounds, int) and not isinstance(rounds, bool) and rounds > 0:
+                    label += " · %d rounds" % rounds
+                recent.append(label)
+            if recent:
+                item_text += "<br><small>Recent world-title bouts: %s</small>" % e(" | ".join(recent))
+            history_items.append("<li>%s</li>" % item_text)
+        for boxer in boxers:
+            if not isinstance(boxer, dict):
+                continue
+            champion_id = boxer.get("champion_id")
+            if isinstance(champion_id, str) and champion_id not in seen_profile_ids:
+                name = boxer.get("name") if isinstance(boxer.get("name"), str) else "Boxer"
+                history_items.append("<li>%s · world-title history not loaded yet</li>" % e(name))
+            elif not champion_id:
+                name = boxer.get("name") if isinstance(boxer.get("name"), str) else "Boxer"
+                history_items.append("<li>%s · no Open Boxing champion profile ID</li>" % e(name))
+        if history_items:
+            rows.append("<ul>" + "".join(history_items) + "</ul>")
+        location = detail.get("location") if isinstance(detail.get("location"), dict) else {}
+        latitude, longitude = location.get("latitude"), location.get("longitude")
+        if isinstance(latitude, (int, float)) and not isinstance(latitude, bool) \
+                and isinstance(longitude, (int, float)) and not isinstance(longitude, bool):
+            rows.append("Venue coordinates: %.5f, %.5f" % (latitude, longitude))
+        if not rows:
+            return ""
+        return '<br><details><summary>World-title bout detail · Open Boxing</summary><p>%s</p></details>' % \
+            "<br>".join(rows)
 
     @staticmethod
     def _provider_video_url(event):
