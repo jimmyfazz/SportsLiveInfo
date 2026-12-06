@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import lzma
+import math
 import re
 import threading
 import time
@@ -221,6 +222,21 @@ _XMLTV_DTD_PROLOGUE = re.compile(
 
 # name -> (label, base URL, shared key name or None, conservative daily call budget)
 TENNIS_API_HOST = "tennis-api-atp-wta-itf.p.rapidapi.com"
+HIGHLIGHTLY_BASE_URL = "https://sport-highlights-api.p.rapidapi.com"
+HIGHLIGHTLY_RAPIDAPI_HOST = "sport-highlights-api.p.rapidapi.com"
+OPENBOXING_API_BASE_URL = "https://openboxing.org/api"
+# Highlightly's All Sports API covers these prefixes. It does not document an F1/motorsport or boxing prefix;
+# retain Jolpica/OpenF1 and Open Boxing as the dedicated sources for those sports.
+HIGHLIGHTLY_SPORT_PREFIXES = {
+    "football": "football", "american-football": "american_football", "nba": "basketball",
+    "baseball": "baseball", "nhl": "ice_hockey", "cricket": "cricket", "basketball": "basketball",
+    "hockey": "hockey", "rugby": "rugby", "volleyball": "volleyball", "handball": "handball",
+}
+HIGHLIGHTLY_DEFAULT_SPORTS = ["football", "cricket", "rugby", "basketball"]
+HIGHLIGHTLY_DEFAULT_LEAGUES = ["Premier League", "UEFA Champions League", "FA Cup", "Championship"]
+# Enable only response shapes whose official schemas/examples have been mapped explicitly. Other prefixes remain
+# visible in the provider catalogue but cannot be selected until their sport-specific parsing is reviewed.
+HIGHLIGHTLY_IMPLEMENTED_SPORTS = frozenset({"football", "cricket", "rugby", "basketball"})
 SPORTS = {
     "bha_racing": ("Horse racing · British Horseracing Authority", "https://crate.horseracing.software/ics/fixtures", None, 4),
     "openboxing": ("Boxing · Open Boxing world title bouts", "https://openboxing.org/api/bouts/scheduled/index.json", None, 4),
@@ -242,6 +258,9 @@ SPORTS = {
     "api_sports_mma": ("MMA · API-Sports", "https://v1.mma.api-sports.io/fights", "api_sports", 80),
     "thesportsdb": ("Multi-sport · TheSportsDB (free public key)", "https://www.thesportsdb.com/api/v1/json/123/eventsday.php", None, 200),
     "cricketdata": ("Cricket · CricketData.org (CricAPI)", "https://api.cricapi.com/v1/matches", "cricketdata", 60),
+    # Free Basic is 100 requests/day. SLI intentionally sets an 80-call hard budget, leaving headroom for
+    # selected on-demand detail requests if/when those are separately approved and integrated.
+    "highlightly": ("Multi-sport · Highlightly All Sports API (RapidAPI)", HIGHLIGHTLY_BASE_URL, "highlightly", 80),
 }
 SPORT_FAMILY = {name: ("api_sports" if name.startswith("api_sports") else name) for name in SPORTS}
 API_SPORTS_SPORT = {
@@ -251,8 +270,9 @@ API_SPORTS_SPORT = {
     "api_sports_afl": "aussie_rules",
 }
 SOURCE_NOTES = {
+    "highlightly": "RapidAPI All Sports API Basic is listed at 100 requests/day; SLI hard-stops at 80 and reserves 20. Verified mappers cover football, cricket, rugby and basketball. Free-tier clips are collected only for English Championship football, cricket and rugby; other sports remain disabled until their plan exclusions are mapped. Geo-restrictions are unavailable. No F1 or boxing prefix. API key is stored locally in Home Assistant. Feed delivery remains behind source publication/visibility settings.",
     "bha_racing": "Official British meeting dates and session labels. First-race times and TV availability require separate evidence. Private collection.",
-    "openboxing": "Scheduled world title bouts with dates. Card times, ring walks and UK broadcaster or PPV access need a separate source.",
+    "openboxing": "Scheduled world title bouts with date-only timing, scheduled rounds, titles at stake and venue details when supplied. No card time, broadcaster or PPV is inferred; profile history is linked to Open Boxing where champion IDs exist.",
     "pandascore": "Optional PandaScore token. Upcoming fixtures only. The first 100 matches are collected; coverage may be partial. Private collection.",
     "tennis_api": "Optional RapidAPI key. Live singles and the first 50 upcoming matches per tour, when supplied. Check the RapidAPI plan for endpoint access and quota. Private collection.",
     "jolpica": "Ergast-compatible F1 calendar incl. practice/qualifying/sprint. CC BY-NC-SA attribution.",
@@ -556,7 +576,7 @@ def status_of(raw, sport=None):
 SCORE_ELIGIBLE = {name: ("final" if name == "football_data" else "live_and_final")
                   for name in ("api_sports", "api_sports_rugby", "api_sports_basketball", "api_sports_hockey",
                                "api_sports_nfl", "api_sports_baseball", "api_sports_handball", "api_sports_volleyball",
-                               "api_sports_afl", "football_data")}
+                               "api_sports_afl", "football_data", "highlightly")}
 # Sports whose scores v1 may carry. Tennis, cricket, golf, motorsport, boxing and MMA are excluded by design.
 SCORE_SPORTS = frozenset({"football", "rugby", "rugby_union", "rugby_league", "basketball", "ice_hockey",
                           "american_football", "baseball", "handball", "volleyball", "aussie_rules"})
@@ -1406,28 +1426,205 @@ def openboxing_events(data):
                 continue
             day = date.fromisoformat(row["date"])
             participants = []
+            boxer_details = []
             for side in ("boxerA", "boxerB"):
-                name = row["boxers"][side]["name"]
+                boxer = row["boxers"][side]
+                name = boxer["name"]
                 if isinstance(name, dict):
                     name = " ".join(part for part in (name.get("first"), name.get("last")) if part)
                 if not isinstance(name, str) or not name.strip():
                     raise ValueError("Boxer name missing")
                 participants.append(name.strip())
-            weight = (row.get("weight") or {}).get("class") or ""
-            location = row.get("location") or {}
-            events.append({
+                boxer_row = {"name": name.strip()[:120]}
+                champion_id = boxer.get("championId") if isinstance(boxer, dict) else None
+                if type(champion_id) is int and 0 < champion_id <= 999_999_999_999:
+                    boxer_row["champion_id"] = str(champion_id)
+                born = boxer.get("born") if isinstance(boxer, dict) else None
+                if isinstance(born, str):
+                    try:
+                        boxer_row["born"] = date.fromisoformat(born).isoformat()
+                    except ValueError:
+                        pass
+                boxer_details.append(boxer_row)
+            weight_data = row.get("weight") if isinstance(row.get("weight"), dict) else {}
+            weight = weight_data.get("class") or ""
+            location = row.get("location") if isinstance(row.get("location"), dict) else {}
+            country = location.get("country") if isinstance(location.get("country"), str) else ""
+            venue = location.get("venue") if isinstance(location.get("venue"), str) else ""
+            event = {
                 "id": f'openboxing:{row["boutId"]}', "source_id": "openboxing", "sport": "boxing",
                 "event_type": "bout", "competition": "World title boxing", "weight_class": weight,
                 "title": " v ".join(participants), "participants": participants,
                 "start_utc": f"{day.isoformat()}T12:00:00+00:00", "start_precision": "date_only",
-                "status_normalized": "scheduled", "country": location.get("country") or "",
-                "venue": location.get("venue") or "", "broadcasts": [], "broadcast_verified": False,
-            })
+                "status_normalized": "scheduled", "country": country.strip()[:80],
+                "venue": venue.strip()[:160], "broadcasts": [], "broadcast_verified": False,
+            }
+            scheduled_rounds = row.get("scheduledRounds")
+            if type(scheduled_rounds) is int and 1 <= scheduled_rounds <= 20:
+                event["boxing_detail"] = {"scheduled_rounds": scheduled_rounds, "boxers": boxer_details}
+            else:
+                event["boxing_detail"] = {"boxers": boxer_details}
+            limit_lb = weight_data.get("lb")
+            if isinstance(limit_lb, str) and limit_lb.strip():
+                event["boxing_detail"]["weight_limit_lb"] = limit_lb.strip()[:20]
+            titles = []
+            for title in (row.get("titles") if isinstance(row.get("titles"), list) else [])[:12]:
+                if not isinstance(title, dict):
+                    continue
+                org = title.get("org") if isinstance(title.get("org"), dict) else {}
+                org_name = org.get("name") if isinstance(org.get("name"), dict) else {}
+                label = org_name.get("abbreviation") or org_name.get("short") or org_name.get("full")
+                title_weight = title.get("weight") if isinstance(title.get("weight"), dict) else {}
+                title_class = title_weight.get("class")
+                if isinstance(label, str) and label.strip():
+                    titles.append({"organization": label.strip()[:60],
+                                   **({"weight_class": title_class.strip()[:60]}
+                                      if isinstance(title_class, str) and title_class.strip() else {}),
+                                   **({"active": title["active"]} if isinstance(title.get("active"), bool) else {})})
+            if titles:
+                event["boxing_detail"]["titles_at_stake"] = titles
+            if isinstance(location, dict):
+                locality = location.get("locality")
+                if isinstance(locality, str) and locality.strip():
+                    event["venue_city"] = locality.strip()[:100]
+                    event["venue_city_source_ids"] = ["openboxing"]
+                if isinstance(location.get("country"), str) and location["country"].strip():
+                    event["venue_country"] = location["country"].strip()[:80]
+                    event["venue_country_source_ids"] = ["openboxing"]
+                for source, target in (("latitude", "latitude"), ("longitude", "longitude")):
+                    value = location.get(source)
+                    if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+                        bound = 90 if source == "latitude" else 180
+                        if -bound <= value <= bound:
+                            event["boxing_detail"].setdefault("location", {})[target] = value
+            if event["boxing_detail"]:
+                event["boxing_detail"]["source"] = "Open Boxing"
+                if isinstance(weight, str) and weight.strip():
+                    event["boxing_detail"]["weight_class"] = weight.strip()[:60]
+                location_detail = {key: location[key].strip()[:120] for key in ("venue", "locality", "country")
+                                   if isinstance(location.get(key), str) and location[key].strip()}
+                if location_detail:
+                    event["boxing_detail"]["location"] = location_detail | event["boxing_detail"].get("location", {})
+            events.append(event)
         except (KeyError, TypeError, ValueError, AttributeError):
             continue
     if rows and not events:
         raise ValueError("Open Boxing response contained no valid scheduled bouts")
     return events
+
+
+def openboxing_champion_profile(data, *, expected_champion_id):
+    """Sanitize one documented champion endpoint; its record is world-title bouts, not a complete pro record."""
+    payload = json.loads(data)
+    champion = payload.get("champion") if isinstance(payload, dict) else None
+    if not isinstance(champion, dict) or str(champion.get("championId")) != str(expected_champion_id):
+        raise ValueError("Open Boxing profile did not match requested champion ID")
+
+    def boxer_name(boxer):
+        if not isinstance(boxer, dict):
+            return ""
+        value = boxer.get("name")
+        if isinstance(value, dict):
+            value = " ".join(part for part in (value.get("first"), value.get("last")) if isinstance(part, str))
+        return value.strip()[:120] if isinstance(value, str) and value.strip() else ""
+
+    champion_name = boxer_name(champion)
+    if not champion_name:
+        raise ValueError("Open Boxing profile missing champion name")
+    records = {"wins": 0, "losses": 0, "draws": 0, "no_contests": 0}
+    recorded_results = 0
+    bouts = []
+    for bout in payload.get("bouts") if isinstance(payload.get("bouts"), list) else []:
+        if not isinstance(bout, dict) or bout.get("status") != "FINISHED":
+            continue
+        try:
+            day = date.fromisoformat(str(bout.get("date"))).isoformat()
+        except ValueError:
+            continue
+        sides = bout.get("boxers") if isinstance(bout.get("boxers"), dict) else {}
+        side_names = {side: boxer_name(sides.get(side)) for side in ("boxerA", "boxerB")}
+        matched_side = next((side for side in ("boxerA", "boxerB")
+                             if isinstance(sides.get(side), dict)
+                             and str(sides[side].get("championId")) == str(expected_champion_id)), None)
+        if matched_side is None:
+            matched_side = next((side for side in ("boxerA", "boxerB")
+                                 if side_names[side].casefold() == champion_name.casefold()), None)
+        if matched_side is None:
+            continue
+        opponent_side = "boxerB" if matched_side == "boxerA" else "boxerA"
+        opponent = side_names[opponent_side]
+        if not opponent:
+            continue
+        result = bout.get("result") if isinstance(bout.get("result"), dict) else {}
+        winner = result.get("winner")
+        side_label = {"boxerA": "BOXER A", "boxerB": "BOXER B"}
+        outcome = ("win" if winner == side_label[matched_side] else "loss" if winner == side_label[opponent_side]
+                   else "draw" if winner == "DRAW" else "no_contest" if winner == "NO CONTEST" else None)
+        if outcome:
+            records["no_contests" if outcome == "no_contest" else outcome + "s" if outcome in ("win", "loss")
+                    else "draws"] += 1
+            recorded_results += 1
+        weight = bout.get("weight") if isinstance(bout.get("weight"), dict) else {}
+        titles = []
+        for title in (bout.get("titles") if isinstance(bout.get("titles"), list) else [])[:12]:
+            if not isinstance(title, dict):
+                continue
+            org = title.get("org") if isinstance(title.get("org"), dict) else {}
+            org_name = org.get("name") if isinstance(org.get("name"), dict) else {}
+            label = org_name.get("abbreviation") or org_name.get("short")
+            if isinstance(label, str) and label.strip():
+                titles.append(label.strip()[:40])
+        location = bout.get("location") if isinstance(bout.get("location"), dict) else {}
+        row = {"date": day, "opponent": opponent, "outcome": outcome or "unknown"}
+        method = result.get("methodOfVictory")
+        if isinstance(method, str) and method.strip():
+            row["method"] = method.strip()[:60]
+        rounds = result.get("totalRounds")
+        if type(rounds) is int and 0 <= rounds <= 20:
+            row["rounds"] = rounds
+        if isinstance(weight.get("class"), str) and weight["class"].strip():
+            row["weight_class"] = weight["class"].strip()[:60]
+        if titles:
+            row["titles"] = titles
+        venue = location.get("venue") if isinstance(location.get("venue"), str) else ""
+        locality = location.get("locality") if isinstance(location.get("locality"), str) else ""
+        country = location.get("country") if isinstance(location.get("country"), str) else ""
+        where = [part.strip()[:100] for part in (venue, locality, country) if part.strip()]
+        if where:
+            row["location"] = where
+        bouts.append(row)
+    bouts.sort(key=lambda item: item["date"], reverse=True)
+
+    reigns = []
+    for reign in payload.get("reigns") if isinstance(payload.get("reigns"), list) else []:
+        if not isinstance(reign, dict):
+            continue
+        period = reign.get("period") if isinstance(reign.get("period"), dict) else {}
+        title = reign.get("title") if isinstance(reign.get("title"), dict) else {}
+        weight = title.get("weight") if isinstance(title.get("weight"), dict) else {}
+        org = title.get("org") if isinstance(title.get("org"), dict) else {}
+        org_name = org.get("name") if isinstance(org.get("name"), dict) else {}
+        row = {"current": period.get("current") is True}
+        for source, target in (("begins", "begins"), ("ends", "ends")):
+            value = period.get(source)
+            if isinstance(value, str):
+                try:
+                    row[target] = date.fromisoformat(value).isoformat()
+                except ValueError:
+                    pass
+        for value, key in ((weight.get("class"), "weight_class"),
+                           (org_name.get("abbreviation") or org_name.get("short"), "organization")):
+            if isinstance(value, str) and value.strip():
+                row[key] = value.strip()[:60]
+        if len(row) > 1:
+            reigns.append(row)
+    reigns.sort(key=lambda item: item.get("begins", ""), reverse=True)
+    reigns.sort(key=lambda item: item.get("current") is not True)
+    return {"source": "Open Boxing", "champion_id": str(expected_champion_id), "name": champion_name,
+            "record_scope": "world_title_bouts_only", "record": records if recorded_results else {},
+            "recorded_results": recorded_results, "request_succeeded": True,
+            "available": bool(bouts),
+            "recent_bouts": bouts[:5], "reigns": reigns[:8]}
 
 
 def pandascore_events(data):
@@ -1558,6 +1755,314 @@ def thesportsdb_events(data):
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
     return events
+
+
+def highlightly_events(data, *, sport_prefix="football"):
+    """Normalize Highlightly match-list rows without guessing missing fields.
+
+    Football, rugby and basketball use timed head-to-head fixtures; cricket can be multi-day and can report a
+    date-only start. Cricket's scorecard remains a private source-specific display object because its innings
+    strings cannot be represented faithfully as the feed's two-integer score pair. Returned score facts still
+    pass through the feed's independent source/score approval gates.
+    """
+    payload = json.loads(data)
+    rows = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("Highlightly matches payload missing data array")
+    plan = payload.get("plan") if isinstance(payload.get("plan"), dict) else {}
+    plan_note = str(plan.get("message") or "").casefold()
+    coverage_limited = "hidden" in plan_note or "restricted" in plan_note
+    sport = HIGHLIGHTLY_SPORT_PREFIXES.get(sport_prefix)
+    if not sport:
+        raise ValueError("Unsupported Highlightly sport prefix")
+    events = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        match_id = row.get("id")
+        if not isinstance(match_id, (int, str)) or isinstance(match_id, bool) or not str(match_id).strip():
+            continue
+        try:
+            raw_date = row.get("startTime") if sport_prefix == "cricket" else row.get("date")
+            precision = "scheduled"
+            if sport_prefix == "cricket" and not raw_date:
+                raw_date = row.get("startDate")
+                precision = "date_only"
+            if not isinstance(raw_date, str) or not raw_date.strip():
+                continue
+            when = datetime.fromisoformat(raw_date.strip().replace("Z", "+00:00"))
+            if when.tzinfo is None:
+                # Highlightly's cricket startDate is a calendar date, not a local wall-clock time. Keep it as
+                # date-only and use UTC midnight solely as the sortable timestamp; consumers must hide the time.
+                if precision != "date_only":
+                    continue
+                when = when.replace(tzinfo=timezone.utc)
+            home_team = row.get("homeTeam") if isinstance(row.get("homeTeam"), dict) else {}
+            away_team = row.get("awayTeam") if isinstance(row.get("awayTeam"), dict) else {}
+            home, away = home_team.get("name"), away_team.get("name")
+            if not isinstance(home, str) or not home.strip() or not isinstance(away, str) or not away.strip():
+                continue
+            league = row.get("league") if isinstance(row.get("league"), dict) else {}
+            state = row.get("state") if isinstance(row.get("state"), dict) else {}
+            raw_status = str(state.get("description") or "Unknown")[:40]
+            status_key = raw_status.strip().casefold()
+            if status_key in {"first half", "second half", "half time", "extra time", "break time", "penalties",
+                              "in progress", "first quarter", "second quarter", "third quarter", "fourth quarter",
+                              "over time", "in play", "innings break", "drinks", "lunch", "tea", "stumps",
+                              "timeout"}:
+                normalized = "live"
+            elif status_key in {"finished", "finished after penalties", "finished after extra time", "awarded",
+                                "finished after over time"}:
+                normalized = "finished"
+            elif status_key in {"postponed", "suspended"}:
+                normalized = "postponed"
+            elif status_key == "cancelled":
+                normalized = "cancelled"
+            elif status_key in {"not started", "to be announced", "scheduled"}:
+                normalized = "scheduled"
+            # Abandoned/interrupted are not equivalent to a confirmed cancellation: the provider describes
+            # abandoned fixtures as potentially resumable and interrupted fixtures as unresolved. Preserve the
+            # source label but leave the normalized state unknown until a supported SLI state exists.
+            else:
+                normalized = "unknown"
+            title = f"{home.strip()} v {away.strip()}"
+            event = {
+                "id": "highlightly:%s:%s" % (sport_prefix, str(match_id)),
+                "sport": sport,
+                "competition": str(league.get("name") or "")[:120],
+                # Provider IDs are opaque source metadata, never SLI taxonomy IDs.
+                "highlightly_competition_id": str(league.get("id")) if league.get("id") is not None else None,
+                "season": _season_label(league.get("season")),
+                "event_type": "match", "title": title, "participants": [home.strip(), away.strip()],
+                "participant_ids": [str(home_team.get("id")) if home_team.get("id") is not None else None,
+                                    str(away_team.get("id")) if away_team.get("id") is not None else None],
+                "start_utc": when.astimezone(timezone.utc).isoformat(timespec="seconds"),
+                "start_precision": precision,
+                "time_basis": "provider_date_only" if precision == "date_only" else "provider_declared_iso8601",
+                "status": raw_status, "status_normalized": normalized,
+                "round": str(row.get("round") or "")[:120],
+                "competition_country": str((row.get("country") or {}).get("name") or "")[:80]
+                    if isinstance(row.get("country"), dict) else "",
+                "source_id": "highlightly", "broadcasts": [], "broadcast_verified": False,
+                "highlightly_match_id": str(match_id), "highlightly_sport_prefix": sport_prefix,
+            }
+            if coverage_limited:
+                event["highlightly_coverage_limited"] = True
+            score_obj = state.get("score") if isinstance(state.get("score"), dict) else {}
+            pair = score_obj.get("current")
+            if sport_prefix == "rugby":
+                pair = state.get("score")
+            if sport_prefix == "cricket":
+                cricket_state = state.get("teams") if isinstance(state.get("teams"), dict) else {}
+                home_score = cricket_state.get("home") if isinstance(cricket_state.get("home"), dict) else {}
+                away_score = cricket_state.get("away") if isinstance(cricket_state.get("away"), dict) else {}
+                # Preserve innings notation such as 139/4 and overs/target text as source-specific private detail;
+                # never coerce it to a misleading 139-4 score pair.
+                cricket_score = {"home": {k: home_score[k] for k in ("score", "info")
+                                             if isinstance(home_score.get(k), str) and home_score[k]},
+                                 "away": {k: away_score[k] for k in ("score", "info")
+                                             if isinstance(away_score.get(k), str) and away_score[k]}}
+                event["highlightly_score_display"] = {
+                    "source": "Highlightly", "format": str(row.get("format") or "")[:20] or None,
+                    "day_type": str(row.get("dayType") or "")[:20] or None,
+                    "report": str(state.get("report") or "")[:300] or None,
+                    "teams": cricket_score,
+                }
+            if sport_prefix == "basketball" and isinstance(pair, str):
+                event["highlightly_period_scores"] = {
+                    key: score_obj[key] for key in ("q1", "q2", "q3", "q4", "overTime")
+                    if isinstance(score_obj.get(key), str) and score_obj[key]
+                }
+            if (normalized in ("live", "finished") and status_key != "awarded" and isinstance(pair, str)):
+                parsed = re.fullmatch(r"\s*(\d{1,3})\s*[-:]\s*(\d{1,3})\s*", pair)
+                if parsed:
+                    event["score"] = {"home": int(parsed.group(1)), "away": int(parsed.group(2)),
+                                       "period": "FT" if normalized == "finished" else None}
+            events.append(event)
+        except (ValueError, TypeError, OverflowError):
+            continue
+    return events
+
+
+def highlightly_match_detail(data, *, expected_match_id):
+    """Sanitize one documented football match-by-id response for local/private detail use.
+
+    Does not retain provider logos, predictions, news images/links, or arbitrary fields. Missing optional fields stay
+    absent; an empty detail block is a valid coverage result, not an invitation to invent values.
+    """
+    payload = json.loads(data)
+    rows = payload if isinstance(payload, list) else [payload]
+    match = next((row for row in rows if isinstance(row, dict)
+                  and str(row.get("id")) == str(expected_match_id)), None)
+    if match is None:
+        raise ValueError("Highlightly match detail did not contain the requested match")
+    detail = {}
+
+    venue = match.get("venue") if isinstance(match.get("venue"), dict) else {}
+    clean_venue = {}
+    for key, limit in (("name", 160), ("city", 100), ("country", 80)):
+        value = venue.get(key)
+        if isinstance(value, str) and value.strip():
+            clean_venue[key] = value.strip()[:limit]
+    capacity_raw = venue.get("capacity")
+    if isinstance(capacity_raw, int) and not isinstance(capacity_raw, bool):
+        capacity = capacity_raw
+    elif isinstance(capacity_raw, str) and re.fullmatch(r"\s*[0-9][0-9, ]{0,15}\s*", capacity_raw):
+        try:
+            capacity = int(re.sub(r"[, ]", "", capacity_raw))
+        except ValueError:
+            capacity = None
+    else:
+        capacity = None
+    if isinstance(capacity, int) and 1 <= capacity <= 2_000_000:
+        clean_venue["capacity"] = capacity
+    if clean_venue:
+        detail["venue"] = clean_venue
+
+    referee = match.get("referee") if isinstance(match.get("referee"), dict) else {}
+    clean_referee = {key: referee[key].strip()[:100] for key in ("name", "nationality")
+                     if isinstance(referee.get(key), str) and referee[key].strip()}
+    if clean_referee:
+        detail["referee"] = clean_referee
+
+    statistics = []
+    for team in (match.get("statistics") if isinstance(match.get("statistics"), list) else [])[:2]:
+        if not isinstance(team, dict):
+            continue
+        team_info = team.get("team") if isinstance(team.get("team"), dict) else {}
+        team_name = team_info.get("name")
+        if not isinstance(team_name, str) or not team_name.strip():
+            continue
+        values = []
+        for stat in (team.get("statistics") if isinstance(team.get("statistics"), list) else [])[:80]:
+            if not isinstance(stat, dict):
+                continue
+            label, value = stat.get("displayName"), stat.get("value")
+            if (not isinstance(label, str) or not label.strip() or isinstance(value, bool)
+                    or not isinstance(value, (int, float)) or not math.isfinite(value)):
+                continue
+            values.append({"name": label.strip()[:80], "value": value})
+        if values:
+            statistics.append({"team": team_name.strip()[:120], "values": values})
+    if statistics:
+        detail["statistics"] = statistics
+
+    timeline = []
+    for item in (match.get("events") if isinstance(match.get("events"), list) else [])[:100]:
+        if not isinstance(item, dict):
+            continue
+        event_type = item.get("type")
+        time_label = item.get("time")
+        if not isinstance(event_type, str) or not event_type.strip():
+            continue
+        row = {"type": event_type.strip()[:60]}
+        if isinstance(time_label, str) and time_label.strip():
+            row["time"] = time_label.strip()[:20]
+        team = item.get("team") if isinstance(item.get("team"), dict) else {}
+        if isinstance(team.get("name"), str) and team["name"].strip():
+            row["team"] = team["name"].strip()[:120]
+        for source, target in (("player", "player"), ("assist", "assist"), ("substituted", "substituted")):
+            value = item.get(source)
+            if isinstance(value, str) and value.strip():
+                row[target] = value.strip()[:120]
+        timeline.append(row)
+    if timeline:
+        detail["events"] = timeline
+
+    shots = []
+    top_players = []
+    for side in ("homeTeam", "awayTeam"):
+        team = match.get(side) if isinstance(match.get(side), dict) else {}
+        team_name = team.get("name")
+        if not isinstance(team_name, str) or not team_name.strip():
+            continue
+        for shot in (team.get("shots") if isinstance(team.get("shots"), list) else [])[:30]:
+            if not isinstance(shot, dict):
+                continue
+            row = {"team": team_name.strip()[:120]}
+            for source, target, limit in (("playerName", "player", 100), ("time", "time", 20),
+                                          ("outcome", "outcome", 50), ("goalTarget", "target", 50)):
+                value = shot.get(source)
+                if isinstance(value, str) and value.strip():
+                    row[target] = value.strip()[:limit]
+            if len(row) > 1:
+                shots.append(row)
+        for player in (team.get("topPlayers") if isinstance(team.get("topPlayers"), list) else [])[:10]:
+            if not isinstance(player, dict) or not isinstance(player.get("name"), str) or not player["name"].strip():
+                continue
+            values = []
+            for stat in (player.get("statistics") if isinstance(player.get("statistics"), list) else [])[:20]:
+                if not isinstance(stat, dict) or not isinstance(stat.get("name"), str):
+                    continue
+                value = stat.get("value")
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                    continue
+                values.append({"name": stat["name"].strip()[:80], "value": value})
+            row = {"team": team_name.strip()[:120], "name": player["name"].strip()[:100]}
+            position = player.get("position")
+            if isinstance(position, str) and position.strip():
+                row["position"] = position.strip()[:40]
+            if values:
+                row["statistics"] = values
+            top_players.append(row)
+    if shots:
+        detail["shots"] = shots
+    if top_players:
+        detail["top_players"] = top_players
+    supported_fields = ("venue", "referee", "statistics", "events", "shots", "top_players")
+    detail["unavailable_fields"] = [field for field in supported_fields if field not in detail]
+    return detail
+
+
+def highlightly_match_highlights(data, *, expected_match_id):
+    """Return sanitized clips for one match, preserving links only when they are HTTPS URLs.
+
+    Clip images are intentionally excluded; URLs remain source-reported links and are never treated as proof that a
+    video is playable or available in the user's region. Caller enforces the per-sport free-plan coverage list.
+    """
+    payload = json.loads(data)
+    rows = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("Highlightly highlights payload missing data array")
+    plan = payload.get("plan") if isinstance(payload.get("plan"), dict) else {}
+    plan_note = str(plan.get("message") or "").casefold()
+    coverage_limited = "hidden" in plan_note or "restricted" in plan_note
+    clips = []
+    unverified_excluded = False
+    for item in rows[:10]:
+        if not isinstance(item, dict):
+            continue
+        match = item.get("match") if isinstance(item.get("match"), dict) else {}
+        if str(match.get("id")) != str(expected_match_id):
+            continue
+        title = item.get("title")
+        if not isinstance(title, str) or not title.strip():
+            continue
+        verification = item.get("type") if isinstance(item.get("type"), str) else ""
+        if verification.strip().casefold() != "verified":
+            unverified_excluded = True
+            continue
+        row = {"title": title.strip()[:240]}
+        for source, target, limit in (("type", "verification", 30), ("source", "source", 80),
+                                      ("channel", "channel", 120), ("category", "category", 60),
+                                      ("description", "description", 400)):
+            value = item.get(source)
+            if isinstance(value, str) and value.strip():
+                row[target] = value.strip()[:limit]
+        for source, target in (("url", "url"), ("embedUrl", "embed_url")):
+            value = item.get(source)
+            if not isinstance(value, str):
+                continue
+            try:
+                parsed = urllib.parse.urlsplit(value.strip())
+                if parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password:
+                    row[target] = value.strip()[:2048]
+            except ValueError:
+                continue
+        if "url" in row or "embed_url" in row:
+            clips.append(row)
+    return {"clips": clips, "coverage_limited": coverage_limited,
+            "unverified_excluded": unverified_excluded}
 
 
 _TBC_NAMES = {"tbc", "tba", "to be confirmed"}

@@ -31,12 +31,17 @@ COLLECTION_DEADLINE = 2700.0
 COLLECTION_SCOPES = {"both": "Sports and EPG", "sports": "Sports", "epg": "EPG"}
 LONDON = ZoneInfo("Europe/London")
 # Minimum seconds between calls to one provider (published per-minute limits).
-PACING = {"thesportsdb": 2.1, "football_data": 6.5, **{n: 6.1 for n in providers.SPORTS if n.startswith("api_sports")}}
+PACING = {"thesportsdb": 2.1, "football_data": 6.5, "highlightly": 1.0, "openboxing": 1.0,
+          **{n: 6.1 for n in providers.SPORTS if n.startswith("api_sports")}}
 # TheSportsDB: whole-sport day requests cover today only (the free key returns 3 events per request, so later days
 # added little); the week ahead comes from per-competition requests (providers.THESPORTSDB_LEAGUES).
 HISTORY_DAYS = 1                 # London days before today kept for the history asset (contract §4.5)
 SNAPSHOT_RETENTION_DAYS = 3     # source records older than this are dropped (yesterday and the day before stay)
-DAY_HORIZON = {**{n: 7 for n in providers.SPORTS if n.startswith("api_sports")}, "thesportsdb": 1}
+DAY_HORIZON = {**{n: 7 for n in providers.SPORTS if n.startswith("api_sports")},
+               "thesportsdb": 1, "highlightly": 7}
+HIGHLIGHTLY_DETAIL_DAILY_LIMIT = 8
+HIGHLIGHTLY_HIGHLIGHT_DAILY_LIMIT = 8
+OPENBOXING_PROFILE_DAILY_LIMIT = 2
 SAFE_ERRORS = (ValueError, RuntimeError, TimeoutError, OSError, EOFError,
                json.JSONDecodeError, TypeError, KeyError, OverflowError, ET.ParseError)
 FEED_RETAIN = 10  # published manifests (and the assets they reference) kept for slow/offline TVs
@@ -566,6 +571,25 @@ class Engine:
                 query = urllib.parse.urlencode({"date": day.isoformat(), "timezone": "Europe/London"})
                 plan.append(dict(url=base + "?" + query, headers={"x-apisports-key": key}, scope=day.isoformat(),
                                  decode=decode, max_bytes=7_000_000))
+        elif name == "highlightly":
+            selected = [s for s in options.get("highlightly_sports", providers.HIGHLIGHTLY_DEFAULT_SPORTS)
+                        if s in providers.HIGHLIGHTLY_IMPLEMENTED_SPORTS][:4]
+            leagues = [l for l in options.get("highlightly_leagues", providers.HIGHLIGHTLY_DEFAULT_LEAGUES)
+                       if isinstance(l, str) and l.strip()][:4]
+            for day in self._days(name, previous, today):
+                for sport_prefix in selected:
+                    sport_leagues = leagues if sport_prefix == "football" else [None]
+                    for league in sport_leagues:
+                        params = {"date": day.isoformat(), "timezone": "Europe/London", "limit": 100, "offset": 0}
+                        if league:
+                            params["leagueName"] = league
+                        url = f"{base}/{sport_prefix}/matches?{urllib.parse.urlencode(params)}"
+                        scope = "%s|%s%s" % (day.isoformat(), sport_prefix,
+                                              ":" + league if league else "")
+                        plan.append(dict(url=url, headers={"x-rapidapi-key": key,
+                                                          "x-rapidapi-host": providers.HIGHLIGHTLY_RAPIDAPI_HOST}, scope=scope,
+                                         decode=partial(providers.highlightly_events, sport_prefix=sport_prefix),
+                                         max_bytes=5_000_000))
         elif name == "thesportsdb":
             chosen = [s for s in options.get("thesportsdb_sports", providers.THESPORTSDB_DEFAULT_SPORTS) if s in providers.THESPORTSDB_SPORTS]
             leagues = [l for l in options.get("thesportsdb_leagues", providers.THESPORTSDB_DEFAULT_LEAGUES)
@@ -630,6 +654,52 @@ class Engine:
             raise QuotaExhausted(str(exc)) from None
         self._pace(name)
         raw = self._fetch_sport(name, item, item["url"])
+        if name == "highlightly":
+            # Follow explicit pagination and reserve every page against the same hard daily cap. Reject an
+            # incomplete/inconsistent scope so the engine retains last-good rather than treating one page as a
+            # complete schedule.
+            payload = json.loads(raw)
+            if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+                raise ValueError("Invalid Highlightly matches envelope")
+            paging = payload.get("pagination") if isinstance(payload.get("pagination"), dict) else {}
+            try:
+                total = int(paging.get("totalCount", len(payload["data"])))
+                page_limit = int(paging.get("limit", len(payload["data"]) or 100))
+                offset = int(paging.get("offset", 0))
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("Invalid Highlightly pagination") from exc
+            if total < 0 or page_limit < 1 or page_limit > 100 or offset != 0:
+                raise ValueError("Unsupported Highlightly pagination")
+            if len(payload["data"]) > page_limit or len(payload["data"]) < min(total, page_limit):
+                raise ValueError("Incomplete Highlightly first page")
+            records = list(payload["data"])
+            pages = (total + page_limit - 1) // page_limit
+            if pages > 8:
+                raise ValueError("Highlightly response exceeds the bounded page limit")
+            for page_offset in range(page_limit, total, page_limit):
+                try:
+                    self.store.increment(name, limit)
+                except RuntimeError as exc:
+                    raise QuotaExhausted(str(exc)) from None
+                self._pace(name)
+                split = urllib.parse.urlsplit(item["url"])
+                query = dict(urllib.parse.parse_qsl(split.query, keep_blank_values=True))
+                query["offset"] = str(page_offset)
+                next_url = urllib.parse.urlunsplit((split.scheme, split.netloc, split.path,
+                                                    urllib.parse.urlencode(query), ""))
+                more = json.loads(self._fetch_sport(name, item, next_url))
+                if (not isinstance(more, dict) or not isinstance(more.get("data"), list)
+                        or not isinstance(more.get("pagination"), dict)):
+                    raise ValueError("Invalid Highlightly page")
+                next_paging = more["pagination"]
+                if (int(next_paging.get("totalCount", -1)) != total
+                        or int(next_paging.get("limit", -1)) != page_limit
+                        or int(next_paging.get("offset", -1)) != page_offset
+                        or len(more["data"]) > page_limit):
+                    raise ValueError("Conflicting Highlightly pagination")
+                records.extend(more["data"])
+            payload["data"] = records
+            raw = json.dumps(payload).encode()
         # API-Sports responses can advertise multiple pages. Collect them
         # completely (within quota), or reject the scope and retain last-good;
         # never pass an incomplete free-plan page off as a full schedule.
@@ -724,6 +794,8 @@ class Engine:
                 interval = timedelta(days=3) if scope == f"season:{today.year + 1}" else timedelta(hours=12)
             elif name.startswith(("api_sports", "thesportsdb")) and scope.split("|")[0] != today.isoformat():
                 interval = timedelta(hours=20)
+            elif name == "highlightly" and scope.split("|")[0] != today.isoformat():
+                interval = timedelta(hours=20)
             else:
                 continue
             if stamp >= (now - interval).isoformat():
@@ -807,15 +879,41 @@ class Engine:
             for event in scopes[scope]:
                 if name == "tennis_api" and event["status_normalized"] == "live":
                     event["live_observed_at"] = utcnow()
+                if name == "highlightly":
+                    previous_event = by_id.get(event["id"])
+                    if previous_event:
+                        for field in ("highlightly_detail", "highlightly_detail_checked_at",
+                                      "highlightly_highlights", "highlightly_highlights_checked_at"):
+                            if field in previous_event and field not in event:
+                                event[field] = previous_event[field]
+                if name == "openboxing":
+                    previous_event = by_id.get(event["id"])
+                    old_detail = previous_event.get("boxing_detail") if isinstance(previous_event, dict) else None
+                    new_detail = event.get("boxing_detail")
+                    if isinstance(old_detail, dict) and isinstance(new_detail, dict) and old_detail.get("profiles"):
+                        new_detail["profiles"] = old_detail["profiles"]
+                    old_checks = previous_event.get("boxing_profile_checks") if isinstance(previous_event, dict) else None
+                    if isinstance(old_checks, dict) and old_checks:
+                        event["boxing_profile_checks"] = old_checks
                 by_id[event["id"]] = event
         events = list(by_id.values())
+        openboxing_profile_counts = (self._collect_openboxing_profiles(events, daily_limit, now)
+                                     if name == "openboxing" else (0, 0))
+        highlightly_detail_counts = (self._collect_highlightly_details(events, daily_limit, now)
+                                     if name == "highlightly" else (0, 0))
+        highlightly_highlight_counts = (self._collect_highlightly_highlights(events, daily_limit, now)
+                                        if name == "highlightly" else (0, 0))
         full_horizon = len({i["scope"].split("|")[0] for i in plan}) > 1 or not name.startswith(("api_sports", "thesportsdb"))
         previous_full = previous_data.get("full_discovery_at")
         stamp = now.isoformat()
         scope_success = {scope: last_ok[scope] for scope in planned if scope in last_ok}
         scope_success.update({scope: stamp for scope in succeeded})
         result_cap = {"thesportsdb": 3, "pandascore": 100}.get(name)
-        possible_truncation = result_cap and any(len(rows) >= result_cap for rows in scopes.values())
+        possible_truncation = bool(
+            (result_cap and any(len(rows) >= result_cap for rows in scopes.values()))
+            or (name == "highlightly" and any(row.get("highlightly_coverage_limited")
+                                               for rows in scopes.values() for row in rows))
+        )
         self.store.save_snapshot("sports:" + name, {"events": events, "source_id": name, "complete": "unknown",
                                                     "observed_at": utcnow(), "scopes_ok": sorted(succeeded),
                                                     "scopes_failed": sorted(missing), "scope_errors": errors,
@@ -828,11 +926,296 @@ class Engine:
         if outside:
             summary += f"; {len(outside)} outside the provider plan's dates (not requested again for 3 days)"
         if possible_truncation:
-            summary += f"; results reached the {result_cap}-row limit and may be incomplete"
+            summary += ("; Highlightly's plan response warns that results may be hidden" if name == "highlightly"
+                        else f"; results reached the {result_cap}-row limit and may be incomplete")
+        if name == "highlightly" and any(highlightly_detail_counts):
+            summary += "; match detail %d refreshed%s" % (
+                highlightly_detail_counts[0],
+                "; %d unavailable/deferred" % highlightly_detail_counts[1] if highlightly_detail_counts[1] else "")
+        if name == "highlightly" and any(highlightly_highlight_counts):
+            summary += "; eligible-sport highlights %d refreshed%s" % (
+                highlightly_highlight_counts[0],
+                "; %d unavailable/deferred" % highlightly_highlight_counts[1]
+                if highlightly_highlight_counts[1] else "")
+        if name == "openboxing" and any(openboxing_profile_counts):
+            summary += "; boxer histories %d refreshed%s" % (
+                openboxing_profile_counts[0],
+                "; %d unavailable/deferred" % openboxing_profile_counts[1]
+                if openboxing_profile_counts[1] else "")
         if detail:
             summary += "; " + detail
         self.store.job(name, state, summary)
         return True
+
+    def _collect_highlightly_details(self, events, daily_limit, now):
+        """Fetch a small cache of football match details within the same Highlightly quota.
+
+        Match-by-ID includes events, statistics and venue fields when covered. The eight/day sub-budget leaves room
+        under the app's 80/day ceiling for the seven-day fixtures and later adapters. This is scheduled cached detail,
+        not a live polling lane.
+        """
+        key = self.store.config().get("keys", {}).get("highlightly")
+        if not key:
+            return 0, 0
+        options = self.store.config().get("options", {})
+        selected_sports = set(options.get("highlightly_sports", providers.HIGHLIGHTLY_DEFAULT_SPORTS))
+        selected_leagues = {name.casefold() for name in options.get("highlightly_leagues", providers.HIGHLIGHTLY_DEFAULT_LEAGUES)
+                            if isinstance(name, str)}
+        now = now or datetime.now(timezone.utc)
+        candidates = []
+        for event in events or []:
+            match_id = event.get("highlightly_match_id")
+            if (event.get("source_id") != "highlightly" or not isinstance(match_id, str)
+                    or event.get("highlightly_sport_prefix") not in selected_sports
+                    or str(event.get("competition") or "").casefold() not in selected_leagues
+                    or not re.fullmatch(r"[1-9][0-9]{0,15}", match_id)):
+                continue
+            status = event.get("status_normalized")
+            ttl = (timedelta(minutes=30) if status == "live" else
+                   timedelta(days=7) if status == "finished" else timedelta(hours=12))
+            checked = event.get("highlightly_detail_checked_at")
+            try:
+                if checked and now - datetime.fromisoformat(checked.replace("Z", "+00:00")) < ttl:
+                    continue
+            except (TypeError, ValueError):
+                pass
+            try:
+                start = datetime.fromisoformat(str(event.get("start_utc")).replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                continue
+            delta = (start - now).total_seconds()
+            priority = (0 if status == "live" or -6 * 3600 <= delta <= 48 * 3600 else
+                        1 if status == "finished" and delta >= -72 * 3600 else 2)
+            candidates.append((priority, abs(delta), match_id, event))
+        candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+        usage = self.store.usage()
+        detail_used = usage.get("highlightly_detail", 0)
+        refreshed = unavailable = 0
+        for _, _, match_id, event in candidates:
+            if detail_used >= HIGHLIGHTLY_DETAIL_DAILY_LIMIT or usage.get("highlightly", 0) >= daily_limit:
+                break
+            item = {"url": "%s/football/matches/%s" % (providers.HIGHLIGHTLY_BASE_URL, match_id),
+                    "headers": {"x-rapidapi-key": key, "x-rapidapi-host": providers.HIGHLIGHTLY_RAPIDAPI_HOST},
+                    "scope": "detail:" + match_id, "max_bytes": 1_000_000}
+            try:
+                self._check_sport_backoff("highlightly")
+                self.store.increment("highlightly", daily_limit)
+                self.store.increment("highlightly_detail", HIGHLIGHTLY_DETAIL_DAILY_LIMIT)
+                usage["highlightly"] = usage.get("highlightly", 0) + 1
+                detail_used += 1
+                self._pace("highlightly")
+                raw = self._fetch_sport("highlightly", item, item["url"])
+                detail = providers.highlightly_match_detail(raw, expected_match_id=match_id)
+                available = any(field in detail for field in ("venue", "referee", "statistics", "events", "shots", "top_players"))
+                detail["source"] = "Highlightly"
+                detail["match_id"] = match_id
+                detail["available"] = available
+                detail["observed_at"] = utcnow()
+                event["highlightly_detail"] = detail
+                venue = detail.get("venue") or {}
+                if not event.get("venue") and isinstance(venue.get("name"), str):
+                    event["venue"] = venue["name"]
+                for source_field, target_field in (("city", "venue_city"), ("country", "venue_country"),
+                                                   ("capacity", "venue_capacity")):
+                    if event.get(target_field) in (None, "") and venue.get(source_field) not in (None, ""):
+                        event[target_field] = venue[source_field]
+                        event[target_field + "_source_ids"] = ["highlightly"]
+                refreshed += 1
+            except SAFE_ERRORS as exc:
+                unavailable += 1
+                if getattr(exc, "status", None) == 429 or _sports_failure(exc) == "Provider quota or rate limit":
+                    self._defer_sport("highlightly", exc)
+                    break
+            finally:
+                # An empty or failed lookup is also cached, so uncovered matches do not get retried every run.
+                event["highlightly_detail_checked_at"] = utcnow()
+        return refreshed, unavailable
+
+    def _collect_highlightly_highlights(self, events, daily_limit, now):
+        """Collect a tiny private clip cache from leagues documented as covered on the free tier.
+
+        Football is restricted to the English Championship; cricket and rugby are documented as fully covered.
+        Other sport prefixes are deliberately excluded until their free-tier league allowlists are mapped. The
+        result is first-party app data on the owner's private feed; public feed publication remains fail-closed.
+        """
+        key = self.store.config().get("keys", {}).get("highlightly")
+        if not key:
+            return 0, 0
+        options = self.store.config().get("options", {})
+        selected_sports = set(options.get("highlightly_sports", providers.HIGHLIGHTLY_DEFAULT_SPORTS))
+        selected_leagues = {name.casefold() for name in options.get("highlightly_leagues", providers.HIGHLIGHTLY_DEFAULT_LEAGUES)
+                            if isinstance(name, str)}
+        now = now or datetime.now(timezone.utc)
+        candidates = []
+        for event in events or []:
+            match_id = event.get("highlightly_match_id")
+            competition = event.get("competition")
+            sport_prefix = event.get("highlightly_sport_prefix")
+            free_coverage = (sport_prefix in {"cricket", "rugby"}
+                             or (sport_prefix == "football" and isinstance(competition, str)
+                                 and competition.casefold() == "championship"))
+            if (event.get("source_id") != "highlightly" or not isinstance(competition, str)
+                    or event.get("highlightly_sport_prefix") not in selected_sports
+                    or (sport_prefix == "football" and competition.casefold() not in selected_leagues)
+                    or not free_coverage
+                    or event.get("status_normalized") not in {"live", "finished"}
+                    or not isinstance(match_id, str) or not re.fullmatch(r"[1-9][0-9]{0,15}", match_id)):
+                continue
+            checked = event.get("highlightly_highlights_checked_at")
+            ttl = timedelta(minutes=30) if event.get("status_normalized") == "live" else timedelta(hours=12)
+            try:
+                if checked and now - datetime.fromisoformat(checked.replace("Z", "+00:00")) < ttl:
+                    continue
+            except (TypeError, ValueError):
+                pass
+            try:
+                start = datetime.fromisoformat(str(event.get("start_utc")).replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                start = now
+            candidates.append((0 if event.get("status_normalized") == "live" else 1,
+                               abs((start - now).total_seconds()), match_id, event))
+        candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+        usage = self.store.usage()
+        used = usage.get("highlightly_highlight", 0)
+        refreshed = unavailable = 0
+        for _, _, match_id, event in candidates:
+            if used >= HIGHLIGHTLY_HIGHLIGHT_DAILY_LIMIT or usage.get("highlightly", 0) >= daily_limit:
+                break
+            query = urllib.parse.urlencode({"matchId": match_id, "limit": 10, "offset": 0})
+            item = {"url": "%s/%s/highlights?%s" % (providers.HIGHLIGHTLY_BASE_URL, sport_prefix, query),
+                    "headers": {"x-rapidapi-key": key, "x-rapidapi-host": providers.HIGHLIGHTLY_RAPIDAPI_HOST},
+                    "scope": "highlights:" + match_id, "max_bytes": 1_000_000}
+            try:
+                self._check_sport_backoff("highlightly")
+                self.store.increment("highlightly", daily_limit)
+                self.store.increment("highlightly_highlight", HIGHLIGHTLY_HIGHLIGHT_DAILY_LIMIT)
+                usage["highlightly"] = usage.get("highlightly", 0) + 1
+                used += 1
+                self._pace("highlightly")
+                raw = self._fetch_sport("highlightly", item, item["url"])
+                result = providers.highlightly_match_highlights(raw, expected_match_id=match_id)
+                clips = result["clips"]
+                event["highlightly_highlights"] = {"source": "Highlightly", "match_id": match_id,
+                                                    "sport": sport_prefix,
+                                                    "available": bool(clips), "observed_at": utcnow(),
+                                                    "coverage_limited": result["coverage_limited"],
+                                                    "unverified_excluded": result["unverified_excluded"],
+                                                    "clips": clips}
+                refreshed += 1
+            except SAFE_ERRORS as exc:
+                unavailable += 1
+                if getattr(exc, "status", None) == 429 or _sports_failure(exc) == "Provider quota or rate limit":
+                    self._defer_sport("highlightly", exc)
+                    break
+            finally:
+                event["highlightly_highlights_checked_at"] = utcnow()
+        return refreshed, unavailable
+
+    def _collect_openboxing_profiles(self, events, daily_limit, now):
+        """Refresh a tiny cached sample of world-title histories for scheduled bouts.
+
+        Heavyweight title bouts rank first, followed by other upcoming world-title bouts. Two profile calls/day share
+        Open Boxing's existing four-call ceiling with the scheduled-bouts request. This is not a full professional
+        record: Open Boxing documents champion profiles as world-title bouts/reigns only.
+        """
+        now = now or datetime.now(timezone.utc)
+        profiles_by_id = {}
+        profile_checks = {}
+        eligible_by_id = {}
+        for event in events or []:
+            if event.get("source_id") != "openboxing":
+                continue
+            detail = event.get("boxing_detail") if isinstance(event.get("boxing_detail"), dict) else {}
+            boxers = detail.get("boxers") if isinstance(detail.get("boxers"), list) else []
+            cached = detail.get("profiles") if isinstance(detail.get("profiles"), list) else []
+            checks = event.get("boxing_profile_checks") if isinstance(event.get("boxing_profile_checks"), dict) else {}
+            for champion_id, stamp in checks.items():
+                if isinstance(champion_id, str) and isinstance(stamp, str):
+                    profile_checks[champion_id] = stamp
+            for profile in cached:
+                if isinstance(profile, dict) and isinstance(profile.get("champion_id"), str):
+                    profiles_by_id[profile["champion_id"]] = profile
+            weight = str(event.get("weight_class") or "").casefold()
+            priority = 0 if weight == "heavyweight" else 1
+            try:
+                start = datetime.fromisoformat(str(event.get("start_utc")).replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                start = now
+            for boxer in boxers:
+                champion_id = boxer.get("champion_id") if isinstance(boxer, dict) else None
+                if not isinstance(champion_id, str) or not re.fullmatch(r"[1-9][0-9]{0,11}", champion_id):
+                    continue
+                eligible_by_id.setdefault(champion_id, (priority, abs((start - now).total_seconds()), boxer))
+
+        candidates = []
+        ttl = timedelta(days=7)
+        for champion_id, order in eligible_by_id.items():
+            cached = profiles_by_id.get(champion_id)
+            try:
+                cache_stamp = profile_checks.get(champion_id) or (cached.get("checked_at") if cached else None)
+                cache_ttl = ttl if cached and cached.get("available") is True else timedelta(hours=24)
+                if cache_stamp and now - datetime.fromisoformat(cache_stamp.replace("Z", "+00:00")) < cache_ttl:
+                    continue
+            except (TypeError, ValueError, AttributeError):
+                pass
+            candidates.append((*order[:2], champion_id, order[2]))
+        candidates.sort(key=lambda row: (row[0], row[1], row[2]))
+        usage = self.store.usage()
+        used = usage.get("openboxing_profile", 0)
+        refreshed = unavailable = 0
+        for _, _, champion_id, _ in candidates:
+            if used >= OPENBOXING_PROFILE_DAILY_LIMIT or usage.get("openboxing", 0) >= daily_limit:
+                break
+            item = {"url": "%s/champions/%s/index.json" % (providers.OPENBOXING_API_BASE_URL, champion_id),
+                    "headers": {}, "scope": "champion:" + champion_id, "max_bytes": 1_500_000}
+            try:
+                self._check_sport_backoff("openboxing")
+                self.store.increment("openboxing", daily_limit)
+                self.store.increment("openboxing_profile", OPENBOXING_PROFILE_DAILY_LIMIT)
+                usage["openboxing"] = usage.get("openboxing", 0) + 1
+                used += 1
+                self._pace("openboxing")
+                raw = self._fetch_sport("openboxing", item, item["url"])
+                profile = providers.openboxing_champion_profile(raw, expected_champion_id=champion_id)
+                profile["checked_at"] = utcnow()
+                profiles_by_id[champion_id] = profile
+                profile_checks[champion_id] = profile["checked_at"]
+                refreshed += 1
+            except SAFE_ERRORS as exc:
+                unavailable += 1
+                old_profile = profiles_by_id.get(champion_id)
+                if not isinstance(old_profile, dict) or old_profile.get("available") is not True:
+                    profiles_by_id[champion_id] = {"source": "Open Boxing", "champion_id": champion_id,
+                                                   "record_scope": "world_title_bouts_only", "request_succeeded": False,
+                                                   "available": False,
+                                                   "recent_bouts": [], "reigns": [], "record": {},
+                                                   "checked_at": utcnow()}
+                profile_checks[champion_id] = utcnow()
+                if getattr(exc, "status", None) == 429 or _sports_failure(exc) == "Provider quota or rate limit":
+                    self._defer_sport("openboxing", exc)
+                    break
+
+        for event in events or []:
+            if event.get("source_id") != "openboxing":
+                continue
+            detail = event.get("boxing_detail") if isinstance(event.get("boxing_detail"), dict) else {}
+            boxers = detail.get("boxers") if isinstance(detail.get("boxers"), list) else []
+            profiles = []
+            for boxer in boxers:
+                champion_id = boxer.get("champion_id") if isinstance(boxer, dict) else None
+                if isinstance(champion_id, str) and champion_id in profiles_by_id:
+                    profiles.append(profiles_by_id[champion_id])
+            if profiles:
+                detail["profiles"] = profiles
+                detail["profile_history_scope"] = "world_title_bouts_only"
+            checks = event.get("boxing_profile_checks")
+            checks = checks if isinstance(checks, dict) else {}
+            event["boxing_profile_checks"] = checks | {
+                boxer.get("champion_id"): profile_checks[boxer["champion_id"]]
+                for boxer in boxers if isinstance(boxer, dict)
+                and isinstance(boxer.get("champion_id"), str)
+                and boxer["champion_id"] in profile_checks}
+        return refreshed, unavailable
 
     def _reserve_epg(self, name, *, scheduled=False):
         now = datetime.now(timezone.utc)

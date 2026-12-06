@@ -303,6 +303,7 @@ TEAM_TAG_POINTS = {"team:england": 20, "team:england_women": 20, "team:great_bri
                    "team:northern_ireland": 15, "team:ireland": 15}
 OTHER_TEAM_TAG_POINTS = 5
 PPV_POINTS = 25
+HEAVYWEIGHT_TITLE_POINTS = 15
 FEATURED_COMPETITION_POINTS = 5
 RANK_SESSION_POINTS = {"race": 10, "qualifying": 5, "sprint": 5, "sprint_qualifying": 3, "practice1": -10,
                        "practice2": -10, "practice3": -10}
@@ -310,11 +311,13 @@ FEATURED_COUNT = 10
 
 RANK_RULE = (
     "feature_rank = clamp(0..100, sport_weight + competition_points + featured_competition + team_points + ppv + "
+    "heavyweight_title + "
     "corroboration + link + session - penalties). sport_weight 0-20 per sport (football 20, rugby union and motorsport "
     "16, cricket/tennis/boxing 14, ... other sports 3). competition_points = max(0, 40 - category_priority) for a named "
     "category (id not ending '.other'), else 0; +5 when competition_id is in display_policy.featured_competition_ids. "
     "team_points: team:england, england_women, great_britain, lions 20; scotland, wales, northern_ireland, ireland "
-    "(and their women's sides) 15; any other team:* tag 5; ppv +25. +5 when corroboration >= 2. +5 when a "
+    "(and their women's sides) 15; any other team:* tag 5; ppv +25; heavyweight +15 for category boxing.world_title. "
+    "+5 when corroboration >= 2. +5 when a "
     "broadcast link has binds=true, else +2 when there is any link. F1 sessions: race +10, qualifying/sprint +5, "
     "sprint qualifying +3, practice -10. Penalties: -10 when start_precision is date_only or time_tbc, -15 when "
     "tier is extra. Ties are broken by start_utc, then id.")
@@ -336,6 +339,9 @@ def feature_rank(row):
     team = [TEAM_TAG_POINTS.get(t, OTHER_TEAM_TAG_POINTS) for t in tags if t.startswith("team:")]
     points += max(team) if team else 0
     points += PPV_POINTS if "ppv" in tags else 0
+    if sport == "boxing" and category == "boxing.world_title" \
+            and taxonomy.norm(str(row.get("weight_class") or "")) == "heavyweight":
+        points += HEAVYWEIGHT_TITLE_POINTS
     corroboration = row.get("corroboration")
     points += 5 if isinstance(corroboration, int) and corroboration >= 2 else 0
     links = row.get("broadcast_links") or []

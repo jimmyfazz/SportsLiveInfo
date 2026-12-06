@@ -520,6 +520,22 @@ def merge_events(events):
                               and isinstance(row.get("highlight_url"), str)), None)
         if highlight_row:
             primary["highlight_url"] = highlight_row["highlight_url"]
+        highlightly_detail_row = next((row for row in rows if row.get("source_id") == "highlightly"
+                                       and isinstance(row.get("highlightly_detail"), dict)
+                                       and row["highlightly_detail"]), None)
+        if highlightly_detail_row:
+            # Provider-specific rich detail remains local/private; feed.py decides whether to serialize it.
+            primary["highlightly_detail"] = highlightly_detail_row["highlightly_detail"]
+        highlightly_clips_row = next((row for row in rows if row.get("source_id") == "highlightly"
+                                       and isinstance(row.get("highlightly_highlights"), dict)
+                                       and row["highlightly_highlights"]), None)
+        if highlightly_clips_row:
+            primary["highlightly_highlights"] = highlightly_clips_row["highlightly_highlights"]
+        openboxing_row = next((row for row in rows if row.get("source_id") == "openboxing"
+                               and isinstance(row.get("boxing_detail"), dict) and row["boxing_detail"]), None)
+        if openboxing_row:
+            # Open Boxing's title metadata is local/private until its data licence is resolved.
+            primary["boxing_detail"] = openboxing_row["boxing_detail"]
         def aligned_detail(source_id, field, orienter=_orient_score_detail):
             source = next((row for row in rows if row.get("source_id") == source_id
                            and isinstance(row.get(field), dict)), None)
