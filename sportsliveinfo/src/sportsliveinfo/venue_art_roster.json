@@ -1,0 +1,4387 @@
+{
+  "schema": "sli.venue-art-roster/1",
+  "source": {
+    "archive_name": "KIP-all-tranches-images-and-maps.zip",
+    "archive_sha256": "d6e6ffae749f387032f179a61ec032cd2df93f5ccc2ee77f89320db17820e49f",
+    "roster_archive_name": "venue-art-cgi-collated-drafts.zip",
+    "roster_archive_sha256": "a9040a585ee3791eabdb95b867866764c51ef7db50809db1ca441bf4408e1952",
+    "art_files_mapped": 200,
+    "venue_count": 200,
+    "primary_count": 166,
+    "alternate_count": 34,
+    "no_art_count": 34,
+    "identity_rule": "exact normalized roster alias only; no fuzzy or home-venue inference"
+  },
+  "venues": [
+    {
+      "venue_id": "venue.wembley-stadium",
+      "slug": "wembley-stadium",
+      "display_name": "Wembley Stadium",
+      "sport_group": "Football",
+      "aliases": [
+        "Wembley Stadium",
+        "wembley stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/wembley-stadium.png",
+          "role": "primary",
+          "sha256": "edb9e92e40f8f9616eabe4d4edc77d59ffa5b700992f80ab6d11775261cbda39",
+          "bytes": 2832878,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "wembley-stadium"
+        },
+        {
+          "path": "review-variants/wembley-stadium-first-sample.png",
+          "role": "alternate",
+          "sha256": "9142fae19f155c672d04f27a40c6b86dde13151513cc5b0d813f091e5d589e05",
+          "bytes": 2654579,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "wembley-stadium-first-sample"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.anfield",
+      "slug": "anfield",
+      "display_name": "Anfield",
+      "sport_group": "Football",
+      "aliases": [
+        "Anfield",
+        "anfield"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/anfield.png",
+          "role": "primary",
+          "sha256": "bb2c121e6cad877eafeb6b6727536aa17aa86726e7740290a1afcb7928298b63",
+          "bytes": 2407661,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "anfield"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.santiago-bernabeu",
+      "slug": "santiago-bernabeu",
+      "display_name": "Santiago Bernabéu",
+      "sport_group": "Football",
+      "aliases": [
+        "Santiago Bernabéu",
+        "santiago bernabeu"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/santiago-bernabeu.png",
+          "role": "primary",
+          "sha256": "590017826ac268dbf009b85933e9ba470f1a8a51e2027591688d2d07d385170e",
+          "bytes": 2874602,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "santiago-bernabeu"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.tottenham-hotspur-stadium",
+      "slug": "tottenham-hotspur-stadium",
+      "display_name": "Tottenham Hotspur Stadium",
+      "sport_group": "American football; Football",
+      "aliases": [
+        "Tottenham Hotspur Stadium",
+        "tottenham hotspur stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/tottenham-hotspur-stadium.png",
+          "role": "primary",
+          "sha256": "00c36ced6583d7469bf374786367e42a076647468da8a284d8be0063bb51df41",
+          "bytes": 2636834,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "tottenham-hotspur-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.old-trafford",
+      "slug": "old-trafford",
+      "display_name": "Old Trafford",
+      "sport_group": "Football",
+      "aliases": [
+        "Old Trafford",
+        "old trafford"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/old-trafford.png",
+          "role": "primary",
+          "sha256": "9480201ad7f1b9ea6146d8a2b7c8d3ec6ac8568de2e70ec336fe1b9f5bd5a7b3",
+          "bytes": 2384788,
+          "width": 1671,
+          "height": 941,
+          "variant_id": "old-trafford"
+        },
+        {
+          "path": "review-variants/old-trafford-archive-interior.png",
+          "role": "alternate",
+          "sha256": "ace7f4e4ae8567674c4c8ddae58c99480beb08b840ea2036bc669ad3672e2d4d",
+          "bytes": 3147963,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "old-trafford-archive-interior"
+        },
+        {
+          "path": "review-variants/old-trafford-east-stand.png",
+          "role": "alternate",
+          "sha256": "625c5290244ac91514de5241bac13d59e02ab9e5e83800bf2ba7604b4e5d594a",
+          "bytes": 2475273,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "old-trafford-east-stand"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.emirates-stadium",
+      "slug": "emirates-stadium",
+      "display_name": "Emirates Stadium",
+      "sport_group": "Football",
+      "aliases": [
+        "Emirates Stadium",
+        "emirates stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/emirates-stadium.png",
+          "role": "primary",
+          "sha256": "aae0384499685f9a5943b89b9da344305006674f4a2c2a22e2da55d888a8a21d",
+          "bytes": 2394613,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "emirates-stadium"
+        },
+        {
+          "path": "review-variants/emirates-stadium-heroes-facade.png",
+          "role": "alternate",
+          "sha256": "c3345279118dfd1267901c77e12526e9d7f3b7737e8152b2a84f91b6ebf0c036",
+          "bytes": 2456815,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "emirates-stadium-heroes-facade"
+        },
+        {
+          "path": "review-variants/emirates-stadium-tour-interior.png",
+          "role": "alternate",
+          "sha256": "23f68cb6675b707ee19a66e0a6f68b3fc918716b8c3a18bf45ba9d858124a4de",
+          "bytes": 2755109,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "emirates-stadium-tour-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.city-ground",
+      "slug": "city-ground",
+      "display_name": "City Ground",
+      "sport_group": "Football",
+      "aliases": [
+        "City Ground",
+        "city ground"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/city-ground.png",
+          "role": "primary",
+          "sha256": "5ea928cdf1462f87c104d0774504f4d66d64ef7bad465f9906a97d793776a4e3",
+          "bytes": 2483667,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "city-ground"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.etihad-stadium",
+      "slug": "etihad-stadium",
+      "display_name": "Etihad Stadium",
+      "sport_group": "Football",
+      "aliases": [
+        "Etihad Stadium",
+        "etihad stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/etihad-stadium.png",
+          "role": "primary",
+          "sha256": "a19b5cb7bcb0a4c25175d05b762957e5ad00704902923c30c73236690d1132af",
+          "bytes": 2490886,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "etihad-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.stamford-bridge",
+      "slug": "stamford-bridge",
+      "display_name": "Stamford Bridge",
+      "sport_group": "Football",
+      "aliases": [
+        "Stamford Bridge",
+        "stamford bridge"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/stamford-bridge.png",
+          "role": "primary",
+          "sha256": "7ce4483fc49c7592a0e1a1913df09d2b20bd0107f073ad7eeb219f690a8394d5",
+          "bytes": 3019005,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "stamford-bridge"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.st-james-park",
+      "slug": "st-james-park",
+      "display_name": "St James' Park",
+      "sport_group": "Football",
+      "aliases": [
+        "St James' Park",
+        "st james park"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/st-james-park.png",
+          "role": "primary",
+          "sha256": "c26aea11780dca6480435c76c3815fcab9e28f8f517b686ff234adddb67d6050",
+          "bytes": 3227152,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "st-james-park"
+        },
+        {
+          "path": "review-variants/st-james-park-interior.png",
+          "role": "alternate",
+          "sha256": "f74c84acafef3e83d5ec1295c34589abca409700d769c3f19f9f26d837028edf",
+          "bytes": 2907143,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "st-james-park-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.villa-park",
+      "slug": "villa-park",
+      "display_name": "Villa Park",
+      "sport_group": "Football",
+      "aliases": [
+        "Villa Park",
+        "villa park"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/villa-park.png",
+          "role": "primary",
+          "sha256": "106309687a97298bc3de8c166390077c7c3155dff23fc6782c9362794eb6d5ce",
+          "bytes": 3102701,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "villa-park"
+        },
+        {
+          "path": "review-variants/villa-park-holte-end-interior.png",
+          "role": "alternate",
+          "sha256": "9f875104b6c9ffe3a6ee26fb6fd7fa6e7f569f1178582fb8f10e630668789a22",
+          "bytes": 2750128,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "villa-park-holte-end-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.spotify-camp-nou",
+      "slug": "spotify-camp-nou",
+      "display_name": "Spotify Camp Nou",
+      "sport_group": "Football",
+      "aliases": [
+        "Spotify Camp Nou",
+        "spotify camp nou"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/spotify-camp-nou.png",
+          "role": "primary",
+          "sha256": "e4159875be1884c88e406b42039e4ff4f79b56120943b2a446f7c93f7c59ff65",
+          "bytes": 2942807,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "spotify-camp-nou"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.metropolitano-stadium",
+      "slug": "metropolitano-stadium",
+      "display_name": "Metropolitano Stadium",
+      "sport_group": "Football",
+      "aliases": [
+        "Metropolitano Stadium",
+        "metropolitano stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/metropolitano-stadium.png",
+          "role": "primary",
+          "sha256": "635c2e884bdb5d2e80d622352689f73c7103be03aa7669e8577c1449181e2a6d",
+          "bytes": 2950456,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "metropolitano-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.san-siro-stadio-giuseppe-meazza",
+      "slug": "san-siro-stadio-giuseppe-meazza",
+      "display_name": "San Siro (Stadio Giuseppe Meazza)",
+      "sport_group": "Football",
+      "aliases": [
+        "San Siro (Stadio Giuseppe Meazza)",
+        "san siro stadio giuseppe meazza",
+        "San Siro",
+        "Stadio Giuseppe Meazza",
+        "Giuseppe Meazza Stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/san-siro-stadio-giuseppe-meazza.png",
+          "role": "primary",
+          "sha256": "039d0e6173946dcb93f14667e1c87b2b8cd40882d04fbcc3bbb5232c9daee2e7",
+          "bytes": 3245037,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "san-siro-stadio-giuseppe-meazza"
+        },
+        {
+          "path": "review-variants/san-siro-webuild-interior.png",
+          "role": "alternate",
+          "sha256": "7de8a6b318e9f93591038bfff0984f5c872604e2842fbc2b639904e666c564e7",
+          "bytes": 3323496,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "san-siro-webuild-interior"
+        }
+      ],
+      "alias_review": "owner-confirmed canonical venue identity"
+    },
+    {
+      "venue_id": "venue.allianz-stadium",
+      "slug": "allianz-stadium",
+      "display_name": "Allianz Stadium",
+      "sport_group": "Football",
+      "aliases": [
+        "Allianz Stadium",
+        "allianz stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/allianz-stadium.png",
+          "role": "primary",
+          "sha256": "eab85ece3c58d47e4cbb0f2a28f21acef70c4a91426e7235340093f45d7cd1c1",
+          "bytes": 2980294,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "allianz-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.stadio-olimpico",
+      "slug": "stadio-olimpico",
+      "display_name": "Stadio Olimpico",
+      "sport_group": "Football",
+      "aliases": [
+        "Stadio Olimpico",
+        "stadio olimpico"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/stadio-olimpico.png",
+          "role": "primary",
+          "sha256": "c9e5336b0c2b8ef263d8eb5ffa503056d7dfabffb1e0be35c523291342be2b1b",
+          "bytes": 2549761,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "stadio-olimpico"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.allianz-arena",
+      "slug": "allianz-arena",
+      "display_name": "Allianz Arena",
+      "sport_group": "Football",
+      "aliases": [
+        "Allianz Arena",
+        "allianz arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/allianz-arena.png",
+          "role": "primary",
+          "sha256": "d36569a862b60ead62187781c01c21af90c3346c108892b4c04453e7d2509639",
+          "bytes": 2080014,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "allianz-arena"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.signal-iduna-park",
+      "slug": "signal-iduna-park",
+      "display_name": "Signal Iduna Park",
+      "sport_group": "Football",
+      "aliases": [
+        "Signal Iduna Park",
+        "signal iduna park"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/signal-iduna-park.png",
+          "role": "primary",
+          "sha256": "9f05f1d6fa876652af0007f0eaa8ee0bd19673f09e0be1860a9a0dd45e24232d",
+          "bytes": 2626322,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "signal-iduna-park"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.parc-des-princes",
+      "slug": "parc-des-princes",
+      "display_name": "Parc des Princes",
+      "sport_group": "Football",
+      "aliases": [
+        "Parc des Princes",
+        "parc des princes"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/parc-des-princes.png",
+          "role": "primary",
+          "sha256": "d5833947f179c7bbf35189c7b2b0ca3c9c97a18cddab2fc073e79df7d0cd83b8",
+          "bytes": 2607741,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "parc-des-princes"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.johan-cruijff-arena",
+      "slug": "johan-cruijff-arena",
+      "display_name": "Johan Cruijff ArenA",
+      "sport_group": "Football",
+      "aliases": [
+        "Johan Cruijff ArenA",
+        "johan cruijff arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/johan-cruijff-arena.png",
+          "role": "primary",
+          "sha256": "3b872dbb3f14c8954ca5f2f58be0a8c9a861b9bbd69cd750f90648b2e149f7a2",
+          "bytes": 2867634,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "johan-cruijff-arena"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.estadio-da-luz",
+      "slug": "estadio-da-luz",
+      "display_name": "Estádio da Luz",
+      "sport_group": "Football",
+      "aliases": [
+        "Estádio da Luz",
+        "estadio da luz"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/estadio-da-luz.png",
+          "role": "primary",
+          "sha256": "3ab1807bea3389aa752eda4b8573259f1886e4cab1b4adaf6b3e73d543757a15",
+          "bytes": 2872550,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "estadio-da-luz"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.murrayfield",
+      "slug": "murrayfield",
+      "display_name": "Murrayfield",
+      "sport_group": "Rugby union",
+      "aliases": [
+        "Murrayfield",
+        "murrayfield"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/murrayfield.png",
+          "role": "primary",
+          "sha256": "1102a3bf5883ee83274ec26422b1b2dd2a4374cf07843c827dab2f81e238b3c8",
+          "bytes": 2444137,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "murrayfield"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.principality-stadium",
+      "slug": "principality-stadium",
+      "display_name": "Principality Stadium",
+      "sport_group": "Rugby union",
+      "aliases": [
+        "Principality Stadium",
+        "principality stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/principality-stadium.png",
+          "role": "primary",
+          "sha256": "2f4dc0c83aa2135043307b5818dfb6489a95cd0095ad46ba5e50145ed79a1903",
+          "bytes": 2418335,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "principality-stadium"
+        },
+        {
+          "path": "images/principality-stadium-boxing.png",
+          "role": "alternate",
+          "sha256": "611eca4201ddfc25a4eec0d071b7bae117a30cb7782b41c492c6e10d51091184",
+          "bytes": 2790461,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "principality-stadium-boxing"
+        },
+        {
+          "path": "review-variants/principality-stadium-interior.png",
+          "role": "alternate",
+          "sha256": "61c7ec6a49940f7bd97a584a5fce93fecb08a334f66488ff94aefa8f13cd7cce",
+          "bytes": 2655711,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "principality-stadium-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.aviva-stadium",
+      "slug": "aviva-stadium",
+      "display_name": "Aviva Stadium",
+      "sport_group": "Rugby union",
+      "aliases": [
+        "Aviva Stadium",
+        "aviva stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/aviva-stadium.png",
+          "role": "primary",
+          "sha256": "5011c26c69c21fcb84d210ab02ab1c1ad99f5b00925e1819d3b48cca6bb1a001",
+          "bytes": 3097575,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "aviva-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.headingley",
+      "slug": "headingley",
+      "display_name": "Headingley",
+      "sport_group": "Rugby league",
+      "aliases": [
+        "Headingley",
+        "headingley"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/headingley.png",
+          "role": "primary",
+          "sha256": "d2d40db408b2f328b86cf74bf703278c1c1cbd7343a6d29b8cb729c14335e90e",
+          "bytes": 2582273,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "headingley"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.mkm-stadium",
+      "slug": "mkm-stadium",
+      "display_name": "MKM Stadium",
+      "sport_group": "Rugby league",
+      "aliases": [
+        "MKM Stadium",
+        "mkm stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/mkm-stadium.png",
+          "role": "primary",
+          "sha256": "396405a0da69a49c3332ac8a5e0163c99e04bce05a31a305f97e599aac39f074",
+          "bytes": 2449524,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "mkm-stadium"
+        },
+        {
+          "path": "images/mkm-stadium-interior.png",
+          "role": "alternate",
+          "sha256": "bc5a22615dd38ba7c200b4a83932a7df2ad1a012902841d88187bfa57d537c60",
+          "bytes": 3291112,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "mkm-stadium-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.totally-wicked-stadium",
+      "slug": "totally-wicked-stadium",
+      "display_name": "Totally Wicked Stadium",
+      "sport_group": "Rugby league",
+      "aliases": [
+        "Totally Wicked Stadium",
+        "totally wicked stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/totally-wicked-stadium.png",
+          "role": "primary",
+          "sha256": "a4a1142d3f475fdfa3e659fac9f415c39a764f4f914bce2efb6094eb7d8da951",
+          "bytes": 3511215,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "totally-wicked-stadium"
+        },
+        {
+          "path": "images/totally-wicked-stadium-interior.png",
+          "role": "alternate",
+          "sha256": "1f8ad9529199cadb2e59f31fad678bad2eee4c0483734cddfaef193866dd8993",
+          "bytes": 2815399,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "totally-wicked-stadium-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.lord-s",
+      "slug": "lord-s",
+      "display_name": "Lord's",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Lord's",
+        "lord s"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/lord-s.png",
+          "role": "primary",
+          "sha256": "3a73584a7335705742c57243ffb885a7d593190ad09c2c6024f283f55b5af4c4",
+          "bytes": 2449334,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "lord-s"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.melbourne-cricket-ground",
+      "slug": "melbourne-cricket-ground",
+      "display_name": "Melbourne Cricket Ground",
+      "sport_group": "Australian rules football; Cricket",
+      "aliases": [
+        "Melbourne Cricket Ground",
+        "melbourne cricket ground"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/melbourne-cricket-ground.png",
+          "role": "primary",
+          "sha256": "8f2dcd75c562c9b2bc328ec496c4ce0286a8ca6de2795c8cdfa69db060bc9bd7",
+          "bytes": 2303963,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "melbourne-cricket-ground"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.eden-gardens",
+      "slug": "eden-gardens",
+      "display_name": "Eden Gardens",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Eden Gardens",
+        "eden gardens"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/eden-gardens.png",
+          "role": "primary",
+          "sha256": "cc673ce35c68d27cd7f27e0480b4f7ec229e71c3d08fc172ef49e307df73d327",
+          "bytes": 2158922,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "eden-gardens"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.wimbledon-centre-court",
+      "slug": "wimbledon-centre-court",
+      "display_name": "Wimbledon Centre Court",
+      "sport_group": "Tennis",
+      "aliases": [
+        "Wimbledon Centre Court",
+        "wimbledon centre court"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/wimbledon-centre-court.png",
+          "role": "primary",
+          "sha256": "1732114ff86f19e6370855faf405fec7f17d22cacddb459778e514a8fd5d2896",
+          "bytes": 2611155,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "wimbledon-centre-court"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.roland-garros-philippe-chatrier",
+      "slug": "roland-garros-philippe-chatrier",
+      "display_name": "Roland-Garros Philippe-Chatrier",
+      "sport_group": "Tennis",
+      "aliases": [
+        "Roland-Garros Philippe-Chatrier",
+        "roland garros philippe chatrier"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/roland-garros-philippe-chatrier.png",
+          "role": "primary",
+          "sha256": "b70d75c07bead17e9f8af3eb8df84e0bf8dabccf9d35fc6ba39ea5502164cf42",
+          "bytes": 2501055,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "roland-garros-philippe-chatrier"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.arthur-ashe-stadium",
+      "slug": "arthur-ashe-stadium",
+      "display_name": "Arthur Ashe Stadium",
+      "sport_group": "Tennis",
+      "aliases": [
+        "Arthur Ashe Stadium",
+        "arthur ashe stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/arthur-ashe-stadium.png",
+          "role": "primary",
+          "sha256": "4b150e83a5d1de3a3022587f49469121240ea99c138cf785beabe0f0a9cb39cb",
+          "bytes": 2552188,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "arthur-ashe-stadium"
+        },
+        {
+          "path": "review-variants/arthur-ashe-stadium-interior.png",
+          "role": "alternate",
+          "sha256": "320862953039ef85517e62e07abc967e8c61c505737e2a6c1a2351420c9e19b7",
+          "bytes": 2506115,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "arthur-ashe-stadium-interior"
+        },
+        {
+          "path": "review-variants/arthur-ashe-stadium-lettered.png",
+          "role": "alternate",
+          "sha256": "43454022ed11d8639513acdc3e6a830aae36c407713573c9ebc6c1c064079e83",
+          "bytes": 2426071,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "arthur-ashe-stadium-lettered"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.silverstone",
+      "slug": "silverstone",
+      "display_name": "Silverstone",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Silverstone",
+        "silverstone"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/silverstone.png",
+          "role": "primary",
+          "sha256": "682ba38ad5ddbd0ab9f4c9ac5c3438fdadbc865cfd71b9b213f7a01a52259907",
+          "bytes": 2528866,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "silverstone"
+        },
+        {
+          "path": "review-variants/silverstone-hamilton-straight-lettered.png",
+          "role": "alternate",
+          "sha256": "474d7dbf1d09102d8c51610489637ee84b61d05cfe875dc4de520fda3941e94f",
+          "bytes": 2413488,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "silverstone-hamilton-straight-lettered"
+        },
+        {
+          "path": "review-variants/silverstone-hamilton-straight.png",
+          "role": "alternate",
+          "sha256": "6a3f850bb285c16280bfb168c7d67f1e042328d723dba097f71081f51b2873d1",
+          "bytes": 2580596,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "silverstone-hamilton-straight"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.circuit-de-monaco",
+      "slug": "circuit-de-monaco",
+      "display_name": "Circuit de Monaco",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Circuit de Monaco",
+        "circuit de monaco"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/circuit-de-monaco.png",
+          "role": "primary",
+          "sha256": "f5468e50db63824e74ad9abaa303568eaabfa50a180fa6e0d8f19672957a2f4a",
+          "bytes": 3385515,
+          "width": 1672,
+          "height": 940,
+          "variant_id": "circuit-de-monaco"
+        },
+        {
+          "path": "review-variants/circuit-de-monaco-fairmont-first.png",
+          "role": "alternate",
+          "sha256": "0956ee412b85cd8dee1c5602495c98003945da3ecc4a638b86bbc9948e55fdfe",
+          "bytes": 3319724,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "circuit-de-monaco-fairmont-first"
+        },
+        {
+          "path": "review-variants/circuit-de-monaco-tabac.png",
+          "role": "alternate",
+          "sha256": "caf5d46c7bbda17de0fc1e7916c770eb5666a44719c73d1bafb5270b6329a8af",
+          "bytes": 2747253,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "circuit-de-monaco-tabac"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.monza",
+      "slug": "monza",
+      "display_name": "Monza",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Monza",
+        "monza"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/monza.png",
+          "role": "primary",
+          "sha256": "ddd1d2085a071a77237327337048a51e98aa213651f023961c89b3b75fda6494",
+          "bytes": 2535568,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "monza"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.le-mans",
+      "slug": "le-mans",
+      "display_name": "Le Mans",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Le Mans",
+        "le mans"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/le-mans.png",
+          "role": "primary",
+          "sha256": "b37b08512944fbf69ee23fe1cb368bfc40b7219cc609536a5a06ba050e18a556",
+          "bytes": 2768822,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "le-mans"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.madison-square-garden",
+      "slug": "madison-square-garden",
+      "display_name": "Madison Square Garden",
+      "sport_group": "Basketball; Boxing; Ice hockey; MMA",
+      "aliases": [
+        "Madison Square Garden",
+        "madison square garden"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/madison-square-garden.png",
+          "role": "primary",
+          "sha256": "78db5033f8743530052016f5c68ad1c609e1003d2b2af9a7931f93dbff14683a",
+          "bytes": 2394777,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "madison-square-garden"
+        },
+        {
+          "path": "review-variants/madison-square-garden-boxing.png",
+          "role": "alternate",
+          "sha256": "f1d797d8f383a021f3042b2985dd9ad2db1e29a79212251eb1aed689eaaae996",
+          "bytes": 2398635,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "madison-square-garden-boxing"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.t-mobile-arena",
+      "slug": "t-mobile-arena",
+      "display_name": "T-Mobile Arena",
+      "sport_group": "Boxing; MMA",
+      "aliases": [
+        "T-Mobile Arena",
+        "t mobile arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/t-mobile-arena.png",
+          "role": "primary",
+          "sha256": "9a94f1866b991a3bb3a11d848513f562b69b6d820706ea1596163caf0499ee64",
+          "bytes": 2409535,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "t-mobile-arena"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.the-o2",
+      "slug": "the-o2",
+      "display_name": "The O2",
+      "sport_group": "Boxing",
+      "aliases": [
+        "The O2",
+        "the o2"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/the-o2.png",
+          "role": "primary",
+          "sha256": "e4f365b97b14e4d3a007c80736c37c4dfdde6c475aec46dac2c36fca5909eb8e",
+          "bytes": 2110371,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "the-o2"
+        },
+        {
+          "path": "review-variants/the-o2-boxing.png",
+          "role": "alternate",
+          "sha256": "929fd5dc00ac00286fb0a70683e57b9a18151d17b7682de28ad5ddcb42700950",
+          "bytes": 2467843,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "the-o2-boxing"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.ufc-apex",
+      "slug": "ufc-apex",
+      "display_name": "UFC Apex",
+      "sport_group": "MMA",
+      "aliases": [
+        "UFC Apex",
+        "ufc apex"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.st-andrews-old-course",
+      "slug": "st-andrews-old-course",
+      "display_name": "St Andrews Old Course",
+      "sport_group": "Golf",
+      "aliases": [
+        "St Andrews Old Course",
+        "st andrews old course"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/st-andrews-old-course.png",
+          "role": "primary",
+          "sha256": "ca2f7f6928aefa70a09754cb47a12fe7e85f99779de324311f70eadba3327b4e",
+          "bytes": 2374864,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "st-andrews-old-course"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.augusta-national",
+      "slug": "augusta-national",
+      "display_name": "Augusta National",
+      "sport_group": "Golf",
+      "aliases": [
+        "Augusta National",
+        "augusta national"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/augusta-national.png",
+          "role": "primary",
+          "sha256": "3a0e989cbe8ca8194bfedba08b49b90dbaa0285e99c30adff8969b79e2474be8",
+          "bytes": 2831954,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "augusta-national"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.pebble-beach",
+      "slug": "pebble-beach",
+      "display_name": "Pebble Beach",
+      "sport_group": "Golf",
+      "aliases": [
+        "Pebble Beach",
+        "pebble beach"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/pebble-beach.png",
+          "role": "primary",
+          "sha256": "a3b118f6ea087bbfaf322dc4eca421c3203b0773a5d065ac35f8dd74ff577aa6",
+          "bytes": 2457513,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "pebble-beach"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.alexandra-palace",
+      "slug": "alexandra-palace",
+      "display_name": "Alexandra Palace",
+      "sport_group": "Darts; Snooker",
+      "aliases": [
+        "Alexandra Palace",
+        "alexandra palace"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/alexandra-palace.png",
+          "role": "primary",
+          "sha256": "108b1c7d54f7241958c5a06af2a0a921883d89b71b466ed6664b711975626757",
+          "bytes": 3064895,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "alexandra-palace"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.winter-gardens-blackpool",
+      "slug": "winter-gardens-blackpool",
+      "display_name": "Winter Gardens Blackpool",
+      "sport_group": "Darts",
+      "aliases": [
+        "Winter Gardens Blackpool",
+        "winter gardens blackpool"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/winter-gardens-blackpool.png",
+          "role": "primary",
+          "sha256": "4949555270f1653b88c6b8524cf54c426026b56983e7927048cd76d2f47898ef",
+          "bytes": 3580818,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "winter-gardens-blackpool"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.arena-mk",
+      "slug": "arena-mk",
+      "display_name": "Arena MK",
+      "sport_group": "Darts",
+      "aliases": [
+        "Arena MK",
+        "arena mk"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/arena-mk.png",
+          "role": "primary",
+          "sha256": "7706eda4c25dc01a4d69a5e4e3926c9b6754a73e6a2420365214ae834a736240",
+          "bytes": 2248124,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "arena-mk"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.crucible-theatre",
+      "slug": "crucible-theatre",
+      "display_name": "Crucible Theatre",
+      "sport_group": "Snooker",
+      "aliases": [
+        "Crucible Theatre",
+        "crucible theatre"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/crucible-theatre.png",
+          "role": "primary",
+          "sha256": "412e1c1853a3971b783156faafc882af70959ddad8df3ec3d86439cdb7dd7ed3",
+          "bytes": 2211759,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "crucible-theatre"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.york-barbican",
+      "slug": "york-barbican",
+      "display_name": "York Barbican",
+      "sport_group": "Snooker",
+      "aliases": [
+        "York Barbican",
+        "york barbican"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/york-barbican.png",
+          "role": "primary",
+          "sha256": "97e68b216f9bde1f57af5156d135e9fa06c373893352deb10bed5e6378d6718b",
+          "bytes": 3027393,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "york-barbican"
+        },
+        {
+          "path": "images/york-barbican-interior.png",
+          "role": "alternate",
+          "sha256": "7d68c2de3ca485506a10e3059790958d5d8698bfe6614808efb03cc081ac1c59",
+          "bytes": 2161812,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "york-barbican-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.cheltenham",
+      "slug": "cheltenham",
+      "display_name": "Cheltenham",
+      "sport_group": "Horse racing",
+      "aliases": [
+        "Cheltenham",
+        "cheltenham"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/cheltenham.png",
+          "role": "primary",
+          "sha256": "14900b3fedf61a012d31ed68c56834459f3733049020db2d152cbe3daeb1e45e",
+          "bytes": 2755961,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "cheltenham"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.aintree",
+      "slug": "aintree",
+      "display_name": "Aintree",
+      "sport_group": "Horse racing",
+      "aliases": [
+        "Aintree",
+        "aintree"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/aintree.png",
+          "role": "primary",
+          "sha256": "f5c2a4bc326c358157411845e953fb24fa23bdefda40d03825bc0e530e5494ed",
+          "bytes": 2558089,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "aintree"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.royal-ascot",
+      "slug": "royal-ascot",
+      "display_name": "Royal Ascot",
+      "sport_group": "Horse racing",
+      "aliases": [
+        "Royal Ascot",
+        "royal ascot"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/royal-ascot.png",
+          "role": "primary",
+          "sha256": "03c48baec9b2c8504dbfa4bbfff357b51dccf55c5f2d767a762938942b494705",
+          "bytes": 2609111,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "royal-ascot"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.churchill-downs",
+      "slug": "churchill-downs",
+      "display_name": "Churchill Downs",
+      "sport_group": "Horse racing",
+      "aliases": [
+        "Churchill Downs",
+        "churchill downs"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/churchill-downs.png",
+          "role": "primary",
+          "sha256": "5aad58efc943cfd42047b031be8fc6484feb4b4db4d534c44e2e4a5a31736f99",
+          "bytes": 2380652,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "churchill-downs"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.manchester-national-cycling-centre",
+      "slug": "manchester-national-cycling-centre",
+      "display_name": "Manchester National Cycling Centre",
+      "sport_group": "Cycling",
+      "aliases": [
+        "Manchester National Cycling Centre",
+        "manchester national cycling centre"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/manchester-national-cycling-centre.png",
+          "role": "primary",
+          "sha256": "a5d90222dcf4b6da910574ce267e8be4de869b867b3e742d9c815fc21405a602",
+          "bytes": 2616490,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "manchester-national-cycling-centre"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.lee-valley-velopark",
+      "slug": "lee-valley-velopark",
+      "display_name": "Lee Valley VeloPark",
+      "sport_group": "Cycling",
+      "aliases": [
+        "Lee Valley VeloPark",
+        "lee valley velopark"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/lee-valley-velopark.png",
+          "role": "primary",
+          "sha256": "d5d9d58c9171f3b6adcaaadb259c6862ec114a7804955922e6e83ba32bfa43db",
+          "bytes": 3001740,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "lee-valley-velopark"
+        },
+        {
+          "path": "review-variants/lee-valley-velopark-first-sample.png",
+          "role": "alternate",
+          "sha256": "9cbf4363a822f6ff694b02181feca12ba82ea213cd6b61c71d1e209615917a2e",
+          "bytes": 2633450,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "lee-valley-velopark-first-sample"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.roubaix-velodrome",
+      "slug": "roubaix-velodrome",
+      "display_name": "Roubaix Velodrome",
+      "sport_group": "Cycling",
+      "aliases": [
+        "Roubaix Velodrome",
+        "roubaix velodrome"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/roubaix-velodrome.png",
+          "role": "primary",
+          "sha256": "4ad633fdfeed5f7f15e909ced250008f556d4427dfc3645b5c27e68717684d2a",
+          "bytes": 2627511,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "roubaix-velodrome"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.hayward-field",
+      "slug": "hayward-field",
+      "display_name": "Hayward Field",
+      "sport_group": "Athletics",
+      "aliases": [
+        "Hayward Field",
+        "hayward field"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/hayward-field.png",
+          "role": "primary",
+          "sha256": "2ba02974c44e3c4ff598b0a7b68814de7ae7fe9a715a2eaac00238acc77e1b8a",
+          "bytes": 2598137,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "hayward-field"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.london-stadium",
+      "slug": "london-stadium",
+      "display_name": "London Stadium",
+      "sport_group": "Athletics",
+      "aliases": [
+        "London Stadium",
+        "london stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/london-stadium.png",
+          "role": "primary",
+          "sha256": "c713b4f9012fa18833bc4782d0369d2e26d7c77864ccbaf726967b4e60ea6fdb",
+          "bytes": 2745520,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "london-stadium"
+        },
+        {
+          "path": "images/london-stadium-interior.png",
+          "role": "alternate",
+          "sha256": "b6df87a60be42e5c43f739d4c9315811a901a7b88136b86fc8ec81c98bc69ae4",
+          "bytes": 3188600,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "london-stadium-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.stade-de-france",
+      "slug": "stade-de-france",
+      "display_name": "Stade de France",
+      "sport_group": "Athletics",
+      "aliases": [
+        "Stade de France",
+        "stade de france"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/stade-de-france.png",
+          "role": "primary",
+          "sha256": "429df2bc2384c7428345544f7a858f5ae7a969320ca094f21c4e772d7ccb4b48",
+          "bytes": 2829206,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "stade-de-france"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.national-bowling-stadium-reno",
+      "slug": "national-bowling-stadium-reno",
+      "display_name": "National Bowling Stadium (Reno)",
+      "sport_group": "Bowling",
+      "aliases": [
+        "National Bowling Stadium (Reno)",
+        "national bowling stadium reno"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/national-bowling-stadium-reno.png",
+          "role": "primary",
+          "sha256": "cdf490a2ab07f5b0f56862bc354d7bdda3545d9283b63bc9928cc9429d292449",
+          "bytes": 2682765,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "national-bowling-stadium-reno"
+        },
+        {
+          "path": "images/national-bowling-stadium-reno-interior.png",
+          "role": "alternate",
+          "sha256": "7732d3489be7b459997d10ebb975ae2c2d4781740da56d551117396770a8a61e",
+          "bytes": 2767452,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "national-bowling-stadium-reno-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.thunderbowl-lanes",
+      "slug": "thunderbowl-lanes",
+      "display_name": "Thunderbowl Lanes",
+      "sport_group": "Bowling",
+      "aliases": [
+        "Thunderbowl Lanes",
+        "thunderbowl lanes"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.spodek-arena",
+      "slug": "spodek-arena",
+      "display_name": "Spodek Arena",
+      "sport_group": "Esports",
+      "aliases": [
+        "Spodek Arena",
+        "spodek arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/spodek-arena.png",
+          "role": "primary",
+          "sha256": "cbfe2463539e99ae95f9d06216504e8cfe0092cd86ff719af5378d57fadc69b4",
+          "bytes": 2657614,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "spodek-arena"
+        },
+        {
+          "path": "images/spodek-arena-interior.png",
+          "role": "alternate",
+          "sha256": "5d4d4aa99bd36abae3209a2b2444bc5d78f8fe3de0658bcea37134f7ffcff6e5",
+          "bytes": 2275436,
+          "width": 1671,
+          "height": 941,
+          "variant_id": "spodek-arena-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.esports-stadium-arlington",
+      "slug": "esports-stadium-arlington",
+      "display_name": "Esports Stadium Arlington",
+      "sport_group": "Esports",
+      "aliases": [
+        "Esports Stadium Arlington",
+        "esports stadium arlington"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/esports-stadium-arlington.png",
+          "role": "primary",
+          "sha256": "ef043f90de13c61f941a5e9046d5eed420455e37fdbc451e2b659f82bb7a97f9",
+          "bytes": 2626295,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "esports-stadium-arlington"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.riot-games-arena-berlin",
+      "slug": "riot-games-arena-berlin",
+      "display_name": "Riot Games Arena Berlin",
+      "sport_group": "Esports",
+      "aliases": [
+        "Riot Games Arena Berlin",
+        "riot games arena berlin"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.td-garden",
+      "slug": "td-garden",
+      "display_name": "TD Garden",
+      "sport_group": "Basketball",
+      "aliases": [
+        "TD Garden",
+        "td garden"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/td-garden.png",
+          "role": "primary",
+          "sha256": "5fa9cbf386c418e27e2d4b920dd1700a3dbf38c732f94757d3d5673dddbae741",
+          "bytes": 2158696,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "td-garden"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.chase-center",
+      "slug": "chase-center",
+      "display_name": "Chase Center",
+      "sport_group": "Basketball",
+      "aliases": [
+        "Chase Center",
+        "chase center"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/chase-center.png",
+          "role": "primary",
+          "sha256": "0888b1bf48c1d5e1a927fc28a55a76f2686c82d788ffcaf3b45505b2771a4376",
+          "bytes": 3042716,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "chase-center"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.lambeau-field",
+      "slug": "lambeau-field",
+      "display_name": "Lambeau Field",
+      "sport_group": "American football",
+      "aliases": [
+        "Lambeau Field",
+        "lambeau field"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/lambeau-field.png",
+          "role": "primary",
+          "sha256": "80eb174da6225ff0c2c4775f34dc627b70a6c0b72c7e5156ed9e55fedee4f7bd",
+          "bytes": 2059408,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "lambeau-field"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.arrowhead-stadium",
+      "slug": "arrowhead-stadium",
+      "display_name": "Arrowhead Stadium",
+      "sport_group": "American football",
+      "aliases": [
+        "Arrowhead Stadium",
+        "arrowhead stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/arrowhead-stadium.png",
+          "role": "primary",
+          "sha256": "04a085e0565335b77aa34ba48132713184299bcbaab7838cbbe5dc85cf748979",
+          "bytes": 2828202,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "arrowhead-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.bell-centre",
+      "slug": "bell-centre",
+      "display_name": "Bell Centre",
+      "sport_group": "Ice hockey",
+      "aliases": [
+        "Bell Centre",
+        "bell centre"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/bell-centre.png",
+          "role": "primary",
+          "sha256": "1c58a5ef50e636daf7ce733ab2bbcc7626400e94371c48c6215e67a901843f95",
+          "bytes": 2064898,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "bell-centre"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.scotiabank-arena",
+      "slug": "scotiabank-arena",
+      "display_name": "Scotiabank Arena",
+      "sport_group": "Ice hockey",
+      "aliases": [
+        "Scotiabank Arena",
+        "scotiabank arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/scotiabank-arena.png",
+          "role": "primary",
+          "sha256": "2ee604d1b78d383bff45834a822c04bb79f589c24b89bd625298270c3b74f949",
+          "bytes": 2713643,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "scotiabank-arena"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.fenway-park",
+      "slug": "fenway-park",
+      "display_name": "Fenway Park",
+      "sport_group": "Baseball",
+      "aliases": [
+        "Fenway Park",
+        "fenway park"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/fenway-park.png",
+          "role": "primary",
+          "sha256": "e0bf7d5e04c7c193daf3337f600ac48fec5eaa49b279e4480a340963169cfdb5",
+          "bytes": 2268428,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "fenway-park"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.wrigley-field",
+      "slug": "wrigley-field",
+      "display_name": "Wrigley Field",
+      "sport_group": "Baseball",
+      "aliases": [
+        "Wrigley Field",
+        "wrigley field"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/wrigley-field.png",
+          "role": "primary",
+          "sha256": "4e141943d0bbfd217d29d2037171992ec0d74248568c76741e03fc5a27cda24f",
+          "bytes": 2312333,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "wrigley-field"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.dodger-stadium",
+      "slug": "dodger-stadium",
+      "display_name": "Dodger Stadium",
+      "sport_group": "Baseball",
+      "aliases": [
+        "Dodger Stadium",
+        "dodger stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/dodger-stadium.png",
+          "role": "primary",
+          "sha256": "dc5537f001e4e0f5e1641cae79ef8248deeb363cd632bb10c7cf69136ff2faa2",
+          "bytes": 2513259,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "dodger-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.tokyo-dome",
+      "slug": "tokyo-dome",
+      "display_name": "Tokyo Dome",
+      "sport_group": "Baseball",
+      "aliases": [
+        "Tokyo Dome",
+        "tokyo dome"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/tokyo-dome.png",
+          "role": "primary",
+          "sha256": "18fe417d0fc92b7f84323f8356deb1b712f0e92f74d382102c5f1e68d5913324",
+          "bytes": 2538444,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "tokyo-dome"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.lanxess-arena",
+      "slug": "lanxess-arena",
+      "display_name": "Lanxess Arena",
+      "sport_group": "Handball",
+      "aliases": [
+        "Lanxess Arena",
+        "lanxess arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/lanxess-arena.png",
+          "role": "primary",
+          "sha256": "7b3139c913a8ac13e4e1289c191841d6e3226e322452680c4c74b81759b733bb",
+          "bytes": 2849319,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "lanxess-arena"
+        },
+        {
+          "path": "images/lanxess-arena-interior.png",
+          "role": "alternate",
+          "sha256": "d377616aca1bb09d19107ac197354fa233acf2f0fc728f3a54d3bf13f170eb45",
+          "bytes": 2810834,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "lanxess-arena-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.accor-arena-paris",
+      "slug": "accor-arena-paris",
+      "display_name": "Accor Arena Paris",
+      "sport_group": "Handball",
+      "aliases": [
+        "Accor Arena Paris",
+        "accor arena paris"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/accor-arena-paris.png",
+          "role": "primary",
+          "sha256": "368158b830edf922705e31eac57f2badbcae8ae3f9ea46420bb57ce48792cc78",
+          "bytes": 2599785,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "accor-arena-paris"
+        },
+        {
+          "path": "images/accor-arena-paris-interior.png",
+          "role": "alternate",
+          "sha256": "9680718c520a56d44904160c8ed95943120d3b914ed7baddd887eed9261c9468",
+          "bytes": 2541062,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "accor-arena-paris-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.jyske-bank-boxen",
+      "slug": "jyske-bank-boxen",
+      "display_name": "Jyske Bank Boxen",
+      "sport_group": "Handball",
+      "aliases": [
+        "Jyske Bank Boxen",
+        "jyske bank boxen"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/jyske-bank-boxen.png",
+          "role": "primary",
+          "sha256": "0754df1d633659909cb39b4a0a30db4dd45ef2e24e32cac30d2d959a8757b54b",
+          "bytes": 2767110,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "jyske-bank-boxen"
+        },
+        {
+          "path": "images/jyske-bank-boxen-interior.png",
+          "role": "alternate",
+          "sha256": "ec0310267c4bbd36f1fc6783522fbe1aea0bb9a4a9ec90a3900649c16f8a7422",
+          "bytes": 2395361,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "jyske-bank-boxen-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.pala-alpitour",
+      "slug": "pala-alpitour",
+      "display_name": "Pala Alpitour",
+      "sport_group": "Volleyball",
+      "aliases": [
+        "Pala Alpitour",
+        "pala alpitour"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/pala-alpitour.png",
+          "role": "primary",
+          "sha256": "baa3008fa5f4e956d6deb12e695662145eb5252afdbca406344037543308f6c7",
+          "bytes": 2154474,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "pala-alpitour"
+        },
+        {
+          "path": "images/pala-alpitour-interior.png",
+          "role": "alternate",
+          "sha256": "21789785b1956ed2f778510276b9acce64a29d0c4c892c1977b10d239023fd10",
+          "bytes": 2923882,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "pala-alpitour-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.atlas-arena",
+      "slug": "atlas-arena",
+      "display_name": "Atlas Arena",
+      "sport_group": "Volleyball",
+      "aliases": [
+        "Atlas Arena",
+        "atlas arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/atlas-arena.png",
+          "role": "primary",
+          "sha256": "1e7871dff788d5a77078aa2d0358b42047a80a745524c7f5ff64c8a489005c2a",
+          "bytes": 2682877,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "atlas-arena"
+        },
+        {
+          "path": "images/atlas-arena-interior.png",
+          "role": "alternate",
+          "sha256": "4d83c4aca3011cc6af7d6bee9747e62433f79bfc7848df0d706d48364ba12d5a",
+          "bytes": 3256866,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "atlas-arena-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.peace-and-friendship-stadium",
+      "slug": "peace-and-friendship-stadium",
+      "display_name": "Peace and Friendship Stadium",
+      "sport_group": "Volleyball",
+      "aliases": [
+        "Peace and Friendship Stadium",
+        "peace and friendship stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/peace-and-friendship-stadium.png",
+          "role": "primary",
+          "sha256": "d4051f87724bb680acff3e118a72a193609bae5cd7324c859b4fd1ba999c0bec",
+          "bytes": 3029700,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "peace-and-friendship-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.adelaide-oval",
+      "slug": "adelaide-oval",
+      "display_name": "Adelaide Oval",
+      "sport_group": "Australian rules football",
+      "aliases": [
+        "Adelaide Oval",
+        "adelaide oval"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/adelaide-oval.png",
+          "role": "primary",
+          "sha256": "e46685af7e86fa53f1f11d4ff9143a092f685b88e15b07663edaea56c2fa4722",
+          "bytes": 2512114,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "adelaide-oval"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.optus-stadium",
+      "slug": "optus-stadium",
+      "display_name": "Optus Stadium",
+      "sport_group": "Australian rules football",
+      "aliases": [
+        "Optus Stadium",
+        "optus stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/optus-stadium.png",
+          "role": "primary",
+          "sha256": "3b36e82918a5d44649da5320b43ed50e70e90668991eb41b4cf9acf6abfca923",
+          "bytes": 2516859,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "optus-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.copper-box-arena",
+      "slug": "copper-box-arena",
+      "display_name": "Copper Box Arena",
+      "sport_group": "Netball",
+      "aliases": [
+        "Copper Box Arena",
+        "copper box arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/copper-box-arena.png",
+          "role": "primary",
+          "sha256": "73f15a23876f7b5f3ac1e167fafcbebfb3125692197a1cf1e451ae6241d1f5f8",
+          "bytes": 2535429,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "copper-box-arena"
+        },
+        {
+          "path": "review-variants/copper-box-arena-boxing.png",
+          "role": "alternate",
+          "sha256": "49a17ddea557437c793893f66bb1bbd6ee20f54bb340d9d496c605faebbcc401",
+          "bytes": 2439997,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "copper-box-arena-boxing"
+        },
+        {
+          "path": "review-variants/copper-box-arena-netball.png",
+          "role": "alternate",
+          "sha256": "05dee758ca25460204e3fa3bde9aa28cf14cc05a9bc7cc5d2ec0398eae53bd96",
+          "bytes": 2303050,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "copper-box-arena-netball"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.rac-arena",
+      "slug": "rac-arena",
+      "display_name": "RAC Arena",
+      "sport_group": "Netball",
+      "aliases": [
+        "RAC Arena",
+        "rac arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/rac-arena.png",
+          "role": "primary",
+          "sha256": "454e551c00f1399fe6609dd7044d5d9505dfa3f1e6c4d477a746e351ad8e0c95",
+          "bytes": 2839056,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "rac-arena"
+        },
+        {
+          "path": "images/rac-arena-interior.png",
+          "role": "alternate",
+          "sha256": "3bf050230725de9cb37d247be7aaddc1b7d272afda25b0b619ad3e7dc17cbfd0",
+          "bytes": 2738731,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "rac-arena-interior"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.ken-rosewall-arena",
+      "slug": "ken-rosewall-arena",
+      "display_name": "Ken Rosewall Arena",
+      "sport_group": "Netball",
+      "aliases": [
+        "Ken Rosewall Arena",
+        "ken rosewall arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/ken-rosewall-arena.png",
+          "role": "primary",
+          "sha256": "0eeedff0568cd7f99b3b9c608585fa884b0c4dcda7370b12924b14c14c4910f3",
+          "bytes": 3430546,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "ken-rosewall-arena"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.bahrain-international-circuit",
+      "slug": "bahrain-international-circuit",
+      "display_name": "Bahrain International Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Bahrain International Circuit",
+        "bahrain international circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/bahrain-international-circuit.png",
+          "role": "primary",
+          "sha256": "bd0fb00c80f22b1050ba1aec0c78c0c7e2c2daa701c5d51750df3784c41d3cf6",
+          "bytes": 2469812,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "bahrain-international-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.jeddah-corniche-circuit",
+      "slug": "jeddah-corniche-circuit",
+      "display_name": "Jeddah Corniche Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Jeddah Corniche Circuit",
+        "jeddah corniche circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/jeddah-corniche-circuit.png",
+          "role": "primary",
+          "sha256": "3d3f7bb688683f022117357a41ae5bc7c2ef86ba9cdcbdd0fbe8fafdeaa76ec4",
+          "bytes": 2825746,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "jeddah-corniche-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.albert-park-grand-prix-circuit",
+      "slug": "albert-park-grand-prix-circuit",
+      "display_name": "Albert Park Grand Prix Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Albert Park Grand Prix Circuit",
+        "albert park grand prix circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/albert-park-grand-prix-circuit.png",
+          "role": "primary",
+          "sha256": "5f2ed26432460300d90f8793e566bf98ef3cef544c85ad29b103da277e5fbd28",
+          "bytes": 3361061,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "albert-park-grand-prix-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.suzuka-circuit",
+      "slug": "suzuka-circuit",
+      "display_name": "Suzuka Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Suzuka Circuit",
+        "suzuka circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/suzuka-circuit.png",
+          "role": "primary",
+          "sha256": "a96748e2a799b8da6980744b40f5603996ee4835cd666d9133463513ecf56e9d",
+          "bytes": 2929044,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "suzuka-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.shanghai-international-circuit",
+      "slug": "shanghai-international-circuit",
+      "display_name": "Shanghai International Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Shanghai International Circuit",
+        "shanghai international circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/shanghai-international-circuit.png",
+          "role": "primary",
+          "sha256": "8571338b207118bbaea7cd6c050fc8f42a8237820c0ec6aa6dbbdd27d7e92c01",
+          "bytes": 2647363,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "shanghai-international-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.miami-international-autodrome",
+      "slug": "miami-international-autodrome",
+      "display_name": "Miami International Autodrome",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Miami International Autodrome",
+        "miami international autodrome"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/miami-international-autodrome.png",
+          "role": "primary",
+          "sha256": "78aaeac7b68dcc45d3b0e3aded75420074952c3641f8b7d8a51010fea1744ee5",
+          "bytes": 2812732,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "miami-international-autodrome"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.circuit-gilles-villeneuve",
+      "slug": "circuit-gilles-villeneuve",
+      "display_name": "Circuit Gilles-Villeneuve",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Circuit Gilles-Villeneuve",
+        "circuit gilles villeneuve"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/circuit-gilles-villeneuve.png",
+          "role": "primary",
+          "sha256": "65e721efcfeb1915e9d819e33815397b78623e3ba8ad9d877d50fd38e33d77e1",
+          "bytes": 3341406,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "circuit-gilles-villeneuve"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.algarve-international-circuit",
+      "slug": "algarve-international-circuit",
+      "display_name": "Algarve International Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Algarve International Circuit",
+        "algarve international circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/algarve-international-circuit.png",
+          "role": "primary",
+          "sha256": "295799d3115a6e66ce9d863587daed13f69a52bfb112a8803b71225e1a231e18",
+          "bytes": 2889147,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "algarve-international-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.red-bull-ring",
+      "slug": "red-bull-ring",
+      "display_name": "Red Bull Ring",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Red Bull Ring",
+        "red bull ring"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/red-bull-ring.png",
+          "role": "primary",
+          "sha256": "16365457397646b8e2c2876724b2454556d9488aad6059cf90cd48b8457d1b49",
+          "bytes": 2814880,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "red-bull-ring"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.circuit-de-spa-francorchamps",
+      "slug": "circuit-de-spa-francorchamps",
+      "display_name": "Circuit de Spa-Francorchamps",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Circuit de Spa-Francorchamps",
+        "circuit de spa francorchamps"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/circuit-de-spa-francorchamps.png",
+          "role": "primary",
+          "sha256": "8a75e106e84336107994a2d8691a5ffa63530a9397dfc0ce54c63e7525da040b",
+          "bytes": 2696641,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "circuit-de-spa-francorchamps"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.hungaroring",
+      "slug": "hungaroring",
+      "display_name": "Hungaroring",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Hungaroring",
+        "hungaroring"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/hungaroring.png",
+          "role": "primary",
+          "sha256": "70c703446fd601990d90abcf3c06def30582f16fb8776ac16051c1d3c0f8fd3d",
+          "bytes": 3167861,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "hungaroring"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.madring",
+      "slug": "madring",
+      "display_name": "Madring",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Madring",
+        "madring"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.baku-city-circuit",
+      "slug": "baku-city-circuit",
+      "display_name": "Baku City Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Baku City Circuit",
+        "baku city circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/baku-city-circuit.png",
+          "role": "primary",
+          "sha256": "a95311c5835dcb3e81fc6dc97f23d996ff6ef99b167ee4d10f019974ce50f80b",
+          "bytes": 3180758,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "baku-city-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.istanbul-park",
+      "slug": "istanbul-park",
+      "display_name": "Istanbul Park",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Istanbul Park",
+        "istanbul park"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/istanbul-park.png",
+          "role": "primary",
+          "sha256": "fe4ba8b6777c3aabbcf7871b42d78f4a59d9a60799ec0725321e9b4a1e2ff268",
+          "bytes": 2819259,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "istanbul-park"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.marina-bay-street-circuit",
+      "slug": "marina-bay-street-circuit",
+      "display_name": "Marina Bay Street Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Marina Bay Street Circuit",
+        "marina bay street circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/marina-bay-street-circuit.png",
+          "role": "primary",
+          "sha256": "7520af76e8519781c90dcc17eabcc04a630e2869a3fc6a6bc24b83a20766ae38",
+          "bytes": 2773482,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "marina-bay-street-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.circuit-of-the-americas",
+      "slug": "circuit-of-the-americas",
+      "display_name": "Circuit of the Americas",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Circuit of the Americas",
+        "circuit of the americas"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/circuit-of-the-americas.png",
+          "role": "primary",
+          "sha256": "3f07c5d30c78dca3dcc96cb3196a25979fa3b93b4b9392a70dbbf5771d2cf5d8",
+          "bytes": 2881202,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "circuit-of-the-americas"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.autodromo-hermanos-rodriguez",
+      "slug": "autodromo-hermanos-rodriguez",
+      "display_name": "Autódromo Hermanos Rodríguez",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Autódromo Hermanos Rodríguez",
+        "autodromo hermanos rodriguez"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/autodromo-hermanos-rodriguez.png",
+          "role": "primary",
+          "sha256": "f69470b3e34a5d12186e0bfea37b3029a280d3e7a96e80b33641437896e98a1d",
+          "bytes": 3110236,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "autodromo-hermanos-rodriguez"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.autodromo-jose-carlos-pace",
+      "slug": "autodromo-jose-carlos-pace",
+      "display_name": "Autódromo José Carlos Pace",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Autódromo José Carlos Pace",
+        "autodromo jose carlos pace"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/autodromo-jose-carlos-pace.png",
+          "role": "primary",
+          "sha256": "3bbcaab4fc7f950ef5933deffcf71bfb9a1ae22c7ac688ac837ff584910bf40b",
+          "bytes": 3164261,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "autodromo-jose-carlos-pace"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.las-vegas-strip-circuit",
+      "slug": "las-vegas-strip-circuit",
+      "display_name": "Las Vegas Strip Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Las Vegas Strip Circuit",
+        "las vegas strip circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/las-vegas-strip-circuit.png",
+          "role": "primary",
+          "sha256": "63474c4e3d1c69f310065bd25e5e86c1490d981f29ec331d7a0a8e3f745044af",
+          "bytes": 2653032,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "las-vegas-strip-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.lusail-international-circuit",
+      "slug": "lusail-international-circuit",
+      "display_name": "Lusail International Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Lusail International Circuit",
+        "lusail international circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/lusail-international-circuit.png",
+          "role": "primary",
+          "sha256": "3e85981c9ce5954709297917b28d6f9ddf98136b2ddb89dac1679de54182374f",
+          "bytes": 2665546,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "lusail-international-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.yas-marina-circuit",
+      "slug": "yas-marina-circuit",
+      "display_name": "Yas Marina Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Yas Marina Circuit",
+        "yas marina circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/yas-marina-circuit.png",
+          "role": "primary",
+          "sha256": "00b0442633350bee7bdb44822630ecb89084cf874558344ac01117799891e562",
+          "bytes": 2659569,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "yas-marina-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.royal-birkdale",
+      "slug": "royal-birkdale",
+      "display_name": "Royal Birkdale",
+      "sport_group": "Golf",
+      "aliases": [
+        "Royal Birkdale",
+        "royal birkdale"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/royal-birkdale.png",
+          "role": "primary",
+          "sha256": "79a81610ec1b6f87612fa339ac2db2a8377ece82a1eb7a9713fbb2d1277a3e0a",
+          "bytes": 2745036,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "royal-birkdale"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.royal-portrush-dunluce-links",
+      "slug": "royal-portrush-dunluce-links",
+      "display_name": "Royal Portrush (Dunluce Links)",
+      "sport_group": "Golf",
+      "aliases": [
+        "Royal Portrush (Dunluce Links)",
+        "royal portrush dunluce links"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/royal-portrush-dunluce-links.png",
+          "role": "primary",
+          "sha256": "1bc3dccfe6f390e476af2ba8fc743f4005bc07c42c244e9b887175efd3e457ff",
+          "bytes": 3063849,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "royal-portrush-dunluce-links"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.royal-troon-old-course",
+      "slug": "royal-troon-old-course",
+      "display_name": "Royal Troon (Old Course)",
+      "sport_group": "Golf",
+      "aliases": [
+        "Royal Troon (Old Course)",
+        "royal troon old course"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/royal-troon-old-course.png",
+          "role": "primary",
+          "sha256": "df122ac7dfe6b00d2caf8cc197b28e2511271d69afe47cd409069c8c3bb7c0f6",
+          "bytes": 3530116,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "royal-troon-old-course"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.royal-st-georges",
+      "slug": "royal-st-georges",
+      "display_name": "Royal St George’s",
+      "sport_group": "Golf",
+      "aliases": [
+        "Royal St George’s",
+        "royal st georges"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/royal-st-georges.png",
+          "role": "primary",
+          "sha256": "e251043f97020bc4f21bd802c33afea322873e48de84e3e0412c4e0d0b747525",
+          "bytes": 3344910,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "royal-st-georges"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.pinehurst-no-2",
+      "slug": "pinehurst-no-2",
+      "display_name": "Pinehurst No. 2",
+      "sport_group": "Golf",
+      "aliases": [
+        "Pinehurst No. 2",
+        "pinehurst no 2"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/pinehurst-no-2.png",
+          "role": "primary",
+          "sha256": "2b2ca8826393be50308b8223c476f28f0c78e725836ba3af13b688522e91933e",
+          "bytes": 3084028,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "pinehurst-no-2"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.oakmont",
+      "slug": "oakmont",
+      "display_name": "Oakmont",
+      "sport_group": "Golf",
+      "aliases": [
+        "Oakmont",
+        "oakmont"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/oakmont.png",
+          "role": "primary",
+          "sha256": "68e4cbe7c66514d7c605d11700b7d9da462932771c40f38ef574317cac8c3bf0",
+          "bytes": 3067464,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "oakmont"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.shinnecock-hills",
+      "slug": "shinnecock-hills",
+      "display_name": "Shinnecock Hills",
+      "sport_group": "Golf",
+      "aliases": [
+        "Shinnecock Hills",
+        "shinnecock hills"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/shinnecock-hills.png",
+          "role": "primary",
+          "sha256": "f6f72918a72d8e011a438d475c729373c58ba959cfdef804ad4f73fd60ba88c0",
+          "bytes": 2579104,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "shinnecock-hills"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.bethpage-black",
+      "slug": "bethpage-black",
+      "display_name": "Bethpage Black",
+      "sport_group": "Golf",
+      "aliases": [
+        "Bethpage Black",
+        "bethpage black"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/bethpage-black.png",
+          "role": "primary",
+          "sha256": "5e58665622e1cc1786a852a415c981f31d7dec3fd1e5429c692d8ea5fb6a26a1",
+          "bytes": 2826366,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "bethpage-black"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.adare-manor",
+      "slug": "adare-manor",
+      "display_name": "Adare Manor",
+      "sport_group": "Golf",
+      "aliases": [
+        "Adare Manor",
+        "adare manor"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/adare-manor.png",
+          "role": "primary",
+          "sha256": "3693f9658faa6535fa2d894410ac14cbf01e2132077e05c44adef96f168019b4",
+          "bytes": 3088199,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "adare-manor"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.tpc-sawgrass-stadium-course",
+      "slug": "tpc-sawgrass-stadium-course",
+      "display_name": "TPC Sawgrass (Stadium Course)",
+      "sport_group": "Golf",
+      "aliases": [
+        "TPC Sawgrass (Stadium Course)",
+        "tpc sawgrass stadium course"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/tpc-sawgrass-stadium-course.png",
+          "role": "primary",
+          "sha256": "6397b8c96982279beb18960b84f32744c2d896b5e3056f2d7f0ccb601a275af2",
+          "bytes": 3133788,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "tpc-sawgrass-stadium-course"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.evian-resort-golf-club-champions-course",
+      "slug": "evian-resort-golf-club-champions-course",
+      "display_name": "Evian Resort Golf Club (Champions Course)",
+      "sport_group": "Golf",
+      "aliases": [
+        "Evian Resort Golf Club (Champions Course)",
+        "evian resort golf club champions course"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/evian-resort-golf-club-champions-course.png",
+          "role": "primary",
+          "sha256": "059bbaea4dd87557613f758c3bc7f3929b172b31d0ffd99d16361bb4001c4425",
+          "bytes": 3112600,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "evian-resort-golf-club-champions-course"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.memorial-park-golf-course-houston",
+      "slug": "memorial-park-golf-course-houston",
+      "display_name": "Memorial Park Golf Course (Houston)",
+      "sport_group": "Golf",
+      "aliases": [
+        "Memorial Park Golf Course (Houston)",
+        "memorial park golf course houston"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.celtic-park",
+      "slug": "celtic-park",
+      "display_name": "Celtic Park",
+      "sport_group": "Football",
+      "aliases": [
+        "Celtic Park",
+        "celtic park"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/celtic-park.png",
+          "role": "primary",
+          "sha256": "f974674e5fa33b4732af844ec30764b488c2bb00a76fd504a9cbcc7ce0b35174",
+          "bytes": 2972763,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "celtic-park"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.ibrox",
+      "slug": "ibrox",
+      "display_name": "Ibrox",
+      "sport_group": "Football",
+      "aliases": [
+        "Ibrox",
+        "ibrox"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/ibrox.png",
+          "role": "primary",
+          "sha256": "64d4cecad47a13482bebb908e343c92abbfc841a5fa2e109a079a6b3704e6750",
+          "bytes": 3022941,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "ibrox"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.san-mames",
+      "slug": "san-mames",
+      "display_name": "San Mamés",
+      "sport_group": "Football",
+      "aliases": [
+        "San Mamés",
+        "san mames"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/san-mames.png",
+          "role": "primary",
+          "sha256": "e99024f68641133e1062a341f8e767e899caf498760ba35557bd222b7f19d135",
+          "bytes": 3167415,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "san-mames"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.mestalla",
+      "slug": "mestalla",
+      "display_name": "Mestalla",
+      "sport_group": "Football",
+      "aliases": [
+        "Mestalla",
+        "mestalla"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/mestalla.png",
+          "role": "primary",
+          "sha256": "52a2bf48826ad2b0af0aa029e43224ece4c9d47f074f33d2f72117e2810e5d6e",
+          "bytes": 2940493,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "mestalla"
+        },
+        {
+          "path": "images/mestalla-reference-angle.png",
+          "role": "alternate",
+          "sha256": "8ed498d23164048f2c55e0a60bf1ac396477e4f80fa9e7b5d8f82920d4b08dd7",
+          "bytes": 3534465,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "mestalla-reference-angle"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.orange-velodrome",
+      "slug": "orange-velodrome",
+      "display_name": "Orange Vélodrome",
+      "sport_group": "Football",
+      "aliases": [
+        "Orange Vélodrome",
+        "orange velodrome"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/orange-velodrome.png",
+          "role": "primary",
+          "sha256": "0bf5b04b5cfa88764a90ac872ad1038802d44ef5ca335d0fe637c7e517272ff0",
+          "bytes": 3002794,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "orange-velodrome"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.borussia-park",
+      "slug": "borussia-park",
+      "display_name": "Borussia-Park",
+      "sport_group": "Football",
+      "aliases": [
+        "Borussia-Park",
+        "borussia park"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/borussia-park.png",
+          "role": "primary",
+          "sha256": "3403d6188dac7a91a7e090408ea55618221983a2486d95c148463a577006f4dd",
+          "bytes": 2987185,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "borussia-park"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.estadio-do-dragao",
+      "slug": "estadio-do-dragao",
+      "display_name": "Estádio do Dragão",
+      "sport_group": "Football",
+      "aliases": [
+        "Estádio do Dragão",
+        "estadio do dragao"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/estadio-do-dragao.png",
+          "role": "primary",
+          "sha256": "7ba97b75d7e22fe0e7e5c0959308c25b4d8d3c97abfe97ace709481175c18b17",
+          "bytes": 3540666,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "estadio-do-dragao"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.estadio-azteca",
+      "slug": "estadio-azteca",
+      "display_name": "Estadio Azteca",
+      "sport_group": "Football",
+      "aliases": [
+        "Estadio Azteca",
+        "estadio azteca"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.maracana",
+      "slug": "maracana",
+      "display_name": "Maracanã",
+      "sport_group": "Football",
+      "aliases": [
+        "Maracanã",
+        "maracana"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/maracana.png",
+          "role": "primary",
+          "sha256": "6e26f2f7dfd0ee281951c7fa12167a841e65ebc4d7a69ea6a1a44248ad5bf319",
+          "bytes": 3081086,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "maracana"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.la-bombonera",
+      "slug": "la-bombonera",
+      "display_name": "La Bombonera",
+      "sport_group": "Football",
+      "aliases": [
+        "La Bombonera",
+        "la bombonera"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/la-bombonera.png",
+          "role": "primary",
+          "sha256": "00395e9f19026f6d0dcf5629cf89d57331ed7280fa16a35df50bd927f0b7eafc",
+          "bytes": 3258854,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "la-bombonera"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.estadio-monumental-buenos-aires",
+      "slug": "estadio-monumental-buenos-aires",
+      "display_name": "Estadio Monumental (Buenos Aires)",
+      "sport_group": "Football",
+      "aliases": [
+        "Estadio Monumental (Buenos Aires)",
+        "estadio monumental buenos aires"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.lusail-stadium",
+      "slug": "lusail-stadium",
+      "display_name": "Lusail Stadium",
+      "sport_group": "Football",
+      "aliases": [
+        "Lusail Stadium",
+        "lusail stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/lusail-stadium.png",
+          "role": "primary",
+          "sha256": "b375cdd6339635ef9af4cf2dbc1134027e138e14fe216ca36d113245c5e7ac15",
+          "bytes": 3042929,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "lusail-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.the-oval",
+      "slug": "the-oval",
+      "display_name": "The Oval",
+      "sport_group": "Cricket",
+      "aliases": [
+        "The Oval",
+        "the oval"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/the-oval.png",
+          "role": "primary",
+          "sha256": "67a102767c0bf8f577e50ba0daa7ea2ca1168fcac6013b1a501a444f6a591f16",
+          "bytes": 2804731,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "the-oval"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.sydney-cricket-ground",
+      "slug": "sydney-cricket-ground",
+      "display_name": "Sydney Cricket Ground",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Sydney Cricket Ground",
+        "sydney cricket ground"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/sydney-cricket-ground.png",
+          "role": "primary",
+          "sha256": "b09cf01655c7cd76d1e16b3926c851cf62a5fe37e001d3112ad15325d20770c5",
+          "bytes": 2808628,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "sydney-cricket-ground"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.wankhede-stadium",
+      "slug": "wankhede-stadium",
+      "display_name": "Wankhede Stadium",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Wankhede Stadium",
+        "wankhede stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/wankhede-stadium.png",
+          "role": "primary",
+          "sha256": "f4a8bb75ee6af121add479d64bd807277503d65cf58e7b6e8f02aef2158d2c83",
+          "bytes": 2824108,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "wankhede-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.narendra-modi-stadium",
+      "slug": "narendra-modi-stadium",
+      "display_name": "Narendra Modi Stadium",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Narendra Modi Stadium",
+        "narendra modi stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/narendra-modi-stadium.png",
+          "role": "primary",
+          "sha256": "dc915b1807e78d5ff73174729a02c3511a7a75ead1ffd2ae467af3aba4fb9cd1",
+          "bytes": 2864032,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "narendra-modi-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.newlands",
+      "slug": "newlands",
+      "display_name": "Newlands",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Newlands",
+        "newlands"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/newlands.png",
+          "role": "primary",
+          "sha256": "08c3d775b65541be5a911482794eb1a36162c06ee87ca2f4c6d131eda8818239",
+          "bytes": 3079589,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "newlands"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.gaddafi-stadium",
+      "slug": "gaddafi-stadium",
+      "display_name": "Gaddafi Stadium",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Gaddafi Stadium",
+        "gaddafi stadium"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.rod-laver-arena",
+      "slug": "rod-laver-arena",
+      "display_name": "Rod Laver Arena",
+      "sport_group": "Tennis",
+      "aliases": [
+        "Rod Laver Arena",
+        "rod laver arena"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/rod-laver-arena.png",
+          "role": "primary",
+          "sha256": "1b14e210eb2cddd296267e8852dd6c43b93bc76a52e5b7de652c94f42eb2b016",
+          "bytes": 3224623,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "rod-laver-arena"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.indian-wells-tennis-garden-stadium-1",
+      "slug": "indian-wells-tennis-garden-stadium-1",
+      "display_name": "Indian Wells Tennis Garden (Stadium 1)",
+      "sport_group": "Tennis",
+      "aliases": [
+        "Indian Wells Tennis Garden (Stadium 1)",
+        "indian wells tennis garden stadium 1"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/indian-wells-tennis-garden-stadium-1.png",
+          "role": "primary",
+          "sha256": "4d38e1ef7e3bf6180385abe79a3af703b33a766ade86b7ed6a244d952e61cd3c",
+          "bytes": 3302912,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "indian-wells-tennis-garden-stadium-1"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.court-rainier-iii-at-monte-carlo-country-club",
+      "slug": "court-rainier-iii-at-monte-carlo-country-club",
+      "display_name": "Court Rainier III at Monte-Carlo Country Club",
+      "sport_group": "Tennis",
+      "aliases": [
+        "Court Rainier III at Monte-Carlo Country Club",
+        "court rainier iii at monte carlo country club"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/court-rainier-iii-at-monte-carlo-country-club.png",
+          "role": "primary",
+          "sha256": "3a637d71a72cbc39dd1117538411621db2e95d404458374a8a96c26119121df5",
+          "bytes": 2759582,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "court-rainier-iii-at-monte-carlo-country-club"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.foro-italico-campo-centrale",
+      "slug": "foro-italico-campo-centrale",
+      "display_name": "Foro Italico (Campo Centrale)",
+      "sport_group": "Tennis",
+      "aliases": [
+        "Foro Italico (Campo Centrale)",
+        "foro italico campo centrale"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/foro-italico-campo-centrale.png",
+          "role": "primary",
+          "sha256": "5de67096c861c054b038f33533067d6b29dea570fe4e3292b599dfe6b7aa524e",
+          "bytes": 3228624,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "foro-italico-campo-centrale"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.indianapolis-motor-speedway",
+      "slug": "indianapolis-motor-speedway",
+      "display_name": "Indianapolis Motor Speedway",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Indianapolis Motor Speedway",
+        "indianapolis motor speedway"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/indianapolis-motor-speedway.png",
+          "role": "primary",
+          "sha256": "25f1be3e442abf3a5ee5fafb13753110565e08514270890f1a771b20a3b7d937",
+          "bytes": 2633290,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "indianapolis-motor-speedway"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.daytona-international-speedway",
+      "slug": "daytona-international-speedway",
+      "display_name": "Daytona International Speedway",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Daytona International Speedway",
+        "daytona international speedway"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/daytona-international-speedway.png",
+          "role": "primary",
+          "sha256": "22f2c1c83a6b3e8a2eee0849852368a01156a07b8231b5744e4e235544872807",
+          "bytes": 2682491,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "daytona-international-speedway"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.sebring-international-raceway",
+      "slug": "sebring-international-raceway",
+      "display_name": "Sebring International Raceway",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Sebring International Raceway",
+        "sebring international raceway"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/sebring-international-raceway.png",
+          "role": "primary",
+          "sha256": "a4b5d52ebb3a392250a2d60e0c3c8e0ccff9f31b1f1b8d54fecba17790c215dd",
+          "bytes": 2661458,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "sebring-international-raceway"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.nurburgring",
+      "slug": "nurburgring",
+      "display_name": "Nürburgring",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Nürburgring",
+        "nurburgring"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.metlife-stadium",
+      "slug": "metlife-stadium",
+      "display_name": "MetLife Stadium",
+      "sport_group": "Multi-sport and rugby",
+      "aliases": [
+        "MetLife Stadium",
+        "metlife stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/metlife-stadium.png",
+          "role": "primary",
+          "sha256": "caa7bf406947e79fba961eb2ad013f8c170140d79f7d691b65358d151c75a803",
+          "bytes": 3488601,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "metlife-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.sofi-stadium",
+      "slug": "sofi-stadium",
+      "display_name": "SoFi Stadium",
+      "sport_group": "Multi-sport and rugby",
+      "aliases": [
+        "SoFi Stadium",
+        "sofi stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/sofi-stadium.png",
+          "role": "primary",
+          "sha256": "d854ba569384a569e2bcfbfc8c5b181450ea556af2f5761d76e334d9e2d8b2b3",
+          "bytes": 3548968,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "sofi-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.at-t-stadium",
+      "slug": "at-t-stadium",
+      "display_name": "AT&T Stadium",
+      "sport_group": "Multi-sport and rugby",
+      "aliases": [
+        "AT&T Stadium",
+        "at t stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/at-t-stadium.png",
+          "role": "primary",
+          "sha256": "4545d21de59c03a4bb05fb9b4a4af1898f7b5e9a8d5d46d3a40ed1162c9ff048",
+          "bytes": 3236400,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "at-t-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.eden-park",
+      "slug": "eden-park",
+      "display_name": "Eden Park",
+      "sport_group": "Multi-sport and rugby",
+      "aliases": [
+        "Eden Park",
+        "eden park"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/eden-park.png",
+          "role": "primary",
+          "sha256": "fc3fc5b9b5bdc1128e8fc396ca7fed2ce9ef29440cae6e330796efcd5492d795",
+          "bytes": 2864823,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "eden-park"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.ellis-park",
+      "slug": "ellis-park",
+      "display_name": "Ellis Park",
+      "sport_group": "Multi-sport and rugby",
+      "aliases": [
+        "Ellis Park",
+        "ellis park"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/ellis-park.png",
+          "role": "primary",
+          "sha256": "f3927043a3bb3972609e7fbc2ce3f7732838fdb649f0a7217e19812acc60361c",
+          "bytes": 2840114,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "ellis-park"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.suncorp-stadium",
+      "slug": "suncorp-stadium",
+      "display_name": "Suncorp Stadium",
+      "sport_group": "Multi-sport and rugby",
+      "aliases": [
+        "Suncorp Stadium",
+        "suncorp stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/suncorp-stadium.png",
+          "role": "primary",
+          "sha256": "3434b723450a05cdc6772a6a922b2d88b0f03f473a8f6661046fdfb4f327017f",
+          "bytes": 2973398,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "suncorp-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.hazeltine-national",
+      "slug": "hazeltine-national",
+      "display_name": "Hazeltine National",
+      "sport_group": "Golf",
+      "aliases": [
+        "Hazeltine National",
+        "hazeltine national"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/hazeltine-national.png",
+          "role": "primary",
+          "sha256": "c8bf162e8048b5be3e1e0a22e1446f69c49fc6ea2dabe3cc301dabe5691c884c",
+          "bytes": 3005175,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "hazeltine-national"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.camiral-stadium-course",
+      "slug": "camiral-stadium-course",
+      "display_name": "Camiral Stadium Course",
+      "sport_group": "Golf",
+      "aliases": [
+        "Camiral Stadium Course",
+        "camiral stadium course"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.whistling-straits-straits-course",
+      "slug": "whistling-straits-straits-course",
+      "display_name": "Whistling Straits (Straits Course)",
+      "sport_group": "Golf",
+      "aliases": [
+        "Whistling Straits (Straits Course)",
+        "whistling straits straits course"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/whistling-straits-straits-course.png",
+          "role": "primary",
+          "sha256": "f32f9a5ad138e3f2975a393f827d162dabf77ce82cb799fe88aee1d763ec00dd",
+          "bytes": 3070069,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "whistling-straits-straits-course"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.marco-simone-golf-country-club",
+      "slug": "marco-simone-golf-country-club",
+      "display_name": "Marco Simone Golf & Country Club",
+      "sport_group": "Golf",
+      "aliases": [
+        "Marco Simone Golf & Country Club",
+        "marco simone golf country club"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/marco-simone-golf-country-club.png",
+          "role": "primary",
+          "sha256": "9f275f44e244c1fd393f81bfd68c10ed40dc48cf4ea46307d7b00858c55aafa7",
+          "bytes": 2825043,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "marco-simone-golf-country-club"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.royal-melbourne-composite-course",
+      "slug": "royal-melbourne-composite-course",
+      "display_name": "Royal Melbourne (Composite Course)",
+      "sport_group": "Golf",
+      "aliases": [
+        "Royal Melbourne (Composite Course)",
+        "royal melbourne composite course"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/royal-melbourne-composite-course.png",
+          "role": "primary",
+          "sha256": "474a740a4f3c10baa7bd98b2337e53f684885413245512462871d0586d582077",
+          "bytes": 3202412,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "royal-melbourne-composite-course"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.kingston-heath",
+      "slug": "kingston-heath",
+      "display_name": "Kingston Heath",
+      "sport_group": "Golf",
+      "aliases": [
+        "Kingston Heath",
+        "kingston heath"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/kingston-heath.png",
+          "role": "primary",
+          "sha256": "1113ceb4de97f46f7942e60a7df73d5814110ed039dfaf7b92fe642ca74ac7cc",
+          "bytes": 3201176,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "kingston-heath"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.mission-hills-country-club-dinah-shore-tournament-course-california",
+      "slug": "mission-hills-country-club-dinah-shore-tournament-course-california",
+      "display_name": "Mission Hills Country Club (Dinah Shore Tournament Course, California)",
+      "sport_group": "Golf",
+      "aliases": [
+        "Mission Hills Country Club (Dinah Shore Tournament Course, California)",
+        "mission hills country club dinah shore tournament course california"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.tt-circuit-assen",
+      "slug": "tt-circuit-assen",
+      "display_name": "TT Circuit Assen",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "TT Circuit Assen",
+        "tt circuit assen"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/tt-circuit-assen.png",
+          "role": "primary",
+          "sha256": "6df02f1009378a8a30eba0857e8c06970d5b8714ea3e5cdc1889dbeabf8e5ec6",
+          "bytes": 2835770,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "tt-circuit-assen"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.mugello-circuit",
+      "slug": "mugello-circuit",
+      "display_name": "Mugello Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Mugello Circuit",
+        "mugello circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/mugello-circuit.png",
+          "role": "primary",
+          "sha256": "c3dcc2b6f9b210716bf11caed598635b987b619ef530bf546a48e85238a99270",
+          "bytes": 2897525,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "mugello-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.sachsenring",
+      "slug": "sachsenring",
+      "display_name": "Sachsenring",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Sachsenring",
+        "sachsenring"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/sachsenring.png",
+          "role": "primary",
+          "sha256": "2d1d74e9a64e8ac8a58e5e7bf415cd69a9403ee13a60aaac186a2a3cc35d3c7e",
+          "bytes": 3255032,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "sachsenring"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.phillip-island-grand-prix-circuit",
+      "slug": "phillip-island-grand-prix-circuit",
+      "display_name": "Phillip Island Grand Prix Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Phillip Island Grand Prix Circuit",
+        "phillip island grand prix circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/phillip-island-grand-prix-circuit.png",
+          "role": "primary",
+          "sha256": "45482512b3e9adaf6bb758cd50d1efbcfa2a51ee798c6257d22008d27e06b7d2",
+          "bytes": 2886000,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "phillip-island-grand-prix-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.circuito-de-jerezangel-nieto",
+      "slug": "circuito-de-jerezangel-nieto",
+      "display_name": "Circuito de Jerez–Ángel Nieto",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Circuito de Jerez–Ángel Nieto",
+        "circuito de jerezangel nieto"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.mount-panorama-circuit",
+      "slug": "mount-panorama-circuit",
+      "display_name": "Mount Panorama Circuit",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Mount Panorama Circuit",
+        "mount panorama circuit"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/mount-panorama-circuit.png",
+          "role": "primary",
+          "sha256": "70107f3bb6a669987a3a0fde9f2456a612b0c35fcdc6ef2d831085cf5170e8f0",
+          "bytes": 3301698,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "mount-panorama-circuit"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.fuji-speedway",
+      "slug": "fuji-speedway",
+      "display_name": "Fuji Speedway",
+      "sport_group": "Motorsport",
+      "aliases": [
+        "Fuji Speedway",
+        "fuji speedway"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/fuji-speedway.png",
+          "role": "primary",
+          "sha256": "421483ef257f05b3e691de763bec0ac8a4e18dff9379449599465c9f11ed337e",
+          "bytes": 2542060,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "fuji-speedway"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.estadio-do-morumbi",
+      "slug": "estadio-do-morumbi",
+      "display_name": "Estádio do Morumbi",
+      "sport_group": "Football",
+      "aliases": [
+        "Estádio do Morumbi",
+        "estadio do morumbi"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/estadio-do-morumbi.png",
+          "role": "primary",
+          "sha256": "708176dab099efc6ff421b9772342502e1e4ca360d11aaf29f4cf1b55c73a48b",
+          "bytes": 3194682,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "estadio-do-morumbi"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.allianz-parque",
+      "slug": "allianz-parque",
+      "display_name": "Allianz Parque",
+      "sport_group": "Football",
+      "aliases": [
+        "Allianz Parque",
+        "allianz parque"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/allianz-parque.png",
+          "role": "primary",
+          "sha256": "98e3877dc49c3d27e2787cdef3419b7cb85fc5a4cd06354cc17e614c019f22b0",
+          "bytes": 3163289,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "allianz-parque"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.estadio-centenario",
+      "slug": "estadio-centenario",
+      "display_name": "Estadio Centenario",
+      "sport_group": "Football",
+      "aliases": [
+        "Estadio Centenario",
+        "estadio centenario"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/estadio-centenario.png",
+          "role": "primary",
+          "sha256": "8487e3a17e8bf5f41c966fb29da98f189f6d4aab5dfddb6c02bb826747325f6c",
+          "bytes": 2992518,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "estadio-centenario"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.fnb-stadium",
+      "slug": "fnb-stadium",
+      "display_name": "FNB Stadium",
+      "sport_group": "Football",
+      "aliases": [
+        "FNB Stadium",
+        "fnb stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/fnb-stadium.png",
+          "role": "primary",
+          "sha256": "924c9ccd59986d2c92b86daca2d2871219befe97b10832013b6aba04dbbda8a4",
+          "bytes": 2442664,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "fnb-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.cairo-international-stadium",
+      "slug": "cairo-international-stadium",
+      "display_name": "Cairo International Stadium",
+      "sport_group": "Football",
+      "aliases": [
+        "Cairo International Stadium",
+        "cairo international stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/cairo-international-stadium.png",
+          "role": "primary",
+          "sha256": "9f9eb7a243a1a4bff8cc7acd736d46bc8de42e5f264e18ff732f9ca301fe10e1",
+          "bytes": 2954918,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "cairo-international-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.stade-mohammed-v",
+      "slug": "stade-mohammed-v",
+      "display_name": "Stade Mohammed V",
+      "sport_group": "Football",
+      "aliases": [
+        "Stade Mohammed V",
+        "stade mohammed v"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.saitama-stadium-2002",
+      "slug": "saitama-stadium-2002",
+      "display_name": "Saitama Stadium 2002",
+      "sport_group": "Football",
+      "aliases": [
+        "Saitama Stadium 2002",
+        "saitama stadium 2002"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/saitama-stadium-2002.png",
+          "role": "primary",
+          "sha256": "2ec2d3cd7745f65856bf09c01dfc5193c7359d2f0ba3af5ce670d3a35c6bf277",
+          "bytes": 3140600,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "saitama-stadium-2002"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.gelora-bung-karno-main-stadium",
+      "slug": "gelora-bung-karno-main-stadium",
+      "display_name": "Gelora Bung Karno Main Stadium",
+      "sport_group": "Football",
+      "aliases": [
+        "Gelora Bung Karno Main Stadium",
+        "gelora bung karno main stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/gelora-bung-karno-main-stadium.png",
+          "role": "primary",
+          "sha256": "a63125ed85c352e1360177dfaa2d8f779f16eea3c7d9df58cd661fd1c7356165",
+          "bytes": 3225061,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "gelora-bung-karno-main-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.national-stadium-karachi",
+      "slug": "national-stadium-karachi",
+      "display_name": "National Stadium Karachi",
+      "sport_group": "Cricket",
+      "aliases": [
+        "National Stadium Karachi",
+        "national stadium karachi"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.sher-e-bangla-national-cricket-stadium",
+      "slug": "sher-e-bangla-national-cricket-stadium",
+      "display_name": "Sher-e-Bangla National Cricket Stadium",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Sher-e-Bangla National Cricket Stadium",
+        "sher e bangla national cricket stadium"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.r-premadasa-stadium",
+      "slug": "r-premadasa-stadium",
+      "display_name": "R. Premadasa Stadium",
+      "sport_group": "Cricket",
+      "aliases": [
+        "R. Premadasa Stadium",
+        "r premadasa stadium"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.dubai-international-cricket-stadium",
+      "slug": "dubai-international-cricket-stadium",
+      "display_name": "Dubai International Cricket Stadium",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Dubai International Cricket Stadium",
+        "dubai international cricket stadium"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.kensington-oval-barbados",
+      "slug": "kensington-oval-barbados",
+      "display_name": "Kensington Oval (Barbados)",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Kensington Oval (Barbados)",
+        "kensington oval barbados"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/kensington-oval-barbados.png",
+          "role": "primary",
+          "sha256": "040f926ff85795c0f9a8baa68b63395e3bd978c14d8ea56158f51b73a32257bd",
+          "bytes": 2753648,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "kensington-oval-barbados"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.queens-park-oval",
+      "slug": "queens-park-oval",
+      "display_name": "Queen’s Park Oval",
+      "sport_group": "Cricket",
+      "aliases": [
+        "Queen’s Park Oval",
+        "queens park oval"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.japan-national-stadium-tokyo",
+      "slug": "japan-national-stadium-tokyo",
+      "display_name": "Japan National Stadium (Tokyo)",
+      "sport_group": "Athletics",
+      "aliases": [
+        "Japan National Stadium (Tokyo)",
+        "japan national stadium tokyo"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/japan-national-stadium-tokyo.png",
+          "role": "primary",
+          "sha256": "8ac6b586291d975fd61172ab54477f10424572a440cc664dc18373d05b17a331",
+          "bytes": 3059749,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "japan-national-stadium-tokyo"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.letzigrund",
+      "slug": "letzigrund",
+      "display_name": "Letzigrund",
+      "sport_group": "Athletics",
+      "aliases": [
+        "Letzigrund",
+        "letzigrund"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.bislett-stadion",
+      "slug": "bislett-stadion",
+      "display_name": "Bislett Stadion",
+      "sport_group": "Athletics",
+      "aliases": [
+        "Bislett Stadion",
+        "bislett stadion"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.stade-louis-ii",
+      "slug": "stade-louis-ii",
+      "display_name": "Stade Louis II",
+      "sport_group": "Athletics",
+      "aliases": [
+        "Stade Louis II",
+        "stade louis ii"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/stade-louis-ii.png",
+          "role": "primary",
+          "sha256": "82e98ae22517b01022be978e7e36c8a8fb1b3a46f445635854427ce262551c9b",
+          "bytes": 2850613,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "stade-louis-ii"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.national-stadium-singapore-sports-hub",
+      "slug": "national-stadium-singapore-sports-hub",
+      "display_name": "National Stadium (Singapore Sports Hub)",
+      "sport_group": "Athletics",
+      "aliases": [
+        "National Stadium (Singapore Sports Hub)",
+        "national stadium singapore sports hub"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.caja-magica-manolo-santana-stadium",
+      "slug": "caja-magica-manolo-santana-stadium",
+      "display_name": "Caja Mágica (Manolo Santana Stadium)",
+      "sport_group": "Racquet sports",
+      "aliases": [
+        "Caja Mágica (Manolo Santana Stadium)",
+        "caja magica manolo santana stadium"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/caja-magica-manolo-santana-stadium.png",
+          "role": "primary",
+          "sha256": "23a4aa0b32dbb926bb1201c97c70fff56b70450eded4691e4f8e5e401b71b708",
+          "bytes": 2791963,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "caja-magica-manolo-santana-stadium"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.qizhong-forest-sports-city-arena",
+      "slug": "qizhong-forest-sports-city-arena",
+      "display_name": "Qizhong Forest Sports City Arena",
+      "sport_group": "Racquet sports",
+      "aliases": [
+        "Qizhong Forest Sports City Arena",
+        "qizhong forest sports city arena"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.ariake-coliseum",
+      "slug": "ariake-coliseum",
+      "display_name": "Ariake Coliseum",
+      "sport_group": "Racquet sports",
+      "aliases": [
+        "Ariake Coliseum",
+        "ariake coliseum"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.istora-senayan",
+      "slug": "istora-senayan",
+      "display_name": "Istora Senayan",
+      "sport_group": "Racquet sports",
+      "aliases": [
+        "Istora Senayan",
+        "istora senayan"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.utilita-arena-birmingham",
+      "slug": "utilita-arena-birmingham",
+      "display_name": "Utilita Arena Birmingham",
+      "sport_group": "Racquet sports",
+      "aliases": [
+        "Utilita Arena Birmingham",
+        "utilita arena birmingham"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.crypto-com-arena",
+      "slug": "crypto-com-arena",
+      "display_name": "Crypto.com Arena",
+      "sport_group": "Indoor arenas",
+      "aliases": [
+        "Crypto.com Arena",
+        "crypto com arena"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.united-center",
+      "slug": "united-center",
+      "display_name": "United Center",
+      "sport_group": "Indoor arenas",
+      "aliases": [
+        "United Center",
+        "united center"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.kia-center",
+      "slug": "kia-center",
+      "display_name": "Kia Center",
+      "sport_group": "Indoor arenas",
+      "aliases": [
+        "Kia Center",
+        "kia center"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.philippine-arena",
+      "slug": "philippine-arena",
+      "display_name": "Philippine Arena",
+      "sport_group": "Indoor arenas",
+      "aliases": [
+        "Philippine Arena",
+        "philippine arena"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.mall-of-asia-arena",
+      "slug": "mall-of-asia-arena",
+      "display_name": "Mall of Asia Arena",
+      "sport_group": "Indoor arenas",
+      "aliases": [
+        "Mall of Asia Arena",
+        "mall of asia arena"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.stade-ernest-wallon",
+      "slug": "stade-ernest-wallon",
+      "display_name": "Stade Ernest-Wallon",
+      "sport_group": "Rugby and rugby league",
+      "aliases": [
+        "Stade Ernest-Wallon",
+        "stade ernest wallon"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.thomond-park",
+      "slug": "thomond-park",
+      "display_name": "Thomond Park",
+      "sport_group": "Rugby and rugby league",
+      "aliases": [
+        "Thomond Park",
+        "thomond park"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.sydney-football-stadium-moore-park",
+      "slug": "sydney-football-stadium-moore-park",
+      "display_name": "Sydney Football Stadium (Moore Park)",
+      "sport_group": "Rugby and rugby league",
+      "aliases": [
+        "Sydney Football Stadium (Moore Park)",
+        "sydney football stadium moore park"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.stadium-australia-sydney-olympic-park",
+      "slug": "stadium-australia-sydney-olympic-park",
+      "display_name": "Stadium Australia (Sydney Olympic Park)",
+      "sport_group": "Rugby and rugby league",
+      "aliases": [
+        "Stadium Australia (Sydney Olympic Park)",
+        "stadium australia sydney olympic park"
+      ],
+      "art_status": "missing",
+      "images": []
+    },
+    {
+      "venue_id": "venue.epsom-downs",
+      "slug": "epsom-downs",
+      "display_name": "Epsom Downs",
+      "sport_group": "Horse racing",
+      "aliases": [
+        "Epsom Downs",
+        "epsom downs"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/epsom-downs.png",
+          "role": "primary",
+          "sha256": "f0c079229d4186af9feb1d37325c0d59c44bfc3e592ae30ea6296723b7344a7c",
+          "bytes": 2878414,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "epsom-downs"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.meydan-racecourse",
+      "slug": "meydan-racecourse",
+      "display_name": "Meydan Racecourse",
+      "sport_group": "Horse racing",
+      "aliases": [
+        "Meydan Racecourse",
+        "meydan racecourse"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/meydan-racecourse.png",
+          "role": "primary",
+          "sha256": "b0a0ffd87092f16ce35218a064bd27370ce82cf08be4146ee62286403d1e393e",
+          "bytes": 2605968,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "meydan-racecourse"
+        }
+      ]
+    },
+    {
+      "venue_id": "venue.sha-tin-racecourse",
+      "slug": "sha-tin-racecourse",
+      "display_name": "Sha Tin Racecourse",
+      "sport_group": "Horse racing",
+      "aliases": [
+        "Sha Tin Racecourse",
+        "sha tin racecourse"
+      ],
+      "art_status": "available",
+      "images": [
+        {
+          "path": "images/sha-tin-racecourse.png",
+          "role": "primary",
+          "sha256": "c3488eed8ee7f99dabc3808e4faa1c73cbf91bbe21b8a05e6d38191c2352412f",
+          "bytes": 3069409,
+          "width": 1672,
+          "height": 941,
+          "variant_id": "sha-tin-racecourse"
+        }
+      ]
+    }
+  ]
+}

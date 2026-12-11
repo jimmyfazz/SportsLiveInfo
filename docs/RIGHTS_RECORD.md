@@ -49,7 +49,7 @@ This page records what the repository already says about each source and data ki
 
 The owner confirms that rights are permitted for all sports venue artwork and maps created for this project, including use within the owner's SLI/KIPTV application. This is an owner authorization for those project-created assets; it is not a blanket permission for third-party photographs, unrelated provider imagery, or redistribution to other parties.
 
-This clears the rights gate for private same-app use. It does not complete the separate intake work: map every file/alternate to a stable venue identity, identify canonical versus rotating variants, record image hashes, and classify track maps as schematic or verified geometry. The incoming archive remains out of the feed until that identity/quality manifest is complete. This owner statement does not grant rights for third-party provider data such as Highlightly or Open Boxing.
+This clears the rights gate for private same-app use. The 11 December 2026 intake now maps all 200 PNG files to stable roster IDs, records hashes/dimensions and groups 34 alternate renders for reader rotation; 34 of 200 venue identities still have no image. The private feed builder includes only the catalog and references; KIPTV must bundle the image bytes locally. Factual review, crop/focal metadata and track-map classification (schematic versus verified geometry) remain open. This owner statement does not grant rights for third-party provider data such as Highlightly or Open Boxing.
 
 ---
 

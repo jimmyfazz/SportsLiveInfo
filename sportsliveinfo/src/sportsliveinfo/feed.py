@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, dictionary as channel_dictionary, hints, link_report, linking, metadata, providers, standings, taxonomy
+from . import __version__, dictionary as channel_dictionary, hints, link_report, linking, metadata, providers, standings, taxonomy, venue_art
 from .guide import CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -689,6 +689,9 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
         venue_details = _private_venue_details(event)
         if venue_details:
             row["venue_details"] = venue_details
+        art_ref = venue_art.resolve_venue_art(event.get("venue"))
+        if art_ref:
+            row["venue_art"] = art_ref
     # Highlightly's structured detail is carried only in the owner's private TV feed, never in the public feed.
     if (private and "highlightly" in contributors and isinstance(event.get("highlightly_detail"), dict)
             and event["highlightly_detail"]):
@@ -1255,6 +1258,10 @@ def build_feed(store, now=None, previous_revision=None, private=False):
         assets.append(dict({"kind": kind, "path": path, "sha256": digest, "bytes": len(data), "schema": schema,
                             "content_type": "application/json", "required": required}, **extra))
 
+    if private:
+        roster = venue_art.catalog_document()
+        add("venue_art_catalog", roster, venue_art.SCHEMA, False, records=len(roster["venues"]))
+
     add("taxonomy", taxonomy_document(), "sli.taxonomy/1", True)
     add("channels", channels_document(), "sli.channels/1", True)
     add("channel_hints", hints.channel_hints_document(policy.hint_tables), hints.SCHEMA, False)
@@ -1532,6 +1539,14 @@ def build_feed(store, now=None, previous_revision=None, private=False):
             manifest["capabilities"].append("guide_listed_events")
         if any(isinstance(e.get("venue_details"), dict) for e in events):
             manifest["capabilities"].append("venue_details_private")
+        if any(isinstance(e.get("venue_art"), dict) for e in events):
+            manifest["capabilities"].append("venue_art_private")
+        if any(a.get("kind") == "venue_art_catalog" for a in assets):
+            manifest["capabilities"].append("venue_art_catalog_private")
+            manifest["venue_art"] = {"schema": venue_art.REF_SCHEMA, "catalog_kind": "venue_art_catalog",
+                                      "asset_paths_relative_to": "KIPTV-bundled venue-art archive",
+                                      "rotation": "reader_cycles_ordered_refs",
+                                      "unknown_art_fallback": "reader_gradient"}
         manifest["notices"] = ["Private personal-use feed: never copy it to a public location."] + manifest["notices"]
     return manifest, files
 
