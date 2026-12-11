@@ -1,12 +1,14 @@
 # Highlightly private match detail and clip extension
 
-**Status:** work in progress on `codex/highlightly-sli`; this documents an optional extension for the owner's private SLI-to-KIPTV path. SLI is an internal data component of the same privately owned app. This is not third-party supply. The extension is not part of the public `sli/1.x` event schema.
+**Status:** implemented as an optional extension for the owner's private SLI-to-KIPTV path. SLI is an internal data component of the same privately owned app. The extension is not part of the public `sli/1.x` event schema.
 
 ## Scope
 
-SLI collects football fixtures through Highlightly's All Sports API and may make up to eight additional match-by-ID requests per UTC day. These detail calls count against the same 80-request/day SLI cap as fixture requests. The request is scheduled and cached; it is not a live polling service. Highlightly remains disabled by default, and the key stays in Home Assistant configuration.
+SLI collects selected football, cricket, rugby and basketball fixtures through Highlightly's All Sports API and may make up to eight additional match-by-ID requests per UTC day. These detail calls count against the same 80-request/day SLI cap as fixture requests. When several sports are selected, the collector gives each available sport a first share before filling unused calls by event priority. The request is scheduled and cached; it is not a live polling service. Highlightly remains disabled by default, and the single provider key stays in Home Assistant configuration.
 
-The reader-facing event properties are `highlightly_detail` and `highlightly_highlights`. They are emitted only in the owner's private SLI-to-KIPTV feed and only for an event contributed by Highlightly. The public feed never receives them. Existing public event schemas and their golden fixtures are unchanged. The provider clarification email is not a prerequisite for this same-app path; public/third-party export remains separately gated. Existing readers may ignore these unknown fields; a TV reader must add explicit support before it can display them.
+The reader-facing event properties are `highlightly_detail`, `highlightly_highlights`, and the private-only `venue_details` object. They are emitted only in the owner's private SLI-to-KIPTV feed. The public feed never receives these fields. Existing public event schemas and their golden fixtures are unchanged. The private feed capability `venue_details_private` signals the common venue object; each field carries its own source IDs. A TV reader must add explicit support before it can display these optional fields.
+
+The football detail mapper preserves the supported football event/statistic fields below. Cricket, rugby and basketball match-by-ID responses currently contribute only their documented common venue object until each sport-specific detail shape has a fixture-backed mapper. This avoids coercing cricket innings, rugby lineups or basketball statistics into the football detail model.
 
 ## Shape
 
@@ -39,6 +41,28 @@ The reader-facing event properties are `highlightly_detail` and `highlightly_hig
 ```
 
 The sample values above are illustrative, not a captured provider response. Optional properties and arrays are omitted when Highlightly does not return usable values. Numeric values remain numeric. Venue capacity is included only when it parses as an integer in the accepted range. Provider names and event labels are retained as reported; the reader must not infer team roles from a statistic's position in the response.
+
+The common venue object is also available on private event rows from any configured event source when the source explicitly provided those facts:
+
+```json
+{
+  "venue_details": {
+    "schema": "sli.venue-details/1",
+    "name": "Stade Jean Bouin",
+    "city": "Paris",
+    "country": "France",
+    "capacity": 20000,
+    "source_ids": {
+      "name": ["highlightly"],
+      "city": ["highlightly"],
+      "country": ["highlightly"],
+      "capacity": ["highlightly"]
+    }
+  }
+}
+```
+
+No home ground, name similarity, attendance-derived capacity, or competition country is substituted for an unknown event venue. The public feed does not contain `venue_details`.
 
 `available: false` means the match-by-ID request succeeded but returned none of the supported optional detail fields. `unavailable_fields` names supported sections that were absent from the successful response, so a reader can show an honest unavailable state for that section. A missing `highlightly_detail` property means no successful detail result is currently available (for example, the request has not run or failed); the reader should show a neutral unavailable state.
 
@@ -73,7 +97,7 @@ This is illustrative, not a captured provider response. The collector requests c
 - Separate lineup, player profile, highlight or geo-restriction requests.
 - Any content in the public feed.
 
-The fixture mapper supports football, cricket, rugby and basketball using their separately documented match shapes. Cricket is multi-day and its innings notation is preserved in the private `highlightly_score_display` object rather than being misrepresented as two numeric scores; basketball quarter/overtime strings are preserved in `highlightly_period_scores`. Only football detail hydration is enabled. The bounded highlights lane covers free-plan eligible Championship football, cricket and rugby matches; F1 remains on Jolpica/OpenF1 and boxing remains on Open Boxing because Highlightly does not document those sport prefixes. The free plan's geo-restriction limits are not bypassed; a returned clip link is not a guarantee of playback.
+The fixture mapper supports football, cricket, rugby and basketball using their separately documented match shapes. Cricket is multi-day and its innings notation is preserved in the private `highlightly_score_display` object rather than being misrepresented as two numeric scores; basketball quarter/overtime strings are preserved in `highlightly_period_scores`. Venue detail hydration is enabled for those same four selected sports and remains capped at eight requests/day in total. The bounded highlights lane covers free-plan eligible Championship football, cricket and rugby matches; F1 remains on Jolpica/OpenF1 and boxing remains on Open Boxing because Highlightly does not document those sport prefixes. The free plan's geo-restriction limits are not bypassed; a returned clip link is not a guarantee of playback.
 
 ## Reader behavior
 

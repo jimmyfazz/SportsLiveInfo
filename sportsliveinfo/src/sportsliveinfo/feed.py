@@ -652,11 +652,43 @@ def link_policy(conf):
                       conf.get("rights_holder_prior") is True, _override_tables(conf))
 
 
+def _private_venue_details(event):
+    """Return explicit venue facts for the owner's private TV feed, preserving source IDs per field."""
+    out, sources = {}, {}
+    fields = (("venue", "name", 160), ("venue_city", "city", 100), ("venue_country", "country", 80))
+    for field, target, limit in fields:
+        value = event.get(field)
+        if isinstance(value, str) and value.strip():
+            out[target] = value.strip()[:limit]
+            ids = event.get(field + "_source_ids")
+            if not isinstance(ids, list) or not ids:
+                source_id = event.get("source_id")
+                ids = [source_id] if isinstance(source_id, str) and source_id else []
+            sources[target] = sorted({item for item in ids if isinstance(item, str) and item})
+    capacity = event.get("venue_capacity")
+    if isinstance(capacity, int) and not isinstance(capacity, bool) and 1 <= capacity <= 2_000_000:
+        out["capacity"] = capacity
+        ids = event.get("venue_capacity_source_ids")
+        if not isinstance(ids, list) or not ids:
+            source_id = event.get("source_id")
+            ids = [source_id] if isinstance(source_id, str) and source_id else []
+        sources["capacity"] = sorted({item for item in ids if isinstance(item, str) and item})
+    if not out:
+        return None
+    out["schema"] = "sli.venue-details/1"
+    out["source_ids"] = sources
+    return out
+
+
 def _event_public(event, private=False, observed_fallback=None, score_sources=frozenset(), crests=False, at=None,
                   policy=None, browse=False):
     row = {k: event[k] for k in EVENT_FIELDS if k != "participant_crests" and k not in metadata.EVENT_FIELDS
            and k in event and event[k] not in (None, "", [])}
     contributors = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
+    if private:
+        venue_details = _private_venue_details(event)
+        if venue_details:
+            row["venue_details"] = venue_details
     # Highlightly's structured detail is carried only in the owner's private TV feed, never in the public feed.
     if (private and "highlightly" in contributors and isinstance(event.get("highlightly_detail"), dict)
             and event["highlightly_detail"]):
@@ -1498,6 +1530,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
         manifest["rights"]["broadcast_candidates"] = "channel_links_with_guide_names_and_times_private"
         if any(e.get("origin") == "guide_listing" for e in events):
             manifest["capabilities"].append("guide_listed_events")
+        if any(isinstance(e.get("venue_details"), dict) for e in events):
+            manifest["capabilities"].append("venue_details_private")
         manifest["notices"] = ["Private personal-use feed: never copy it to a public location."] + manifest["notices"]
     return manifest, files
 

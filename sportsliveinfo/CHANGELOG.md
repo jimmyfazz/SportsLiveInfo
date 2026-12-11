@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.43 — Private venue details and multi-sport enrichment
+
+### KIPTV private venue detail coverage
+
+- Add an optional private-only `venue_details` object to event rows, including explicit venue name, city, country, capacity and per-field source IDs. The manifest advertises `venue_details_private` when present; public event rows and public golden fixtures remain unchanged.
+- Extend cache-first Highlightly match-by-ID hydration to selected football, cricket, rugby and basketball fixtures. Football retains its existing mapped detail; the other configured sports currently contribute only the shared venue object. Keep the total detail lane at 8 calls/day inside the existing 80/day source cap, with an initial per-sport share and unused calls filled by priority.
+- Preserve and merge explicit venue country/name provenance, and capture circuit locality/country from existing Jolpica/OpenF1 session payloads. No home-ground inference, fuzzy venue join, new provider, API key or live request is introduced.
+- Validation: all 724 offline unit tests passed; Python `compileall`, `python3 tools/bump_version.py --check`, all 21 synthetic golden-fixture regenerations and `git diff --check` passed. `pyflakes` NOT RUN (module unavailable). Live Highlightly calls, Home Assistant deployment, private-feed round-trip and TV/emulator verification NOT RUN.
+
 ## 0.3.42 — Highlightly and Open Boxing sports integration
 
 ### Highlightly All Sports source (first-party SLI integration)

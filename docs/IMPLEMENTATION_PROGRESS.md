@@ -1,5 +1,13 @@
 # SportsLiveInfo — implementation progress and agent handover
 
+## 11 December 2026 — private KIPTV venue-detail enrichment (0.3.43 release candidate)
+
+- **Change:** based on `origin/main` `fcdaca1`, isolated branch `codex/kiptv-venue-enrichment` adds a private `venue_details` event object with explicit name, city, country, capacity and per-field provenance. It hydrates venue data from existing Highlightly football/cricket/rugby/basketball detail paths and retains explicit locality/country from existing Jolpica/OpenF1 circuit data. Facts are attached only when explicitly supplied and source IDs agree; no home-ground or fuzzy-name inference is used.
+- **KIPTV handoff:** the private manifest advertises `venue_details_private` when details exist. Public event allowlist and feed output remain unchanged. This provides the SLI payload foundation; KIPTV reader consumption/rendering is not verified here.
+- **Budget and operation:** Highlightly remains opt-in and disabled by default; hydration is cache-first and limited to eight detail calls per UTC day within its existing 80-call provider ceiling. No new provider, key, live API call or HA configuration change was introduced.
+- **Validation:** offline suite **724/724 passed**; `compileall`, version consistency, all 21 synthetic fixture regenerations and `git diff --check` passed. `pyflakes` NOT RUN (not installed). Live Highlightly, HA deployment, private-feed round-trip and emulator/TV verification NOT RUN. No feed was published. Changes remain uncommitted on the feature branch; no merge or deployment performed.
+
+
 ## 6 December 2026 — Highlightly source plumbing (0.3.42 release candidate)
 
 - **Change:** added the opt-in Highlightly All Sports RapidAPI source to the existing SLI collection path, following the existing provider key/quota storage. Explicit match mappers now cover football, cricket, rugby and basketball, based on each sport's published response fields. Football competitions default to Premier League, UEFA Champions League, FA Cup and Championship; the other mapped sports can be selected independently and are queried by date. Other Highlightly prefixes remain unavailable until separately mapped. The seven-day schedule honors pagination with a bounded eight-page limit and retains last-good data on incomplete/inconsistent pages. Free-plan messages that warn results may be hidden mark coverage partial. The app-side aggregate hard cap is 80/day against the listed 100/day Basic quota. Source remains disabled by default.
