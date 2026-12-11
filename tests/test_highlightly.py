@@ -1,8 +1,13 @@
 """Offline contract tests for Highlightly's mapped and private-only fields."""
 import json
+import tempfile
 import unittest
+from datetime import datetime, timezone
+from pathlib import Path
 
-from sportsliveinfo import feed, providers
+from sportsliveinfo import feed, providers, taxonomy
+from sportsliveinfo.engine import Engine
+from sportsliveinfo.storage import Store
 
 
 class HighlightlyMappingTests(unittest.TestCase):
@@ -71,6 +76,57 @@ class HighlightlyMappingTests(unittest.TestCase):
         self.assertNotIn("predictions", result)
         self.assertNotIn("shots", result["unavailable_fields"])
 
+    def test_nonfootball_detail_extracts_only_explicit_venue_facts(self):
+        payload = [{"id": 405, "venue": {"name": "Stade Jean Bouin", "city": "Paris",
+                                            "country": "France", "capacity": "20,000"},
+                    "statistics": [{"shape_not_yet_mapped": True}], "news": [{"url": "https://invalid.example"}]}]
+        result = providers.highlightly_match_venue(json.dumps(payload).encode(), expected_match_id="405")
+        self.assertEqual(result, {"venue": {"name": "Stade Jean Bouin", "city": "Paris",
+                                             "country": "France", "capacity": 20000}})
+        self.assertNotIn("statistics", result)
+        self.assertEqual(providers.highlightly_match_venue(b'[{"id":405}]', expected_match_id="405"),
+                         {"unavailable_fields": ["venue"]})
+
+    def test_private_collector_requests_nonfootball_venue_details_with_one_shared_key(self):
+        class Store:
+            def __init__(self):
+                self.calls = {}
+            def config(self):
+                return {"keys": {"highlightly": "test-key"}, "options": {
+                    "highlightly_sports": ["football", "cricket", "rugby", "basketball"],
+                    "highlightly_leagues": ["Premier League"]}}
+            def usage(self):
+                return dict(self.calls)
+            def increment(self, name, limit):
+                self.calls[name] = self.calls.get(name, 0) + 1
+
+        store = Store()
+        engine = object.__new__(Engine)
+        engine.store = store
+        requested = []
+        engine._check_sport_backoff = lambda name: None
+        engine._pace = lambda name: None
+        engine._defer_sport = lambda name, exc: None
+        def fetch(name, item, url):
+            requested.append(url)
+            return json.dumps([{"id": "901", "venue": {"name": "Lord's", "city": "London",
+                                                               "country": "England", "capacity": 31100}}]).encode()
+        engine._fetch_sport = fetch
+        event = {"id": "highlightly:cricket:901", "source_id": "highlightly",
+                 "highlightly_match_id": "901", "highlightly_sport_prefix": "cricket",
+                 "competition": "Test Series", "status_normalized": "scheduled",
+                 "start_utc": "2026-12-11T12:00:00+00:00"}
+        refreshed, unavailable = engine._collect_highlightly_details([event], 80,
+            datetime(2026, 12, 11, 12, tzinfo=timezone.utc))
+        self.assertEqual((refreshed, unavailable), (1, 0))
+        self.assertIn("/cricket/matches/901", requested[0])
+        self.assertEqual(event["venue"], "Lord's")
+        self.assertEqual(event["venue_city"], "London")
+        self.assertEqual(event["venue_country"], "England")
+        self.assertEqual(event["venue_capacity"], 31100)
+        self.assertEqual(event["venue_city_source_ids"], ["highlightly"])
+        self.assertEqual(event["highlightly_detail"]["sport_prefix"], "cricket")
+
     def test_only_verified_matching_https_clips_are_kept(self):
         payload = {"data": [
             {"match": {"id": 505}, "title": "Official recap", "type": "VERIFIED",
@@ -99,6 +155,42 @@ class HighlightlyMappingTests(unittest.TestCase):
         for field in ("highlightly_detail", "highlightly_highlights", "highlightly_score_display"):
             self.assertNotIn(field, public)
             self.assertIn(field, private)
+
+    def test_structured_venue_details_are_private_and_keep_per_field_sources(self):
+        event = {"id": "rugby:1", "source_id": "highlightly", "sources": ["highlightly"],
+                 "venue": "Stade Jean Bouin", "venue_source_ids": ["highlightly"],
+                 "venue_city": "Paris", "venue_city_source_ids": ["highlightly"],
+                 "venue_country": "France", "venue_country_source_ids": ["highlightly"],
+                 "venue_capacity": 20000, "venue_capacity_source_ids": ["highlightly"]}
+        public = feed._event_public(event, private=False)
+        private = feed._event_public(event, private=True)
+        self.assertNotIn("venue_details", public)
+        self.assertEqual(private["venue_details"], {
+            "name": "Stade Jean Bouin", "city": "Paris", "country": "France", "capacity": 20000,
+            "schema": "sli.venue-details/1",
+            "source_ids": {"name": ["highlightly"], "city": ["highlightly"],
+                           "country": ["highlightly"], "capacity": ["highlightly"]}})
+
+    def test_private_feed_advertises_venue_details_but_public_feed_does_not(self):
+        now = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
+        event = taxonomy.classify({"id": "highlightly:rugby:1", "source_id": "highlightly",
+            "sources": ["highlightly"], "sport": "rugby_union", "competition": "Champions Cup",
+            "title": "Stade Français v Northampton", "participants": ["Stade Français", "Northampton"],
+            "start_utc": now.isoformat(), "start_precision": "scheduled", "status_normalized": "scheduled",
+            "venue": "Stade Jean Bouin", "venue_city": "Paris", "venue_city_source_ids": ["highlightly"],
+            "venue_country": "France", "venue_country_source_ids": ["highlightly"],
+            "venue_capacity": 20000, "venue_capacity_source_ids": ["highlightly"]})
+        with tempfile.TemporaryDirectory() as temp:
+            store = Store(Path(temp) / "sli.sqlite3")
+            store.save_snapshot("sports", {"events": [event], "generated_at": now.isoformat()})
+            private_manifest, private_files = feed.build_feed(store, now=now, private=True)
+            public_manifest, public_files = feed.build_feed(store, now=now, private=False)
+        self.assertIn("venue_details_private", private_manifest["capabilities"])
+        self.assertNotIn("venue_details_private", public_manifest["capabilities"])
+        private_text = b"".join(private_files[path] for path in private_files if "/events/" in path)
+        public_text = b"".join(public_files[path] for path in public_files if "/events/" in path)
+        self.assertIn(b'"venue_details"', private_text)
+        self.assertNotIn(b'"venue_details"', public_text)
 
 
 if __name__ == "__main__":

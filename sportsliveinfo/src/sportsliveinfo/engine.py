@@ -948,11 +948,12 @@ class Engine:
         return True
 
     def _collect_highlightly_details(self, events, daily_limit, now):
-        """Fetch a small cache of football match details within the same Highlightly quota.
+        """Fetch a fair, cache-first sample of Highlightly match detail within the shared daily quota.
 
-        Match-by-ID includes events, statistics and venue fields when covered. The eight/day sub-budget leaves room
-        under the app's 80/day ceiling for the seven-day fixtures and later adapters. This is scheduled cached detail,
-        not a live polling lane.
+        Football detail is fully mapped. Cricket, rugby and basketball detail currently contributes only its common
+        documented venue object; other sport-specific detail fields wait for fixture-backed parsers. Up to two
+        matches per selected sport are served first, then unused slots are filled by the highest-priority remaining
+        events. This remains scheduled cached detail, not live polling.
         """
         key = self.store.config().get("keys", {}).get("highlightly")
         if not key:
@@ -965,9 +966,10 @@ class Engine:
         candidates = []
         for event in events or []:
             match_id = event.get("highlightly_match_id")
+            prefix = event.get("highlightly_sport_prefix")
             if (event.get("source_id") != "highlightly" or not isinstance(match_id, str)
-                    or event.get("highlightly_sport_prefix") not in selected_sports
-                    or str(event.get("competition") or "").casefold() not in selected_leagues
+                    or prefix not in selected_sports or prefix not in providers.HIGHLIGHTLY_IMPLEMENTED_SPORTS
+                    or (prefix == "football" and str(event.get("competition") or "").casefold() not in selected_leagues)
                     or not re.fullmatch(r"[1-9][0-9]{0,15}", match_id)):
                 continue
             status = event.get("status_normalized")
@@ -986,17 +988,43 @@ class Engine:
             delta = (start - now).total_seconds()
             priority = (0 if status == "live" or -6 * 3600 <= delta <= 48 * 3600 else
                         1 if status == "finished" and delta >= -72 * 3600 else 2)
-            candidates.append((priority, abs(delta), match_id, event))
-        candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+            candidates.append((priority, abs(delta), prefix, match_id, event))
+        candidates.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
         usage = self.store.usage()
         detail_used = usage.get("highlightly_detail", 0)
+        detail_budget = min(HIGHLIGHTLY_DETAIL_DAILY_LIMIT - detail_used,
+                            daily_limit - usage.get("highlightly", 0))
+        if detail_budget <= 0:
+            return 0, 0
+        # Give each configured sport a first share so a high-volume football day cannot starve cricket, rugby or
+        # basketball venue records. Any empty/unused share is filled from the global priority order below.
+        selected_order = [prefix for prefix in ("football", "cricket", "rugby", "basketball")
+                          if prefix in selected_sports]
+        first_share = max(1, detail_budget // max(1, len(selected_order)))
+        chosen, chosen_ids = [], set()
+        for prefix in selected_order:
+            rows = [row for row in candidates if row[2] == prefix]
+            for row in rows[:first_share]:
+                if len(chosen) >= detail_budget:
+                    break
+                chosen.append(row)
+                chosen_ids.add((row[2], row[3]))
+        for row in candidates:
+            if len(chosen) >= detail_budget:
+                break
+            key = (row[2], row[3])
+            if key not in chosen_ids:
+                chosen.append(row)
+                chosen_ids.add(key)
+        chosen.sort(key=lambda item: (item[0], item[1], selected_order.index(item[2]) if item[2] in selected_order else 99,
+                                      item[3]))
         refreshed = unavailable = 0
-        for _, _, match_id, event in candidates:
+        for _, _, prefix, match_id, event in chosen:
             if detail_used >= HIGHLIGHTLY_DETAIL_DAILY_LIMIT or usage.get("highlightly", 0) >= daily_limit:
                 break
-            item = {"url": "%s/football/matches/%s" % (providers.HIGHLIGHTLY_BASE_URL, match_id),
+            item = {"url": "%s/%s/matches/%s" % (providers.HIGHLIGHTLY_BASE_URL, prefix, match_id),
                     "headers": {"x-rapidapi-key": key, "x-rapidapi-host": providers.HIGHLIGHTLY_RAPIDAPI_HOST},
-                    "scope": "detail:" + match_id, "max_bytes": 1_000_000}
+                    "scope": "detail:%s:%s" % (prefix, match_id), "max_bytes": 1_000_000}
             try:
                 self._check_sport_backoff("highlightly")
                 self.store.increment("highlightly", daily_limit)
@@ -1005,10 +1033,12 @@ class Engine:
                 detail_used += 1
                 self._pace("highlightly")
                 raw = self._fetch_sport("highlightly", item, item["url"])
-                detail = providers.highlightly_match_detail(raw, expected_match_id=match_id)
+                detail = (providers.highlightly_match_detail(raw, expected_match_id=match_id) if prefix == "football"
+                          else providers.highlightly_match_venue(raw, expected_match_id=match_id))
                 available = any(field in detail for field in ("venue", "referee", "statistics", "events", "shots", "top_players"))
                 detail["source"] = "Highlightly"
                 detail["match_id"] = match_id
+                detail["sport_prefix"] = prefix
                 detail["available"] = available
                 detail["observed_at"] = utcnow()
                 event["highlightly_detail"] = detail

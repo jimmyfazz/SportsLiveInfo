@@ -2,10 +2,10 @@
 
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](../docs/CURRENT_STATUS.md).
 
-**v0.3.42 release candidate · 6 December 2026.** The app:
+**v0.3.43 release candidate · 11 December 2026.** The app:
 - collects sporting events and TV guides on your Home Assistant;
 - links live sport to channels, best channel first, with channel hints for B1G;
-- publishes a public feed (`sli/1.7` with scores on, otherwise `sli/1.6`; owner-approved sources only) and an optional private feed for your own TVs: yesterday's history, display state (live, finished, upcoming), league standings, team crest and competition logo references, event metadata and the channel hints;
+- publishes a public feed (`sli/1.7` with scores on, otherwise `sli/1.6`; owner-approved sources only) and an optional private feed for your own TVs: yesterday's history, display state (live, finished, upcoming), league standings, team crest and competition logo references, event metadata, channel hints and explicit venue facts with field-level source IDs;
 - publishes a channel dictionary B1G uses to identify provider channels, with optional world regions;
 - reads the API-Sports live board for core-tier events within a daily call budget, and tells you in Home Assistant when that budget is used up.
 - reports sport/source detail coverage locally, and displays additional collected football and cricket match context when the configured providers supply it; the private event page also filters by source and missing detail, and summarizes competitions in the filtered window.

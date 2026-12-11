@@ -831,7 +831,7 @@ def f1_events(data):
                     precision = "date_only"
                 else:
                     continue
-                events.append({"id": f"f1:{season}:{round_}:{kind}", "sport": "motorsport", "competition": "Formula 1", "event_type": kind,
+                event = {"id": f"f1:{season}:{round_}:{kind}", "sport": "motorsport", "competition": "Formula 1", "event_type": kind,
                                "season": season, "round": round_, "circuit_id": str(circuit.get("circuitId") or ""),
                                "session": _F1_SESSIONS[kind],
                                "title": "%s — %s" % (race.get("raceName", "Formula 1"), _F1_LABELS[kind]),
@@ -839,7 +839,14 @@ def f1_events(data):
                                # The calendar gives no end time or result, so a session is only ever "scheduled" here.
                                "status_normalized": "scheduled",
                                "venue": circuit.get("circuitName", ""), "country": location.get("country", ""),
-                               "source_id": "jolpica", "broadcasts": [], "broadcast_verified": False})
+                               "source_id": "jolpica", "broadcasts": [], "broadcast_verified": False}
+                if isinstance(location.get("locality"), str) and location["locality"].strip():
+                    event["venue_city"] = location["locality"].strip()[:100]
+                    event["venue_city_source_ids"] = ["jolpica"]
+                if isinstance(location.get("country"), str) and location["country"].strip():
+                    event["venue_country"] = location["country"].strip()[:80]
+                    event["venue_country_source_ids"] = ["jolpica"]
+                events.append(event)
         except (KeyError, ValueError, TypeError):
             continue
     return events
@@ -869,6 +876,13 @@ def openf1_events(data, now=None):
                      "start_utc": _utc(row["date_start"]), "start_precision": "scheduled", "status_normalized": "scheduled",
                      "venue": row.get("circuit_short_name") or row.get("location") or "", "country": row.get("country_name") or "",
                      "source_id": "openf1", "broadcasts": [], "broadcast_verified": False}
+            if isinstance(row.get("location"), str) and row["location"].strip() \
+                    and isinstance(row.get("circuit_short_name"), str) and row["circuit_short_name"].strip():
+                event["venue_city"] = row["location"].strip()[:100]
+                event["venue_city_source_ids"] = ["openf1"]
+            if isinstance(row.get("country_name"), str) and row["country_name"].strip():
+                event["venue_country"] = row["country_name"].strip()[:80]
+                event["venue_country_source_ids"] = ["openf1"]
             if row.get("meeting_key") not in (None, ""):
                 event["weekend_key"] = str(row["meeting_key"])    # internal: the feed's F1 weekend_id (metadata.f1_fields)
             if row.get("date_end"):
@@ -1898,24 +1912,7 @@ def highlightly_match_detail(data, *, expected_match_id):
         raise ValueError("Highlightly match detail did not contain the requested match")
     detail = {}
 
-    venue = match.get("venue") if isinstance(match.get("venue"), dict) else {}
-    clean_venue = {}
-    for key, limit in (("name", 160), ("city", 100), ("country", 80)):
-        value = venue.get(key)
-        if isinstance(value, str) and value.strip():
-            clean_venue[key] = value.strip()[:limit]
-    capacity_raw = venue.get("capacity")
-    if isinstance(capacity_raw, int) and not isinstance(capacity_raw, bool):
-        capacity = capacity_raw
-    elif isinstance(capacity_raw, str) and re.fullmatch(r"\s*[0-9][0-9, ]{0,15}\s*", capacity_raw):
-        try:
-            capacity = int(re.sub(r"[, ]", "", capacity_raw))
-        except ValueError:
-            capacity = None
-    else:
-        capacity = None
-    if isinstance(capacity, int) and 1 <= capacity <= 2_000_000:
-        clean_venue["capacity"] = capacity
+    clean_venue = _highlightly_venue(match)
     if clean_venue:
         detail["venue"] = clean_venue
 
@@ -2012,6 +2009,45 @@ def highlightly_match_detail(data, *, expected_match_id):
     supported_fields = ("venue", "referee", "statistics", "events", "shots", "top_players")
     detail["unavailable_fields"] = [field for field in supported_fields if field not in detail]
     return detail
+
+
+def _highlightly_venue(match):
+    """Sanitize the shared venue object returned by Highlightly match-by-ID routes."""
+    venue = match.get("venue") if isinstance(match.get("venue"), dict) else {}
+    clean_venue = {}
+    for key, limit in (("name", 160), ("city", 100), ("country", 80)):
+        value = venue.get(key)
+        if isinstance(value, str) and value.strip():
+            clean_venue[key] = value.strip()[:limit]
+    capacity_raw = venue.get("capacity")
+    if isinstance(capacity_raw, int) and not isinstance(capacity_raw, bool):
+        capacity = capacity_raw
+    elif isinstance(capacity_raw, str) and re.fullmatch(r"\s*[0-9][0-9, ]{0,15}\s*", capacity_raw):
+        try:
+            capacity = int(re.sub(r"[, ]", "", capacity_raw))
+        except ValueError:
+            capacity = None
+    else:
+        capacity = None
+    if isinstance(capacity, int) and 1 <= capacity <= 2_000_000:
+        clean_venue["capacity"] = capacity
+    return clean_venue
+
+
+def highlightly_match_venue(data, *, expected_match_id):
+    """Extract only documented venue facts from a non-football Highlightly match-by-ID response.
+
+    Other sports have different detail shapes; until those shapes are separately fixture-verified, this adapter
+    intentionally publishes only their common venue object and does not reinterpret statistics or timelines.
+    """
+    payload = json.loads(data)
+    rows = payload if isinstance(payload, list) else [payload]
+    match = next((row for row in rows if isinstance(row, dict)
+                  and str(row.get("id")) == str(expected_match_id)), None)
+    if match is None:
+        raise ValueError("Highlightly match detail did not contain the requested match")
+    venue = _highlightly_venue(match)
+    return {"venue": venue} if venue else {"unavailable_fields": ["venue"]}
 
 
 def highlightly_match_highlights(data, *, expected_match_id):

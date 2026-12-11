@@ -579,14 +579,30 @@ def merge_events(events):
         baseball_detail = aligned_detail("api_sports_baseball", "baseball_detail")
         if primary.get("sport") == "baseball" and baseball_detail:
             primary["baseball_detail"] = baseball_detail
+        # Record sources that explicitly supplied the selected venue name. Never infer it from a team home ground.
+        venue_name = primary.get("venue")
+        if isinstance(venue_name, str) and venue_name.strip():
+            venue_key = " ".join(venue_name.casefold().split())
+            venue_sources = set()
+            for row in rows:
+                value = row.get("venue")
+                if isinstance(value, str) and " ".join(value.casefold().split()) == venue_key:
+                    row_sources = row.get("venue_source_ids")
+                    if isinstance(row_sources, list):
+                        venue_sources.update(source for source in row_sources if isinstance(source, str) and source)
+                    elif isinstance(row.get("source_id"), str) and row["source_id"]:
+                        venue_sources.add(row["source_id"])
+            if venue_sources:
+                primary["venue_source_ids"] = sorted(venue_sources)
         # Preserve venue facts present on an event source, but only borrow a fact when contributors agree.
         # This keeps the display useful without turning a cross-provider disagreement into a guessed location.
-        for field in ("venue_city", "venue_capacity"):
+        for field in ("venue_city", "venue_country", "venue_capacity"):
             provenance_field = field + "_source_ids"
             def fact_value(row):
                 value = row.get(field)
-                if field == "venue_city":
-                    return value.strip()[:100] if isinstance(value, str) and value.strip() else None
+                if field in ("venue_city", "venue_country"):
+                    limit = 100 if field == "venue_city" else 80
+                    return value.strip()[:limit] if isinstance(value, str) and value.strip() else None
                 return value if isinstance(value, int) and not isinstance(value, bool) \
                     and 1 <= value <= 2_000_000 else None
 
@@ -594,7 +610,11 @@ def merge_events(events):
                 primary_value = fact_value(primary)
                 source_ids = set()
                 for row in rows:
-                    if primary_value is None or fact_value(row) != primary_value:
+                    row_value = fact_value(row)
+                    same = (row_value == primary_value if field == "venue_capacity" else
+                            isinstance(row_value, str) and isinstance(primary_value, str)
+                            and row_value.casefold() == primary_value.casefold())
+                    if primary_value is None or not same:
                         continue
                     row_sources = row.get(provenance_field)
                     if isinstance(row_sources, list):
@@ -604,12 +624,23 @@ def merge_events(events):
                 primary[provenance_field] = sorted(source_ids)
                 continue
             contributors = [(row, fact_value(row)) for row in rows if fact_value(row) is not None]
-            candidates = [value for _, value in contributors]
-            values = set(candidates)
-            if len(values) == 1:
-                primary[field] = next(iter(values))
+            selected_value = None
+            if field in ("venue_city", "venue_country"):
+                values = {value.casefold() for _, value in contributors}
+                if len(values) == 1:
+                    selected_value = contributors[0][1]
+            else:
+                values = {value for _, value in contributors}
+                if len(values) == 1:
+                    selected_value = next(iter(values))
+            if selected_value is not None:
+                primary[field] = selected_value
                 source_ids = set()
-                for row, _ in contributors:
+                for row, value in contributors:
+                    same = (value == selected_value if field == "venue_capacity" else
+                            isinstance(value, str) and value.casefold() == selected_value.casefold())
+                    if not same:
+                        continue
                     row_sources = row.get(provenance_field)
                     if isinstance(row_sources, list):
                         source_ids.update(source for source in row_sources if isinstance(source, str) and source)
