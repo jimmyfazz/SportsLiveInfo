@@ -10,6 +10,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from sportsliveinfo import feed
 from test_feed import load_schema, validate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,6 +97,9 @@ class CliTests(unittest.TestCase):
         written = json.loads((self.repo / "v1/manifest.json").read_text())
         self.assertGreater(datetime.fromisoformat(written["generated_at"]), datetime(2026, 11, 20, 12, tzinfo=UTC))
         self.assertEqual(written["previous_revision"], "b" * 20)
+        head = json.loads((self.repo / "v1/head.json").read_text())     # else pollers would never see the rollback
+        self.assertEqual(head, feed.head_document(written))
+        self.assertEqual(head["revision"], written["revision"])
         self.assertEqual((self.repo / ("v1/manifests/%s.json" % written["revision"])).read_bytes(),
                          (self.repo / "v1/manifest.json").read_bytes())
 

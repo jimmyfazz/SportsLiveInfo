@@ -87,8 +87,12 @@ LIVE_UNSUPPORTED_DAYS = 3       # a product that refuses live=all is not asked a
 # Events are compared as PUBLISHED records per London day (the events:<date> and events_extra:<date> assets), over the
 # days both feeds cover. Owner report 23 Nov 2026: the gate used coverage.events, which counts the whole collected
 # snapshot including past weekend days that are not published, so every Monday (Saturday leaving the snapshot) it fell
-# by about 40% and blocked publishing for hours although the published days were unchanged. Bindings have no per-day
-# breakdown, so they are compared only while the window has not moved to a new day.
+# by about 40% and blocked publishing for hours although the published days were unchanged.
+#
+# Bindings are compared only for events that have not started yet, in both feeds. Guides drop a programme once it has
+# aired, so the links of played events disappear by themselves. The gate used to count them, yesterday's included: on
+# 21 Dec 2026 it read 41 -> 19 with no upcoming link lost and refused every publish from the evening until London
+# midnight, and the feed history shows the same pattern on 9, 10, 14 and 20 Dec (up to 21 hours without a publish).
 PUBLISH_REGRESSION_THRESHOLD = 0.20
 PUBLISH_REGRESSION_MIN_BASELINE = 5
 
@@ -135,19 +139,42 @@ def published_records_by_day(manifest):
     return days
 
 
-def publish_stats(manifest):
+def binding_starts(files):
+    """Sorted start of the event behind every guide-corroborated link in the built day assets ({path: bytes})."""
+    starts = []
+    for path, data in files.items():
+        if path.startswith((feed.ROOT + "/assets/events/", feed.ROOT + "/assets/events_extra/")):
+            for event in json.loads(data).get("events") or []:
+                starts += [str(event.get("start_utc") or "") for link in event.get("broadcast_links") or []
+                           if link.get("status") == "guide_corroborated"]
+    return sorted(starts)
+
+
+def upcoming(starts, now):
+    """How many of ``starts`` are later than ``now`` (a manifest's generated_at)."""
+    def moment(value):
+        try:
+            return linking._dt(value)
+        except (TypeError, ValueError):
+            return None
+    limit = moment(now)
+    return sum(1 for m in map(moment, starts) if m and limit and m > limit)
+
+
+def publish_stats(manifest, files):
     """What the gate remembers about a published feed."""
     cover = manifest.get("coverage") or {}
-    return {"events": cover.get("events", 0), "corroborated_bindings": cover.get("guide_corroborated_broadcasts", 0),
+    return {"binding_starts": binding_starts(files),
+            "events": cover.get("events", 0), "corroborated_bindings": cover.get("guide_corroborated_broadcasts", 0),
             "records_by_day": published_records_by_day(manifest),
             "window_from": (manifest.get("window") or {}).get("from")}
 
 
-def publish_comparison(previous, manifest):
+def publish_comparison(previous, manifest, files):
     """Like-for-like before/after figures for the gate, or {} when there is no comparable baseline."""
     if not isinstance(previous, dict):
         return {}
-    now = publish_stats(manifest)
+    now = publish_stats(manifest, files)
     out = {}
     before_days = previous.get("records_by_day")
     if isinstance(before_days, dict):
@@ -160,15 +187,17 @@ def publish_comparison(previous, manifest):
             out["events"] = (sum(int(before_days[d]) for d in common), sum(now["records_by_day"][d] for d in common),
                              "events", " on the days both feeds publish (%s to %s)" % (common[0], common[-1]))
     # Stats stored before 23 Nov 2026 have no per-day figures: no events baseline (the old total is not comparable).
-    if previous.get("window_from") and previous.get("window_from") == now["window_from"]:
-        out["corroborated_bindings"] = (previous.get("corroborated_bindings"), now["corroborated_bindings"],
-                                        "guide-corroborated bindings", "")
+    # Stats stored before 0.3.44 have no start times either: no bindings baseline for that one publish.
+    if isinstance(previous.get("binding_starts"), list):
+        at = manifest.get("generated_at")
+        out["corroborated_bindings"] = (upcoming(previous["binding_starts"], at), upcoming(now["binding_starts"], at),
+                                        "guide-corroborated bindings", " for events still to come")
     return out
 
 
-def publish_regression(previous, manifest):
+def publish_regression(previous, manifest, files):
     """Reason string when ``manifest`` regresses against ``previous`` (stored stats), else None."""
-    for before, after, label, scope in publish_comparison(previous, manifest).values():
+    for before, after, label, scope in publish_comparison(previous, manifest, files).values():
         if (isinstance(before, int) and before >= PUBLISH_REGRESSION_MIN_BASELINE
                 and after < before * (1 - PUBLISH_REGRESSION_THRESHOLD)):
             return "%s fell from %d to %d (more than %d%%)%s" % (label, before, after,
@@ -2541,9 +2570,9 @@ class Engine:
         state = self.store._get("feed_state") or {"revisions": []}
         manifest, files = feed.build_feed(self.store, previous_revision=state.get("last_revision"))
         if not allow_regression and manifest["revision"] != state.get("last_revision"):
-            reason = publish_regression(state.get("stats"), manifest)
+            reason = publish_regression(state.get("stats"), manifest, files)
             if reason:
-                compared = publish_comparison(state.get("stats"), manifest)
+                compared = publish_comparison(state.get("stats"), manifest, files)
                 events = compared.get("events", (None, None, "", ""))
                 bindings = compared.get("corroborated_bindings", (None, None, "", ""))
                 failure = PublishRegression(reason)
@@ -2597,7 +2626,7 @@ class Engine:
                             "%s %s (%d events)" % (label, revision, manifest["coverage"]["events"]),
                             required=files, private=private)
         self.store._put(state_key, {"last_revision": revision, "revisions": keep, "published_at": utcnow(),
-                                    "stats": publish_stats(manifest)})
+                                    "stats": publish_stats(manifest, files)})
         if not private:
             try:    # C10: one ledger entry per history commit; the health report alerts when the budget is exceeded
                 now = datetime.now(timezone.utc)

@@ -6,8 +6,8 @@ restoring the old manifest bytes changes nothing on the TVs. This tool builds a 
 asset set with a fresh ``generated_at``/``expires_at``, a new ``revision`` id and ``previous_revision`` pointing at the
 manifest being replaced. ``refresh.collected_at`` is left as it was: the data really is that old.
 
-Dry run by default: it prints what it would write. ``--apply`` writes ``v1/manifest.json`` and
-``v1/manifests/<new revision>.json`` into the clone; committing and pushing stay manual (one commit, no force-push).
+Dry run by default: it prints what it would write. ``--apply`` writes ``v1/manifest.json``, ``v1/head.json`` (the
+polling pointer, which must follow the manifest) and ``v1/manifests/<new revision>.json`` into the clone; committing and pushing stay manual (one commit, no force-push).
 
     python3 tools/republish_revision.py --repo ~/LiveSports-EPG --revision <old revision>            # dry run
     python3 tools/republish_revision.py --repo ~/LiveSports-EPG --revision <old revision> --apply
@@ -61,6 +61,12 @@ def build_rollback_manifest(old, current, now):
     return manifest
 
 
+def head_document(manifest):
+    """Same pointer as the App's feed.head_document."""
+    return {"feed": "sportsliveinfo", "format": manifest.get("format"), "revision": manifest.get("revision"),
+            "generated_at": manifest.get("generated_at"), "manifest": "%s/manifest.json" % ROOT}
+
+
 def missing_assets(manifest, exists):
     """Paths of the manifest's assets for which ``exists(path)`` is false (retention drops old revisions' assets)."""
     return [a["path"] for a in manifest.get("assets") or [] if not exists(a["path"])]
@@ -102,11 +108,12 @@ def main(argv=None):
         manifest["generated_at"], manifest["refresh"]["expires_at"], len(manifest["assets"]),
         manifest["previous_revision"]))
     if not args.apply:
-        print("Nothing written. Re-run with --apply, then commit v1/manifest.json and v1/manifests/%s.json as one new "
+        print("Nothing written. Re-run with --apply, then commit v1/manifest.json, v1/head.json and v1/manifests/%s.json as one new "
               "commit (see docs/RUNBOOK.md section 5)." % manifest["revision"])
         return 0
     (args.repo / ROOT / "manifests" / ("%s.json" % manifest["revision"])).write_bytes(data)
     current_path.write_bytes(data)
+    (args.repo / ROOT / "head.json").write_bytes(_json(head_document(manifest)))
     print("Written. Commit and push as a normal commit (no force-push).")
     return 0
 

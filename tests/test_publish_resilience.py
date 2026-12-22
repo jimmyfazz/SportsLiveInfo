@@ -46,19 +46,55 @@ class MidnightGateTests(unittest.TestCase):
         # 23:41 on 24 Nov: today (24th) carries core and extra events.
         before = engine_module.publish_stats(gate_manifest(
             {"2026-11-23": 300, "2026-11-24": 120, "2026-11-25": 40, "2026-11-26": 30},
-            "2026-11-24", extra={"2026-11-24": 600, "2026-11-25": 20}))
+            "2026-11-24", extra={"2026-11-24": 600, "2026-11-25": 20}), {})
         # 00:11 on 25 Nov: the 24th is the history day (core only); the 25th is today with its extra tier.
         after = gate_manifest({"2026-11-24": 110, "2026-11-25": 40, "2026-11-26": 30, "2026-11-27": 25},
                               "2026-11-25", extra={"2026-11-25": 500, "2026-11-26": 15})
-        self.assertIsNone(engine_module.publish_regression(before, after))
-        compared = engine_module.publish_comparison(before, after)["events"]
+        self.assertIsNone(engine_module.publish_regression(before, after, {}))
+        compared = engine_module.publish_comparison(before, after, {})["events"]
         self.assertEqual(compared[:2], (40 + 20 + 30, 40 + 500 + 30 + 15))
         self.assertIn("2026-11-25 to 2026-11-26", compared[3])
 
     def test_a_real_loss_on_forward_days_still_blocks(self):
-        before = engine_module.publish_stats(gate_manifest({"2026-11-25": 100, "2026-11-26": 100}, "2026-11-25"))
+        before = engine_module.publish_stats(gate_manifest({"2026-11-25": 100, "2026-11-26": 100}, "2026-11-25"), {})
         after = gate_manifest({"2026-11-25": 30, "2026-11-26": 30}, "2026-11-25")
-        self.assertIn("events fell from 200 to 60", engine_module.publish_regression(before, after))
+        self.assertIn("events fell from 200 to 60", engine_module.publish_regression(before, after, {}))
+
+
+class UpcomingBindingsGateTests(unittest.TestCase):
+    """Guides drop a programme once it has aired: only a lost link to an event still to come is a regression."""
+    PLAYED = ["2026-12-20T15:00:00+00:00"] * 17 + ["2026-12-21T12:30:00+00:00"] * 5
+    COMING = ["2026-12-22T19:45:00+00:00"] * 3 + ["2026-12-26T15:00:00+00:00"] * 12
+
+    @staticmethod
+    def built(starts, at):
+        manifest = gate_manifest({"2026-12-21": 60, "2026-12-22": 50}, "2026-12-21", bindings=len(starts))
+        events = [{"id": str(i), "start_utc": s, "broadcast_links": [{"status": "guide_corroborated"},
+                                                                       {"status": "guide_listed_unverified"}]}
+                  for i, s in enumerate(starts)]
+        return dict(manifest, generated_at=at), {"v1/assets/events/a.json": json.dumps({"events": events}).encode(),
+                                                 "v1/assets/health/b.json": b"{}"}
+
+    def check(self, before, after, at="2026-12-21T20:26:00+00:00"):
+        stats = engine_module.publish_stats(*self.built(before, "2026-12-21T16:55:00+00:00"))
+        return engine_module.publish_regression(json.loads(json.dumps(stats)), *self.built(after, at))
+
+    def test_links_of_played_events_disappearing_never_blocks(self):
+        self.assertIsNone(self.check(self.PLAYED + self.COMING, self.COMING))       # 37 -> 15, nothing upcoming lost
+
+    def test_losing_upcoming_links_blocks_and_says_so(self):
+        reason = self.check(self.PLAYED + self.COMING, self.PLAYED + self.COMING[:11])
+        self.assertIn("guide-corroborated bindings fell from 15 to 11 (more than 20%) for events still to come", reason)
+        self.assertIsNone(self.check(self.PLAYED + self.COMING, self.COMING[:12]))                   # exactly 20%
+
+    def test_a_loss_is_still_caught_after_midnight(self):
+        self.assertIn("fell from 15 to 0", self.check(self.COMING, [], at="2026-12-22T00:27:00+00:00"))
+
+    def test_small_baselines_and_older_stats_do_not_block(self):
+        self.assertIsNone(self.check(self.PLAYED + self.COMING[:4], []))
+        stats = engine_module.publish_stats(*self.built(self.COMING, "2026-12-21T16:55:00+00:00"))
+        del stats["binding_starts"]                                                  # stored by 0.3.43 or earlier
+        self.assertIsNone(engine_module.publish_regression(stats, *self.built([], "2026-12-21T20:26:00+00:00")))
 
 
 class GitHubRetryTests(unittest.TestCase):
