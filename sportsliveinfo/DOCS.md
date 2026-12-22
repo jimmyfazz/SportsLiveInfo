@@ -53,7 +53,7 @@ SportsLiveInfo now tells you when the feed stops moving. On 20 Nov the published
 
 Also reported, each as one notification but **not** a 503: publishing failed twice in a row, the GitHub token expires within 7 days (read from GitHub's response header; fine-grained tokens with an expiry only), a source failed three refreshes in a row, a collection started more than 90 minutes ago and never finished.
 
-Also advisory: **`publish_gate_blocked`**, an automatic publish refused by the pre-publish regression gate (events or guide-confirmed bindings fell by more than 20 %). The notification names the before and after counts and says to press Publish feed now on the Publishing page if the drop is expected. It clears when a later publisher row is not `blocked`. `/healthz` lists advisories under `advisories` and stays 200.
+Also advisory: **`publish_gate_blocked`**, an automatic publish refused by the pre-publish regression gate (events, or guide-confirmed bindings for events still to come, fell by more than 20 %). The notification names the before and after counts and says to press Publish feed now on the Publishing page if the drop is expected. It clears when a later publisher row is not `blocked`. `/healthz` lists advisories under `advisories` and stays 200.
 
 Also advisory: **`live_budget_exhausted:<product>`**, raised when a core event is in play and the product's daily live budget (60 calls) is used up. The notification names the product, the calls used of the limit and when it resets (00:00 UTC); scheduled refreshes are not affected. It is dismissed when the new UTC day starts or the budget recovers, and shown under Service health and `/healthz` `advisories` (still `200`).
 
