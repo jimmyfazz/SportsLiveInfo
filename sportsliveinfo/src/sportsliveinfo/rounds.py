@@ -43,6 +43,7 @@ COMPETITIONS = {
     "4590": ("Football · National League", "league"),
     "4849": ("Football · Women's Super League", "league"),
     "4847": ("Football · EFL Trophy", "cup"),
+    "4723": ("Football · Scottish Cup", "cup"),
     "4395": ("Football · Scottish Championship", "league"),
     "4481": ("Football · UEFA Europa League", "cup"),
     "5071": ("Football · UEFA Conference League", "cup"),

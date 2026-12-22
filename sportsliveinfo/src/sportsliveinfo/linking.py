@@ -62,6 +62,7 @@ _TEAM_ALIASES = {
     # S2: whole-name aliases where one source adds or drops a word that is not a stop word.
     "bayern munich": "bayern", "bayern munchen": "bayern", "bayern muenchen": "bayern", "fc bayern": "bayern",
     "fc bayern munich": "bayern", "fc bayern munchen": "bayern", "fc bayern muenchen": "bayern",
+    "inverness ct": "inverness caledonian thistle", "inverness": "inverness caledonian thistle",
     "hertha bsc": "hertha", "hertha berlin": "hertha", "karlsruher sc": "karlsruhe", "sporting cp": "sporting lisbon",
     "yr alban": "scotland", "gogledd iwerddon": "northern ireland", "iwerddon": "ireland",
 }

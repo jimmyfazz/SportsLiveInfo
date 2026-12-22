@@ -6,7 +6,8 @@ Owner priority of 22 Dec 2026: Premier League and Champions League, then other U
 
 ### Fixtures
 
-- **Complete rounds from TheSportsDB** (`rounds.py`). The day-by-day request returns at most three matches; the round request returns all of them, with grounds. 29 competitions in priority order, at most 100 calls a day, inside the source's existing 200. Rows are judged by their own date, so a rearranged match neither hides the current round nor brings a February date into this week. On by default where TheSportsDB is enabled; choose competitions under Sources > Source options.
+- **Complete rounds from TheSportsDB** (`rounds.py`). The day-by-day request returns at most three matches; the round request returns all of them, with grounds. 30 competitions in priority order, at most 100 calls a day, inside the source's existing 200. Rows are judged by their own date, so a rearranged match neither hides the current round nor brings a February date into this week. On by default where TheSportsDB is enabled; choose competitions under Sources > Source options.
+- NFL, NHL and NBA games from TheSportsDB keep their league (it writes "United States", not "USA"); the Scottish Championship has its own `competition_id`.
 - **Season fixtures and results** (`fixtures:<competition_id>`, `season_fixtures.py`): the whole season of the Premier League, Champions League and Championship daily, six more leagues every three days, from football-data.org (at most 8 calls a day). League tables get `form` from it when the source leaves it out. Switch on the Scheduler page.
 - **Grounds and badges on every fixture.** A ground named by any contributing source is kept. Badge references are remembered per club, starting from those this feed already published, so they no longer wait until the day before a match.
 

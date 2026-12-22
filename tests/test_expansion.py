@@ -52,7 +52,8 @@ class TaxonomyTests(unittest.TestCase):
         self.assertEqual(self.cat(competition="FA Cup", competition_country="Scotland"), "football.scottish_cup")
         self.assertEqual(self.cat(competition="League Cup", competition_country="England"), "football.efl_cup")
         self.assertEqual(self.cat(competition="League Cup", competition_country="Scotland"), "football.scottish_league_cup")
-        self.assertEqual(self.cat(competition="Championship", competition_country="Scotland"), "football.other")
+        self.assertEqual(self.cat(competition="Championship", competition_country="Scotland"), "football.scottish_championship")
+        self.assertEqual(self.cat(competition="Championship", competition_country="Kenya"), "football.other")
         self.assertEqual(self.cat(competition="Serie A", competition_country="Brazil"), "football.brasileirao")
         self.assertEqual(self.cat(competition="1. Bundesliga", competition_code="old:bl1"), "football.bundesliga")
 

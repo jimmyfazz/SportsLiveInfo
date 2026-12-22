@@ -106,6 +106,19 @@ class RoundTests(Case):
         _, read, notes = self.collect(lambda url: providers.UpstreamHTTPError(500) if "4397" in url else self.FULL[:1], failing)
         self.assertEqual((read, len(notes)), (1, 1))
 
+    def test_leagues_keep_their_identity_whatever_country_name_the_source_uses(self):
+        for league, name, sport, country, expected in (
+                ("4391", "NFL", "American Football", "United States", "american_football.nfl"),
+                ("4380", "NHL", "Ice Hockey", "Canada", "ice_hockey.nhl"), ("4387", "NBA", "Basketball", "United States", "basketball.nba"),
+                ("4395", "Scottish Championship", "Soccer", "Scotland", "football.scottish_championship"),
+                ("4723", "Scottish FA Cup", "Soccer", "Scotland", "football.scottish_cup")):
+            row = dict(raw(1, "2026-12-26", "A Town", "B Town", league=league, name=name), strSport=sport, strCountry=country)
+            event = providers.thesportsdb_events(json.dumps({"events": [row]}))[0]
+            self.assertEqual(taxonomy.classify(event)["competition_id"], expected)
+        self.assertEqual(linking.tokens("Inverness CT"), linking.tokens("Inverness Caledonian Thistle"))
+        self.assertEqual(taxonomy.classify(ev(1, "A", "B", competition="Championship", competition_country="England"))["competition_id"],
+                         "football.championship")
+
     def test_national_sides_lose_the_sport_from_their_name_but_clubs_keep_it(self):
         row = dict(raw(1, "2026-12-26", "England Cricket", "South Africa Cricket"), strSport="Cricket")
         self.assertEqual(providers.thesportsdb_events(json.dumps({"events": [row]}))[0]["participants"], ["England", "South Africa"])

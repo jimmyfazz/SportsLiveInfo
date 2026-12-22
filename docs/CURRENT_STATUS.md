@@ -3,6 +3,7 @@
 **22 December 2026 · 0.3.45 prepared (`claude/sli-football-first`, not deployed). Home Assistant runs 0.3.44**, installed 22 Dec 08:10 UTC after App backup `d71cf3f8`; merging the version bump deploys it. **Owner priority: Premier League and Champions League, then other UK football, then Europe, then other sports.**
 
 - **Measured with the real pipeline on 22 Dec's fixtures and six UK guides:** all 10 upcoming Premier League matches have a ground, both badges and a UK television answer (before: no grounds or badges); Boxing Day rugby and the televised League One and Scottish Premiership matches are present (before: absent).
+- **Guide names:** the published rule recognised 38 of 39 listings of known fixtures (full names in the title alone: 11).
 - **Verified live:** the TheSportsDB round collector (Premier League, Champions League, EFL Cup, NBA, World Test Championship). **NOT RUN:** the football-data.org season request (needs the owner's key), the 10-minute live cadence, the App image build, TV readers.
 - **After deployment, check:** Scheduler page "Last pass" for season fixtures; TheSportsDB result says "competitions read as full rounds"; `fixtures:football.premier_league` in the next manifest; TheSportsDB calls stay under 200 a day.
 - **Next:** the KIPTV rebuild must read `match_names`, `uk_tv` and `fixtures:*`; the kick-off changes of the festive period should be watched.
