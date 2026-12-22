@@ -274,7 +274,7 @@ def _known_fixtures(store, held, now):
                          and old["women"] == row["women"] and set(old["names"][0]) & set(row["names"][0])
                          and set(old["names"][1]) & set(row["names"][1]))), None)
         old = out.pop(twin, {}) if twin else {}
-        merged = dict(old, **{k: v for k, v in row.items() if v is not None})
+        merged = {k: old.get(k) if row.get(k) is None else row[k] for k in {**old, **row}}     # every field stays present
         merged["ids"] = list(dict.fromkeys(row["ids"] + old.get("ids", [])))
         out[merged["ids"][0]] = merged
     return [row for row in out.values() if row.get("status") not in ("postponed", "cancelled")]
@@ -506,10 +506,12 @@ def document(store, conf, events=()):
         videos = [_public_video(v) for v in row["videos"] if v.get("checked")]
         if not videos:
             continue
-        out = {"sport": row["sport"], "competition_id": row["competition_id"], "competition": row["competition"],
+        out = {"sport": row["sport"], "competition": row["competition"],
                "home": row["home"], "away": row["away"], "start_utc": row["start"], "videos": videos}
         event_id = next((published[i] for i in row["ids"] if i in published), None)
         season_id = next((i for i in row["ids"] if str(i).startswith("football-data:")), None)
+        if row.get("competition_id"):
+            out["competition_id"] = row["competition_id"]
         if event_id:
             out["event_id"] = event_id
         if season_id:

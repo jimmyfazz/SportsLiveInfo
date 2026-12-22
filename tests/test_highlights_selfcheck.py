@@ -157,6 +157,29 @@ class CollectTests(unittest.TestCase):
         self.assertTrue(row["videos"][0]["embeddable"] and row["videos"][0]["uk_available"])
         self.assertFalse(self.collect(NOW + timedelta(minutes=1)))                    # nothing due, nothing new
 
+    def test_an_event_without_competition_or_status_stops_nothing(self):
+        # App log, 22 Dec 2026: KeyError 'competition_id' ended the first pass of 0.3.48.
+        good = event("Chelsea FC", "Aston Villa FC")
+        self.pages[SKY.name] = listing(SKY, ("abcdefghij1", "Drama! | Chelsea 2-1 Aston Villa | Premier League Highlights", NOW),
+                                       ("abcdefghij2", "Late winner | Northtown 1-0 Southport | FA Cup Highlights", NOW))
+        for video in ("abcdefghij1", "abcdefghij2"):
+            self.videos[video] = ("Sky Sports Premier League", "https://www.youtube.com/@x", "t")
+        schema = json.loads((Path(__file__).parents[1] / "schemas" / "sli-highlights.schema.json").read_text())
+        for field in ("competition_id", "competition", "status_normalized", "score", "participants_short", "source_events", "sport"):
+            for drop in (True, False):
+                with self.subTest(field=field, drop=drop):
+                    self.store._put(highlights.STORE_KEY, None)
+                    bare = dict(event("Northtown", "Southport", "example:2"), **{field: None})
+                    if drop:
+                        del bare[field]
+                    self.save(bare, good)
+                    self.collect()
+                    self.collect(NOW + timedelta(hours=7))                             # over the remembered fixtures
+                    document = self.document([bare, good])
+                    validate(document, schema, schema)
+                    self.assertIn("Chelsea FC", [row["home"] for row in document["matches"]])
+                    self.assertTrue(all(row.get("competition_id", "x") for row in document["matches"]))
+
     def test_channels_are_read_often_only_while_a_match_waits(self):
         fixtures = [highlights._from_event(event("Chelsea FC", "Aston Villa FC"))]
         self.assertEqual(highlights._interval(SKY, fixtures, {}, NOW), highlights.EVERY_URGENT)

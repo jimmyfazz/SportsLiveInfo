@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.49 — Highlights: events without a competition
+
+- **Highlights videos work again.** The first pass of 0.3.48 on Home Assistant stopped with an error: an event with no recognised competition lost that field, which a later step expected. Nothing else was affected. Every field now stays present, and `competition_id` is left out of a published highlights row when it is not known.
+- Checked with all 1,389 events of the live feed and the real channels (30 matches with a video), and with every event field missing or empty in turn.
+
 ## 0.3.48 — Highlights videos, and gaps repaired by itself
 
 Owner requests of 22 Dec 2026. Everything is automatic.
