@@ -6,6 +6,7 @@ third-tier match, nz.sky.sport.* for a European fixture) must not name the chann
 """
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -345,10 +346,34 @@ class SlotHintTests(unittest.TestCase):
         self.assertIsNone(hints.slot_hint(event(status_normalized="postponed")))
         self.assertIsNone(hints.slot_hint(event(start_utc="garbage")))
 
-    def test_published_only_on_events_with_links(self):
-        linked = feed._event_public(event(broadcast_candidates=[candidate("gb.itv.one", ["farleyflex"])]))
+    def test_published_on_every_event_with_a_confirmed_start(self):
+        links = dict(broadcast_candidates=[candidate("gb.itv.one", ["farleyflex"])])
+        linked = feed._event_public(event(**links))
         self.assertEqual(linked["slot_hint"]["match"], "teams")
-        self.assertNotIn("slot_hint", feed._event_public(event()))
+        unlinked = feed._event_public(event(broadcast_gap="no_guide_data"))
+        self.assertNotIn("broadcast_links", unlinked)
+        self.assertEqual(unlinked["slot_hint"], linked["slot_hint"])      # from the start time only, never the guide
+        self.assertEqual(unlinked["broadcast_gap"], "no_guide_data")
+        for hidden in (dict(start_precision="date_only"), dict(status_normalized="postponed"),
+                       dict(status_normalized="cancelled"), dict(status_normalized="finished")):
+            self.assertNotIn("slot_hint", feed._event_public(event(**hidden)), hidden)
+        self.assertIn("slot_hint", feed._event_public(event(status_normalized="finished", **links)))   # replay matching
+
+    def test_gap_codes_match_the_schema(self):
+        schema = json.loads((Path(__file__).resolve().parents[1] / "schemas" / "sli-events-day.schema.json").read_text())
+        found = []
+
+        def walk(node):
+            if isinstance(node, dict):
+                if "broadcast_gap" in node:
+                    found.append(set(node["broadcast_gap"]["enum"]))
+                for value in node.values():
+                    walk(value)
+        walk(schema)
+        source = Path(linking.__file__).read_text()
+        emitted = set(re.findall(r'(?:gap|gaps\[event\["id"\]\]) = "([a-z_]+)"', source))
+        self.assertGreaterEqual(len(emitted), 7)
+        self.assertEqual(found, [emitted | {"guide_listed_unverified"}])
 
 
 class BroadcastGapTests(unittest.TestCase):

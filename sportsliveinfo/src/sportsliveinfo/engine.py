@@ -2581,7 +2581,8 @@ class Engine:
         uploads["%s/manifests/%s.json" % (feed.ROOT, revision)] = manifest_bytes
         uploads["%s/manifest.json" % feed.ROOT] = manifest_bytes
         # v1/head.json: a tiny always-current pointer (revision/format/generated_at) so readers can
-        # poll/ETag one small file and refetch the manifest only when the revision changes. Kept out
+        # poll/ETag one small file and refetch the manifest only when either changes (generated_at also
+        # moves when an unchanged revision is republished to renew its expiry). Kept out
         # of `files`/`required` on purpose — those are deduped against live_before and tracked for
         # retention/deletion, which would stop head.json from updating; as a plain upload it is
         # rewritten on every real commit. Not a manifest-listed asset.
