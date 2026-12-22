@@ -836,6 +836,262 @@
    "hits": []
   },
   {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": null,
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
    "identity": "gb.bbc.one",
    "tvg_id": null,
    "market": null,
@@ -1746,6 +2002,368 @@
    "hits": []
   },
   {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ],
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ],
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
    "identity": "BBCOne.uk",
    "tvg_id": null,
    "market": null,
@@ -2647,6 +3265,368 @@
   {
    "identity": "BBCOne.uk",
    "tvg_id": "nothere",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ],
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ],
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@HD",
+     150
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "bbcone.uk",
+     120
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
    "market": "DE",
    "enabled": [
     "epgtalk_uk",
@@ -3557,6 +4537,368 @@
   {
    "identity": "BBCOne.uk@Wales",
    "tvg_id": "nothere",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ],
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ],
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@Wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
    "market": "DE",
    "enabled": [
     "epgtalk_uk",
@@ -4338,6 +5680,298 @@
    "hits": []
   },
   {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@London",
+     60
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@London",
+     60
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@London",
+     60
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@London",
+     60
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@London",
+     60
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@London",
+     60
+    ]
+   ]
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "BBCOne.uk@London",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
    "identity": "gb.bbc.one.wales",
    "tvg_id": null,
    "market": null,
@@ -5248,6 +6882,368 @@
    "hits": []
   },
   {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ],
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ],
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "BBCOne.uk@WalesHD",
+     100
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "BBCOne.uk@Wales",
+     118
+    ]
+   ]
+  },
+  {
+   "identity": "gb.bbc.one.wales",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
    "identity": "ITV1.uk",
    "tvg_id": null,
    "market": null,
@@ -6059,6 +8055,334 @@
   {
    "identity": "ITV1.uk",
    "tvg_id": "nothere",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
    "market": "DE",
    "enabled": [
     "epgtalk_uk",
@@ -6888,6 +9212,334 @@
    "hits": []
   },
   {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk@Granada",
+     90
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Granada",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
    "identity": "gb.itv.one",
    "tvg_id": null,
    "market": null,
@@ -7699,6 +10351,334 @@
   {
    "identity": "gb.itv.one",
    "tvg_id": "nothere",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "ITV1.uk",
+     95
+    ]
+   ]
+  },
+  {
+   "identity": "gb.itv.one",
+   "tvg_id": "SkySp.MainEv.HD.uk",
    "market": "DE",
    "enabled": [
     "epgtalk_uk",
@@ -8708,6 +11688,402 @@
    ]
   },
   {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ],
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ],
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ],
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ],
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "SkySportsMainEvent.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
    "identity": "gb.sky.sports.main_event",
    "tvg_id": null,
    "market": null,
@@ -9708,6 +13084,402 @@
    ]
   },
   {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ],
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ],
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ],
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ],
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "farleyflex",
+     "SkySportsMainEvent.uk@HD",
+     40
+    ]
+   ]
+  },
+  {
+   "identity": "gb.sky.sports.main_event",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "SkySpMainEvHD.uk",
+     40
+    ]
+   ]
+  },
+  {
    "identity": "France3.fr",
    "tvg_id": null,
    "market": null,
@@ -10576,6 +14348,334 @@
    ]
   },
   {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr",
+     70
+    ]
+   ]
+  },
+  {
    "identity": "France3.fr@Alsace",
    "tvg_id": null,
    "market": null,
@@ -11444,6 +15544,334 @@
    ]
   },
   {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "France3.fr@Alsace",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "fr_xmltv",
+     "France3.fr@Alsace",
+     70
+    ]
+   ]
+  },
+  {
    "identity": "beINSports1.qa",
    "tvg_id": null,
    "market": null,
@@ -12111,6 +16539,262 @@
   {
    "identity": "beINSports1.qa",
    "tvg_id": "nothere",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa",
+   "tvg_id": "SkySp.MainEv.HD.uk",
    "market": "DE",
    "enabled": [
     "epgtalk_uk",
@@ -12844,6 +17528,280 @@
    "hits": []
   },
   {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "fr_xmltv",
+     "beINSports1.qa@France",
+     60
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "fr_xmltv",
+     "beINSports1.qa@France",
+     60
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "dictionary_id",
+   "hits": [
+    [
+     "fr_xmltv",
+     "beINSports1.qa@France",
+     60
+    ]
+   ]
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "beINSports1.qa@France",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
    "identity": "DAZN1.uk",
    "tvg_id": null,
    "market": null,
@@ -13697,6 +18655,334 @@
   {
    "identity": "DAZN1.uk",
    "tvg_id": "nothere",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "epgtalk_uk",
+     "DAZN1.uk",
+     20
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
    "market": "DE",
    "enabled": [
     "epgtalk_uk",
@@ -14460,6 +19746,286 @@
    "hits": []
   },
   {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": "service",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "DAZN1.de",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
    "identity": "Empty.uk",
    "tvg_id": null,
    "market": null,
@@ -15136,6 +20702,262 @@
    "hits": []
   },
   {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Empty.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
    "identity": "Unknown.uk",
    "tvg_id": null,
    "market": null,
@@ -15812,6 +21634,262 @@
    "hits": []
   },
   {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "Unknown.uk",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
    "identity": "ITV1.uk@Plus1",
    "tvg_id": null,
    "market": null,
@@ -16479,6 +22557,262 @@
   {
    "identity": "ITV1.uk@Plus1",
    "tvg_id": "nothere",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": null,
+   "how": "provider_id_folded",
+   "hits": [
+    [
+     "iptv_epg_de",
+     "DAZN1.de",
+     30
+    ]
+   ]
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "DAZN.1.DE",
+   "market": "DE",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": null,
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "GB",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "FR",
+   "enabled": [
+    "epgtalk_uk",
+    "fr_xmltv"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": null,
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
+   "market": "DE",
+   "enabled": [
+    "farleyflex"
+   ],
+   "how": null,
+   "hits": []
+  },
+  {
+   "identity": "ITV1.uk@Plus1",
+   "tvg_id": "SkySp.MainEv.HD.uk",
    "market": "DE",
    "enabled": [
     "epgtalk_uk",

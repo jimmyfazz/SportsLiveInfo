@@ -110,9 +110,25 @@ SERVICES = {
         **{f"now sports {number}": f"hk.now.sports.{number}" for number in range(1, 8)},
         **{f"now sports premier league {number}": f"hk.now.sports.premier_league.{number}" for number in range(1, 8)},
         **{f"now sports 4k{number}": f"hk.now.sports.4k{number}" for number in range(1, 4)},
+        **{f"now sports 4k {number}": f"hk.now.sports.4k{number}" for number in range(1, 4)},
+        # Now TV's occasional sports channels are named by their channel number.
+        **{f"now sports 4k {number}": f"hk.now.sports.4k{number}" for number in (616, 617)},
+        **{f"now sports {number}": f"hk.now.sports.{number}" for number in (618, 619, 641, 647, 650, 651, 652, 681, 688)},
+        "now golf 2": "hk.now.golf.2", "now golf 3": "hk.now.golf.3",
         **{f"bein sports {number}": f"hk.bein.sports.{number}" for number in range(1, 7)},
     },
-    "MY": {"astro premier league": "my.astro.premier_league"},
+    # Astro (Malaysia) and StarHub (Singapore) line-ups as their own guides name them, December 2026.
+    "MY": {"astro premier league": "my.astro.premier_league", "astro premier league 1": "my.astro.premier_league",
+           **{f"astro premier league {number}": f"my.astro.premier_league.{number}" for number in range(2, 6)},
+           "astro football": "my.astro.football", "astro grandstand": "my.astro.grandstand",
+           "astro cricket": "my.astro.cricket", "astro badminton": "my.astro.badminton",
+           "astro badminton 2": "my.astro.badminton.2", "astro sports uhd": "my.astro.sports.uhd",
+           "astro sports plus": "my.astro.sports.plus", "astro arena": "my.astro.arena", "astro arena 2": "my.astro.arena.2",
+           **{f"bein sports {number}": f"my.bein.sports.{number}" for number in range(1, 4)}},
+    "SG": {**{f"hub premier {number}": f"sg.hub.premier.{number}" for number in range(1, 12)},
+           **{f"hub sports {number}": f"sg.hub.sports.{number}" for number in range(1, 9)},
+           "bein sports": "sg.bein.sports.1",
+           **{f"bein sports {number}": f"sg.bein.sports.{number}" for number in range(1, 6)}},
     "GE": {"setanta sports 1": "ge.setanta.sports.1", "setanta sports 2": "ge.setanta.sports.2"},
 }
 # Regional versions of UK network channels. The nations (Scotland, Wales,
@@ -289,6 +305,7 @@ BARE_MARKET_CODES = {"GB": {"UK", "GB"}, "IE": {"IE"}, "FR": {"FR", "BE", "CH"},
                      "AL": {"AL"}, "RU": {"RU"}, "UA": {"UKR", "UA"},
                      # Optional world regions (dictionary regions off by default).
                      "US": {"US", "USA"}, "CA": {"CA", "CAN"}, "AU": {"AU", "AUS"}, "NZ": {"NZ"}, "IN": {"IN", "IND"},
+                     "HK": {"HK"}, "MY": {"MY"}, "SG": {"SG"},
                      "PK": {"PK"}, "NP": {"NP", "NPL"}, "BD": {"BD"}, "IR": {"IR"}, "KU": {"KU"}, "VN": {"VN"},
                      "PH": {"PH"}, "MENA": {"AR", "ARA", "MENA"}, "AFRICA": {"AF", "AFR"}, "CARIB": {"CARIB"},
                      "LATAM": {"LATIN", "LAT", "LATAM"}}
@@ -562,6 +579,21 @@ def foreign_guide_channel(market, epg_id):
     return False
 
 
+def fold_id(epg_id):
+    """One guide id written two ways: ``NowSportsPremierLeague1.hk`` and ``Now.Sports.Premier.League.1.hk``.
+
+    Letters and digits of the part before the country, in lower case, "+" kept as "plus", an own trailing HD/SD/FHD word
+    dropped; the two-letter country must be there and stays. None for any other id (UUIDs, numbers, ``@feed`` ids)."""
+    match = _FOLDABLE_ID.match(str(epg_id or "").strip())
+    if not match:
+        return None
+    base = _ID_QUALITY.sub("", match.group(1))
+    base = re.sub(r"[^a-z0-9]", "", base.lower().replace("+", "plus").replace("&", "and"))
+    return base + "." + match.group(2).lower() if len(base) >= 3 else None
+
+
+_FOLDABLE_ID = re.compile(r"^([^@/\\]{2,120})\.([A-Za-z]{2})$")
+_ID_QUALITY = re.compile(r"[. _(]+(?:HD|FHD|SD)[).]*$", re.I)
 _ID_COUNTRY = re.compile(r"^[A-Za-z0-9+&!'_-]+(?:\.[A-Za-z0-9+&!'_-]+)*\.([A-Za-z]{2})(?:@[^@]+)?$")
 # iptv-org style id suffixes accepted per market ("uk" is the database's code for GB; Irish
 # channels appear in UK guides).

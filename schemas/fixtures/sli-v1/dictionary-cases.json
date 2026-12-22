@@ -198,6 +198,15 @@
    "BD": [
     "BD"
    ],
+   "HK": [
+    "HK"
+   ],
+   "MY": [
+    "MY"
+   ],
+   "SG": [
+    "SG"
+   ],
    "NP": [
     "NP"
    ],
@@ -403,6 +412,15 @@
     "IN",
     "IND"
    ],
+   "HK": [
+    "HK"
+   ],
+   "MY": [
+    "MY"
+   ],
+   "SG": [
+    "SG"
+   ],
    "PK": [
     "PK"
    ],
@@ -572,6 +590,30 @@
     {
      "pattern": "^kabel ?1\\b",
      "replacement": "kabel eins"
+    }
+   ],
+   "HK": [
+    {
+     "pattern": "^now ?hk (?:sports? )?(?:pl|epl|premier league) (\\d)$",
+     "replacement": "now sports premier league \\1"
+    },
+    {
+     "pattern": "^now ?hk sports?\\b",
+     "replacement": "now sports"
+    },
+    {
+     "pattern": "^now ?hk bein (?:sports? )?(\\d)$",
+     "replacement": "bein sports \\1"
+    },
+    {
+     "pattern": "^now ?hk (golf|spotv)\\b",
+     "replacement": "now \\1"
+    }
+   ],
+   "GB": [
+    {
+     "pattern": "^sky sports action ?/ ?nfl$",
+     "replacement": "sky sports action"
     }
    ],
    "RU": [

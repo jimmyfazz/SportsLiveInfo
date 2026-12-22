@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.46 — Channel matching: overseas sports channels, event channel names, wrong guide IDs
+
+Which of the owner's channels shows a match, including overseas and event channels. Matching runs on the TV or in this App; channel lists are never published.
+
+- **Hong Kong, Malaysia and Singapore** are recognised as markets, with Now TV's Premier League, 4K and numbered sports channels, Astro, StarHub (Hub Premier, Hub Sports) and their own beIN channels. The same brand in another country never lends its guide.
+- **The same guide ID written differently now matches**: `NowSportsPremierLeague1.hk` and `Now.Sports.Premier.League.1.hk`. The country must agree, "+" is kept, and a different channel number refuses it.
+- **Wrong IDs are ignored**: when the name and the ID are two different channels the name wins; a club channel carrying another club's ID and placeholder IDs ("…dummy") are not used.
+- **Event channel names**: "Villa v Leeds" links through the published short names; "26 Dec 12:30" is read; "Sat 12:30" may be next week's Saturday; Paramount+ sections are US Eastern time.
+- On a real provider list (kept private) guides found for sports channels rose from 521 to 599, and names of the past weekend's matches linked from 79 to 90 of 136, with no old name linked to this week's matches.
+- beIN's (G)/(N)/(F) feeds stay unrecognised: nothing says which channel they are. TV apps use the new rules once updated.
+
 ## 0.3.45 — Football first: full rounds, season fixtures, badges and grounds, UK TV answers, guide names
 
 Owner priority of 22 Dec 2026: Premier League and Champions League, then other UK football, then Europe, then other sports.

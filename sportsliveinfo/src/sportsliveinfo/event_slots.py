@@ -17,7 +17,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import linking
+from . import linking, teams
 from .guide import repair_text
 
 MATCH_WINDOW = timedelta(hours=3)
@@ -37,6 +37,8 @@ _TIME_PATTERNS = [
                        r"(?:\s*stop:\s*20\d\d-\d\d-\d\d[ t]\d\d:\d\d(?::\d\d)?)?", re.I)),
     ("dow_day_month", re.compile(r"(?P<dow>mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s*(?P<d>\d{1,2})\s+(?P<mon>[a-z]{3})[a-z]*"
                                  r"\s+" + _CLOCK + r"(?:\s*" + _ZONE + r")?\b", re.I)),
+    ("day_month", re.compile(r"(?<![\w:])(?P<d>\d{1,2})(?:st|nd|rd|th)?\s+(?P<mon>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
+                             r"[a-z]*\.?\s+(?=\d{1,2}(?:[:.h]\d{2}|\s*[ap]m))" + _CLOCK + r"(?:\s*" + _ZONE + r")?\b", re.I)),
     ("month_day", re.compile(r"(?P<mon>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(?P<d>\d{1,2})\s+"
                              + _CLOCK + r"(?:\s*" + _ZONE + r")?\b", re.I)),
     ("numeric_day", re.compile(r"(?P<mo>\d{1,2})[.\-/](?P<d>\d{1,2})\s+" + _CLOCK + r"(?:\s*" + _ZONE + r")?\b", re.I)),
@@ -54,6 +56,16 @@ _SIDES = re.compile(r"\s+(?:[vV][sS]?\.?|versus|x|@)\s+")    # lower-case "x" on
 _QUALIFIER = re.compile(r"\s*(?:\((?:[^()]{1,25})\)|-\s*(?:player cam|host corner.*|tactical cam.*|multi.*)|\b(?:hd|fhd|sd|uhd|4k)\b)\s*$",
                         re.I)
 _NOISE = re.compile(r"//|\bstart\b|\bstop\b|\b(?:and|or)\s*$|\s+-\s*$|\s*[|:,]\s*$", re.I)
+
+
+def default_zone(category, market):
+    """Time zone of an event channel's clock when its name states none: US and Canadian sections, and the sections of
+    US streaming services that write local US times without saying so, are Eastern; everything else is UK time."""
+    us = market in ("US", "CA") or _US_SERVICE.search(str(category or ""))
+    return "America/New_York" if us else "Europe/London"
+
+
+_US_SERVICE = re.compile(r"\bparamount ?\+", re.I)
 
 
 def _tz(token, default_tz):
@@ -79,7 +91,8 @@ def _nearest(candidates, now):
 
 
 def parse_time(text, *, now, default_tz="Europe/London"):
-    """(start datetime in UTC or None, precision, remaining text). Precision: "datetime" or "time"."""
+    """(start datetime in UTC or None, precision, remaining text). Precision: "datetime", "weekday" ("Sat 12:30": the
+    nearest such day, so it may be the one a week later) or "time"."""
     for kind, pattern in _TIME_PATTERNS:
         match = pattern.search(text)
         if not match:
@@ -94,7 +107,7 @@ def parse_time(text, *, now, default_tz="Europe/London"):
                                  int(groups["m"]), tzinfo=zone)
             else:
                 hour, minute = _hour(match)
-                if kind in ("dow_day_month", "month_day", "numeric_day"):
+                if kind in ("dow_day_month", "day_month", "month_day", "numeric_day"):
                     month = _MONTHS[groups["mon"][:3].lower()] if groups.get("mon") else int(groups["mo"])
                     day = int(groups["d"])
                     if month > 12 and day <= 12:                  # "21/07": day/month (UK style)
@@ -112,7 +125,7 @@ def parse_time(text, *, now, default_tz="Europe/London"):
         except (ValueError, KeyError):
             continue
         rest = (text[:match.start()] + " " + text[match.end():]).strip()
-        return start.astimezone(timezone.utc), ("time" if kind == "time" else "datetime"), rest
+        return start.astimezone(timezone.utc), {"time": "time", "dow_time": "weekday"}.get(kind, "datetime"), rest
     return None, None, text
 
 
@@ -120,7 +133,7 @@ def parse_slot(name, *, now, default_tz="Europe/London"):
     """Parse an event-slot channel name; None when it does not announce a fixture.
 
     Returns {"slot", "competition", "participants": [first, second], "start_utc" (ISO or None),
-    "precision": "datetime"|"time"|None, "away_at_home": bool}.
+    "precision": "datetime"|"weekday"|"time"|None, "away_at_home": bool}.
     """
     text = repair_text(str(name)).replace("\u00a0", " ")
     trailing = _TRAILING_SLOT.search(text)
@@ -193,19 +206,31 @@ def _keys(name):
     return key if key and set(key) - linking._GENERIC - linking._LOW_SIGNAL_TEAM_TOKENS else None
 
 
+def _published_names(event, participants, text):
+    """Whether the two sides of a slot are, in either order, spellings the feed publishes for this event
+    (``match_names``): "Villa v Leeds". Whole spelling only, and never when an excluded word ("women") is in the name."""
+    names = event.get("match_names") or {}
+    sides = names.get("sides") or []
+    if len(sides) != 2 or any(" %s " % word in " %s " % teams.norm(text) for word in names.get("exclude") or ()):
+        return False
+    first, second = ({teams.norm(p), teams.core(p)} for p in participants)
+    return bool(first & set(sides[0]) and second & set(sides[1]) or first & set(sides[1]) and second & set(sides[0]))
+
+
 def match_slot(parsed, events, *, now):
     """The one SportsLiveInfo event a parsed slot shows, or None (never a guess between several).
 
-    Both sides must match (either order: "Away @ Home" is common). A full date and time must be within
-    MATCH_WINDOW of the event; a clock time alone ("8:15PM") matches that time of day on any day from
+    Both sides must match (either order: "Away @ Home" is common), as the same team or as one of the spellings the
+    feed publishes for that event (``match_names``). A full date and time must be within
+    MATCH_WINDOW of the event; a weekday and time ("Sat 12:30") may also be the same time one week either side of the
+    nearest such day, because names are written days ahead; a clock time alone ("8:15PM") matches that time of day on any day from
     four hours ago to UNTIMED_WINDOW ahead, so two meetings of the same teams on consecutive days stay
     unresolved; no time at all needs the event within that same window.
     """
     if not parsed:
         return None
     first, second = (_keys(p) for p in parsed["participants"])
-    if not first or not second:
-        return None
+    text = " ".join([parsed.get("competition") or "", *parsed["participants"]])
     start = datetime.fromisoformat(parsed["start_utc"].replace("Z", "+00:00")) if parsed["start_utc"] else None
     found = []
     for event in events:
@@ -215,17 +240,19 @@ def match_slot(parsed, events, *, now):
         short = (event.get("participants_short") or []) + [None, None]
         home = [k for k in (_keys(participants[0]), _keys(short[0]) if short[0] else None) if k]
         away = [k for k in (_keys(participants[1]), _keys(short[1]) if short[1] else None) if k]
-        same = any(linking.same_team(first, h) for h in home) and any(linking.same_team(second, a) for a in away)
-        swapped = any(linking.same_team(first, a) for a in away) and any(linking.same_team(second, h) for h in home)
-        if not (same or swapped):
+        keyed = first and second
+        same = keyed and any(linking.same_team(first, h) for h in home) and any(linking.same_team(second, a) for a in away)
+        swapped = keyed and any(linking.same_team(first, a) for a in away) and any(linking.same_team(second, h) for h in home)
+        if not (same or swapped or _published_names(event, parsed["participants"], text)):
             continue
         try:
             event_start = linking._dt(event.get("start_utc") or event.get("start"))
         except (TypeError, ValueError):
             continue
         in_window = now - timedelta(hours=4) <= event_start <= now + UNTIMED_WINDOW
-        if start is not None and parsed.get("precision") == "datetime":
-            if abs(event_start - start) > MATCH_WINDOW:
+        if start is not None and parsed.get("precision") in ("datetime", "weekday"):
+            weeks = (-7, 0, 7) if parsed["precision"] == "weekday" else (0,)
+            if min(abs(event_start - start - timedelta(days=d)) for d in weeks) > MATCH_WINDOW:
                 continue
         elif start is not None:                                     # clock time only
             offset = (event_start - start) % timedelta(days=1)

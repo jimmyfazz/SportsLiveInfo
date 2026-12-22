@@ -3,7 +3,7 @@
 > **Current documentation context — reviewed 21 November 2026.** SportsLiveInfo 0.3.28 (657 tests pass) implements this contract. Current source/test evidence and open deployment gates are centralized in CURRENT_STATUS; historical version receipts elsewhere are not current pass claims.
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](CURRENT_STATUS.md).
 
-**Status:** 0.3.45 (`sli/1.7` with scores; `sli/1.6` without) is the source baseline. The opt-in browse foundation is `sli/1.8`; `publish_sports_browse` defaults false pending receiver compatibility acceptance. KIPTV/B1G device acceptance remains unverified.
+**Status:** 0.3.46 (`sli/1.7` with scores; `sli/1.6` without) is the source baseline. The opt-in browse foundation is `sli/1.8`; `publish_sports_browse` defaults false pending receiver compatibility acceptance. KIPTV/B1G device acceptance remains unverified.
 **Current minor version: `sli/1.8` when browse publication is explicitly enabled; otherwise `sli/1.7` with score sources approved, or `sli/1.6` without scores.** 1.6 added honest live state, an optional `live` asset, tiered day assets and guide-corroborated broadcast links (§4.2); 1.7 adds scores (§4.4); 1.8 adds the optional sports catalogue and all-candidate day browse assets (§4.7). Later additive fields without a minor bump: history and display state (§4.5), standings, channel hints, event metadata and `feature_rank`, asset parts (§2.1), `refresh.collected_at` (§3), and published-window/detail coverage (§3). Browse capabilities/assets and participant/competition IDs appear only when `publish_sports_browse` is enabled.
 **Supersedes** the proposed layout in `FEED_CONTRACTS_AND_PUBLICATION.md` §3 for asset paths and versioning. The rights, state-machine and safety rules there remain in force.
 
@@ -147,16 +147,18 @@ The reference is `sportsliveinfo/src/sportsliveinfo/event_slots.py`. B1G must re
    - day + date + month;
    - month + day;
    - numeric date (UK "21/07" is understood);
-   - weekday + time;
+   - day + month ("26 Dec 12:30", since 0.3.46);
+   - weekday + time (precision `weekday`: the nearest such day);
    - time alone.
 
    Time zones:
    - A zone word sets the zone (UK, GMT, ET, CET…), including "// UK Sat …" before a second "// ET …" copy, which is ignored.
-   - Otherwise the section's default applies: US/CA sections America/New_York, all others Europe/London.
+   - Otherwise the section's default applies (`event_slots.default_zone`): US/CA and Paramount+ sections America/New_York, all others Europe/London.
 
    Names that are channels, not fixtures, give no result: "V Sport 1", "X Premium", "CA V Montreal".
 2. **`match_slot(parsed, events, now)`** links the slot to exactly one SportsLiveInfo event:
-   - Both sides must match (either order), ignoring bracketed country codes.
+   - Both sides must match (either order), ignoring bracketed country codes: the same team, or (since 0.3.46) exactly one of the event's `match_names.sides` spellings each, with no `match_names.exclude` word in the name.
+   - With a weekday and time, the start must be within 3 hours of that time on that day, or of the same time one week either side: names are written days ahead.
    - With a full date and time, the start must be within 3 hours.
    - With a clock time alone, it must be the same time of day (±30 min) between 4 hours ago and 36 hours ahead. Two meetings of the same teams then stay unresolved.
    - Without a time, the event must fall in that window.
@@ -165,6 +167,15 @@ The reference is `sportsliveinfo/src/sportsliveinfo/event_slots.py`. B1G must re
    - With a link: one guide entry, the event's title and time, plus its sport and competition from the feed.
    - Without a link: the parsed fixture and time, marked "from the channel name".
    - Never a "Live" state from the name alone.
+
+### 4.0c Provider guide ids (since 0.3.46; on the TV only)
+
+The reference is `coverage.reconcile_channel`; the cases are `reconcile-cases.json` and `guide-choice-cases.json`. A user's manual mapping still wins over all of this.
+
+1. **Unusable ids** (`usable_guide_id`). Ignore an id ending in `dummy`. For ids ending `.epl`, `.efl` or `.spfl` (club channels), ignore the id when no distinctive word of it matches the channel name; "City", "Town", "United" and the like do not count.
+2. **Exact id first, then the folded id** (`guide.fold_id`): the part before the two-letter country, lower case, letters and digits only, "+" as "plus", a trailing separate HD/FHD/SD word dropped; the country must be equal. Ids with `@feed`, UUIDs and numbers are never folded. When both the id and the name carry a number, the last numbers must be equal.
+3. **Name against id.** When the name resolves with high confidence to another service than the id, and the id does not read like the name (`id_agrees_with_name`), use the name's service and not the id (`name_over_id`).
+4. **Curated names** (`dictionary.registry_service`): when the dictionary has no answer, or only a foreign channel shown in that market, use `channels.services` by market and name, then the same after the market's `rules.aliases`. "beIN Sports 1" in Singapore is never Malaysia's or Qatar's.
 
 ### 4.1 Using the identity graph (B1G reader)
 

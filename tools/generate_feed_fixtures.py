@@ -322,6 +322,10 @@ SLOT_EVENTS = [
     {"id": "b", "participants": ["Lake City", "River Wanderers"], "start_utc": "2026-11-15T00:15:00+00:00"},
     {"id": "c1", "participants": ["Hill Hawks", "Bay Bears"], "start_utc": "2026-11-14T22:00:00+00:00"},
     {"id": "c2", "participants": ["Hill Hawks", "Bay Bears"], "start_utc": "2026-11-15T22:00:00+00:00"},
+    {"id": "d", "participants": ["Eastfield Athletic", "Kingsbridge Town"], "start_utc": "2026-11-14T17:30:00+00:00",
+     "match_names": {"sides": [["eastfield athletic", "eastfield", "the field"], ["kingsbridge town", "bridgers"]],
+                     "exclude": ["women", "u21"]}},
+    {"id": "e", "participants": ["Harbour Albion", "Redwood FC"], "start_utc": "2026-11-21T12:30:00+00:00"},
 ]
 SLOT_CASES = [
     ("22. EPL 05 | Northtown United vs Southport Rovers (Sat 17:30 UK)", "Europe/London"),
@@ -342,6 +346,11 @@ SLOT_CASES = [
     ("NO: V SPORT 1 HD", "Europe/London"),
     ("AL: X Premium 2 HD", "Europe/London"),
     ("L1 Pass 03 | PSG vs Troyes (Sat 20:05 UK)", "Europe/London"),
+    # Since 0.3.46: day before month, published short names (match_names), and a weekday a week further on.
+    ("EPL 05 | Northtown United vs Lake City 14 Nov 17:30 UK", "Europe/London"),
+    ("EPL 05 | The Field v Bridgers (Sat 17:30 UK)", "Europe/London"),
+    ("WSL Women 05 | The Field v Bridgers (Sat 17:30 UK)", "Europe/London"),
+    ("EPL 07 | Harbour Albion vs Redwood FC (Sat 12:30 UK)", "Europe/London"),
 ]
 
 
@@ -496,7 +505,7 @@ def guide_choice_cases():
                   "DAZN1.de", "Empty.uk", "Unknown.uk", "ITV1.uk@Plus1"]
     cases = []
     for identity in identities:
-        for tvg_id in (None, "bbcone.uk", "ITV1.uk@Plus1", "Empty.uk", "nothere"):
+        for tvg_id in (None, "bbcone.uk", "ITV1.uk@Plus1", "Empty.uk", "nothere", "DAZN.1.DE", "SkySp.MainEv.HD.uk"):
             for market in (None, "GB", "FR", "DE"):
                 for enabled in (None, ["farleyflex"], ["epgtalk_uk", "fr_xmltv"]):
                     how, hits = coverage.choose_guide_channels(GUIDE_CHOICE_MAP, identity, tvg_id=tvg_id,
@@ -523,6 +532,26 @@ RECONCILE_OTHER = [("VOD Movies", "Some Film (2024)"), ("Radio UK", "Radio: Hear
                    ("PPV EVENTS", "NFL 01: 7:15PM River Wanderers @ Lake City"), ("PPV EVENTS", "Event 12"),
                    ("SPORTS EVENTS", "NHL 01 | Bay Bears @ Hill Hawks (Sat 22:00 UK)"), ("", "Unknown Channel"),
                    ("MISC", "Channel 5 HD"), ("ENTERTAINMENT", "Some Network")]
+
+
+# Since 0.3.46: overseas sports channels, ids written with dots, and ids that belong to another channel.
+RECONCILE_GUIDE = {"source_id": "guide_hk", "market": "HK", "channels": [
+    {"id": "Now.Sports.1.hk", "name": "Now Sports 1", "service": "hk.now.sports.1", "method": "registry", "programmes_7d": 46},
+    {"id": "Now.Sports.Premier.League.1.hk", "name": "Now Sports Premier League 1",
+     "service": "hk.now.sports.premier_league.1", "method": "registry", "programmes_7d": 49},
+    {"id": "Now.Sports.Extra.hk", "name": "Now Sports Extra", "programmes_7d": 12},
+    {"id": "beIN.SPORTS.2.hk", "name": "beIN SPORTS 2", "service": "hk.bein.sports.2", "method": "registry",
+     "programmes_7d": 43}]}
+RECONCILE_WITH_ID = [
+    ("SPORTS | Now HK", "HK | Now Sports 1", "NowSports1.hk"), ("SPORTS | Now HK", "HK | Now HK PL 1 FHD", ""),
+    ("SPORTS | Now HK", "HK | Now HK PL 1 FHD", "NowSportsPremierLeague1.hk"),
+    ("SPORTS | Now HK", "HK | Now HK PL 8 FHD", "NowSportsPremierLeague1.hk"),
+    ("SPORTS | Now HK", "HK | NowHK beIN 2 FHD", "beINSPORTS2.hk"), ("SPORTS | Now HK", "HK | Now Sports 1", "beINSPORTS2.hk"),
+    ("SPORTS | Now HK", "HK | Now Sports Extra", "NowSportsExtra.hk"), ("SPORTS | Now HK", "HK | NowHK Sports 688 FHD", ""),
+    ("SG | Sports", "Hub Premier 3 FHD", ""), ("SPORTS | Astro Sports", "MY | Astro Premier League 2 HD", ""),
+    ("LIVE | Football Events", "09. EPL 03", "CheckFixtures.examplesdummy"),
+    ("EFL", "EFL | Lake City (Stream 1)", "HillTown.efl"), ("EFL", "EFL | Hill Town (Stream 1)", "HillTown.efl"),
+    ("SPORTS | Paramount+", "League: Lake City vs River Wanderers @ Nov 14 7:15 PM :Paramount+  05", "")]
 
 
 CLASSIFIER_CATEGORIES = [
@@ -610,6 +639,8 @@ def reconcile_cases():
     entries += [{"category": c, "name": n, "tvg_id": ""} for c, n in RECONCILE_OTHER]
     grid = [(c, n) for c in CLASSIFIER_CATEGORIES for n in CLASSIFIER_NAMES]
     entries += [{"category": c, "name": n, "tvg_id": ""} for c, n in rng.sample(grid, 2500)]
+    guide_map["guides"].append(RECONCILE_GUIDE)
+    entries += [{"category": c, "name": n, "tvg_id": t} for c, n, t in RECONCILE_WITH_ID]
     now = datetime.fromisoformat(SLOT_NOW)
     cases = []
     for entry in entries:

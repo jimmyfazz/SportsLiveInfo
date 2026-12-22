@@ -82,6 +82,30 @@
     "replacement": "canal+ cinemas"
    }
   ],
+  "GB": [
+   {
+    "pattern": "^sky sports action ?/ ?nfl$",
+    "replacement": "sky sports action"
+   }
+  ],
+  "HK": [
+   {
+    "pattern": "^now ?hk (?:sports? )?(?:pl|epl|premier league) (\\d)$",
+    "replacement": "now sports premier league \\1"
+   },
+   {
+    "pattern": "^now ?hk sports?\\b",
+    "replacement": "now sports"
+   },
+   {
+    "pattern": "^now ?hk bein (?:sports? )?(\\d)$",
+    "replacement": "bein sports \\1"
+   },
+   {
+    "pattern": "^now ?hk (golf|spotv)\\b",
+    "replacement": "now \\1"
+   }
+  ],
   "RU": [
    {
     "pattern": "^viasat (explore|history|nature)$",
@@ -147,6 +171,9 @@
   "GR": [
    "GR"
   ],
+  "HK": [
+   "HK"
+  ],
   "HU": [
    "HU"
   ],
@@ -175,6 +202,9 @@
    "AR",
    "ARA",
    "MENA"
+  ],
+  "MY": [
+   "MY"
   ],
   "NL": [
    "BE",
@@ -211,6 +241,9 @@
   "SE": [
    "SE",
    "SW"
+  ],
+  "SG": [
+   "SG"
   ],
   "SK": [
    "SK"
@@ -517,6 +550,9 @@
    "GR",
    "CY"
   ],
+  "HK": [
+   "HK"
+  ],
   "HR": [
    "HR"
   ],
@@ -604,6 +640,9 @@
   "MT": [
    "MT"
   ],
+  "MY": [
+   "MY"
+  ],
   "NL": [
    "NL",
    "BE"
@@ -648,6 +687,9 @@
    "NO",
    "DK",
    "FI"
+  ],
+  "SG": [
+   "SG"
   ],
   "SI": [
    "SI"

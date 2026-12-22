@@ -34,6 +34,39 @@
     "Bay Bears"
    ],
    "start_utc": "2026-11-15T22:00:00+00:00"
+  },
+  {
+   "id": "d",
+   "participants": [
+    "Eastfield Athletic",
+    "Kingsbridge Town"
+   ],
+   "start_utc": "2026-11-14T17:30:00+00:00",
+   "match_names": {
+    "sides": [
+     [
+      "eastfield athletic",
+      "eastfield",
+      "the field"
+     ],
+     [
+      "kingsbridge town",
+      "bridgers"
+     ]
+    ],
+    "exclude": [
+     "women",
+     "u21"
+    ]
+   }
+  },
+  {
+   "id": "e",
+   "participants": [
+    "Harbour Albion",
+    "Redwood FC"
+   ],
+   "start_utc": "2026-11-21T12:30:00+00:00"
   }
  ],
  "cases": [
@@ -48,7 +81,7 @@
      "Southport Rovers"
     ],
     "start_utc": "2026-11-14T17:30:00Z",
-    "precision": "datetime",
+    "precision": "weekday",
     "away_at_home": false
    },
    "event_id": "a"
@@ -224,7 +257,7 @@
      "Hill Hawks"
     ],
     "start_utc": "2026-11-14T22:00:00Z",
-    "precision": "datetime",
+    "precision": "weekday",
     "away_at_home": true
    },
    "event_id": "c1"
@@ -240,7 +273,7 @@
      "Lake City"
     ],
     "start_utc": "2026-11-14T17:30:00Z",
-    "precision": "datetime",
+    "precision": "weekday",
     "away_at_home": false
    },
    "event_id": null
@@ -268,10 +301,74 @@
      "Troyes"
     ],
     "start_utc": "2026-11-14T20:05:00Z",
+    "precision": "weekday",
+    "away_at_home": false
+   },
+   "event_id": null
+  },
+  {
+   "name": "EPL 05 | Northtown United vs Lake City 14 Nov 17:30 UK",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "slot": "EPL 05",
+    "competition": "",
+    "participants": [
+     "Northtown United",
+     "Lake City"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
     "precision": "datetime",
     "away_at_home": false
    },
    "event_id": null
+  },
+  {
+   "name": "EPL 05 | The Field v Bridgers (Sat 17:30 UK)",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "slot": "EPL 05",
+    "competition": "",
+    "participants": [
+     "The Field",
+     "Bridgers"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
+    "precision": "weekday",
+    "away_at_home": false
+   },
+   "event_id": "d"
+  },
+  {
+   "name": "WSL Women 05 | The Field v Bridgers (Sat 17:30 UK)",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "slot": "WSL Women 05",
+    "competition": "",
+    "participants": [
+     "The Field",
+     "Bridgers"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
+    "precision": "weekday",
+    "away_at_home": false
+   },
+   "event_id": "d"
+  },
+  {
+   "name": "EPL 07 | Harbour Albion vs Redwood FC (Sat 12:30 UK)",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "slot": "EPL 07",
+    "competition": "",
+    "participants": [
+     "Harbour Albion",
+     "Redwood FC"
+    ],
+    "start_utc": "2026-11-14T12:30:00Z",
+    "precision": "weekday",
+    "away_at_home": false
+   },
+   "event_id": "e"
   }
  ]
 }

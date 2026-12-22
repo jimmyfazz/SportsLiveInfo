@@ -1,6 +1,8 @@
 # Current implementation and verification status
 
-**22 December 2026 · 0.3.45 prepared (`claude/sli-football-first`, not deployed). Home Assistant runs 0.3.44**, installed 22 Dec 08:10 UTC after App backup `d71cf3f8`; merging the version bump deploys it. **Owner priority: Premier League and Champions League, then other UK football, then Europe, then other sports.**
+**22 December 2026 · 0.3.46 prepared (`claude/sli-channel-matching`, not deployed): channel matching, contract §4.0b and §4.0c. Home Assistant runs 0.3.45**, installed 22 Dec 11:13 UTC after App backup `9e49ebe9`; merging the version bump deploys 0.3.46.
+
+**0.3.45:** **Owner priority: Premier League and Champions League, then other UK football, then Europe, then other sports.**
 
 - **Measured with the real pipeline on 22 Dec's fixtures and six UK guides:** all 10 upcoming Premier League matches have a ground, both badges and a UK television answer (before: no grounds or badges); Boxing Day rugby and the televised League One and Scottish Premiership matches are present (before: absent).
 - **Guide names:** the published rule recognised 38 of 39 listings of known fixtures (full names in the title alone: 11).
