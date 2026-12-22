@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.44 — Feed no longer stops on busy days; reasons and guide hints on every event
+
+### The public feed no longer stops for hours
+
+- **Fixed:** the pre-publish check counted channel links of events already played. Guides drop a programme once it has aired, so those links disappear by themselves; the check read that as lost data and refused every automatic publish until London midnight (App log of 21 Dec 2026; the feed history shows the same pattern on 8, 9, 10, 14 and 20 Dec, up to 21 hours). Only events still to come are compared now, across midnight too. A real loss still blocks. The first publish after this update has no links baseline.
+
+### More for the TV apps (public and private feed; additive, no format change)
+
+- `slot_hint` (when to look in the viewer's own guide) is on every event with a confirmed start, not only on events with a channel link.
+- `broadcast_gap` says why an event has no channel link. It describes the host's guide coverage, not the viewer's channels.
+- `v1/head.json` is a small pointer for cheap polling. Readers compare `revision` **and** `generated_at`.
+- `tools/republish_revision.py` also writes `v1/head.json`, so a rollback reaches readers that poll it.
+
+### Unchanged
+
+- League tables still need only **Publish league tables**, not a source approval (owner decision of 20 Nov 2026, confirmed 22 Dec 2026; now covered by a test).
+- No new source, provider call, setting or default. TV apps show the new fields only once they are updated to read them.
+
 ## 0.3.43 — Private venue details and multi-sport enrichment
 
 ### KIPTV private venue detail coverage

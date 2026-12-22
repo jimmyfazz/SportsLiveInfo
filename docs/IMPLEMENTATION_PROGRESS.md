@@ -1,5 +1,11 @@
 # SportsLiveInfo — implementation progress and agent handover
 
+## 22 December 2026 — 0.3.44 release
+
+- **Merged:** #82 `head.json`, #83 `broadcast_gap`, #84 `slot_hint` on every event with a confirmed start, #86 publish gate compares only links of events still to come. #81 (approval check for league tables) was reverted by #85 on the owner's decision.
+- **Evidence for the gate fix:** the feeds on either side of six real stoppages (8, 9, 10, 14, 20, 21 Dec) were replayed: the old rule blocks all six, the new rule none. The refused builds themselves were not kept.
+- **Validation:** see the release PR. Home Assistant deployment and TV readers NOT RUN.
+
 ## 11 December 2026 — private KIPTV venue-detail enrichment (0.3.43 release candidate)
 
 - **Change:** based on `origin/main` `fcdaca1`, isolated branch `codex/kiptv-venue-enrichment` adds a private `venue_details` event object with explicit name, city, country, capacity and per-field provenance. It hydrates venue data from existing Highlightly football/cricket/rugby/basketball detail paths and retains explicit locality/country from existing Jolpica/OpenF1 circuit data. Facts are attached only when explicitly supplied and source IDs agree; no home-ground or fuzzy-name inference is used.
