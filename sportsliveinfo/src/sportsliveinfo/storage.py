@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import providers
+from . import providers, rounds
 
 # New sources are always added disabled: an upgrade never starts outbound
 # calls the owner has not chosen.
@@ -16,6 +16,7 @@ DEFAULT = {
     "epg": {name: False for name in providers.EPG},
     "options": {"thesportsdb_sports": list(providers.THESPORTSDB_DEFAULT_SPORTS),
                 "thesportsdb_leagues": list(providers.THESPORTSDB_DEFAULT_LEAGUES),
+                "thesportsdb_rounds": list(rounds.COMPETITIONS),
                 "openligadb_leagues": list(providers.OPENLIGADB_DEFAULT_LEAGUES),
                 "highlightly_sports": list(providers.HIGHLIGHTLY_DEFAULT_SPORTS),
                 "highlightly_leagues": list(providers.HIGHLIGHTLY_DEFAULT_LEAGUES)},
@@ -64,6 +65,9 @@ DEFAULT = {
     # Optional second source for tables football-data.org lacks or returns incomplete: API-Sports `standings`, a very
     # small separate daily cap, never into the live-lane reserve. Off by default.
     "standings_api_sports": False,
+    # Season fixtures and results per competition (contract §4.7, optional asset kind "fixtures"; Premier League and
+    # Champions League daily). Kill switch. In the public feed they also need football_data in publication_approvals.
+    "publish_fixtures": True,
     # Optional PRIVATE feed for the owner's own TVs (personal use): every collected event plus
     # guide-listed live sport. Uses the GitHub token above; must be a private repository.
     "private_feed": {"owner": "jimmyfazz", "repository": "", "branch": "main", "enabled": False},
@@ -184,6 +188,7 @@ class Store:
                         for option, values in value.items():
                             allowed = {"thesportsdb_sports": providers.THESPORTSDB_SPORTS,
                                        "thesportsdb_leagues": providers.THESPORTSDB_LEAGUES,
+                                       "thesportsdb_rounds": rounds.COMPETITIONS,
                                        "openligadb_leagues": providers.OPENLIGADB_LEAGUES,
                                        "highlightly_sports": providers.HIGHLIGHTLY_IMPLEMENTED_SPORTS,
                                        "highlightly_leagues": providers.HIGHLIGHTLY_DEFAULT_LEAGUES}.get(option)

@@ -180,6 +180,23 @@ def standings_snapshot():
             "football.champions_league", STANDINGS_OBSERVED)}, "tried": {}}
 
 
+def season_fixtures_snapshot():
+    """Season fixtures (optional kind fixtures:<competition_id>): a result, a fixture to come and an open knockout tie."""
+    from sportsliveinfo import season_fixtures
+
+    def match(number, start, home, away, status="TIMED", score=None, stage="REGULAR_SEASON", winner=None):
+        team = lambda i: {"id": 900 + i, "name": STANDINGS_TEAMS[i - 1], "shortName": STANDINGS_TEAMS[i - 1].split()[0]} if i else {}  # noqa: E731
+        return {"id": number, "utcDate": start, "status": status, "matchday": 12 if stage == "REGULAR_SEASON" else None,
+                "stage": stage, "homeTeam": team(home), "awayTeam": team(away), "competition": {"code": "PL", "name": "Premier League"},
+                "season": {"startDate": "2026-08-15", "endDate": "2027-05-23"},
+                "score": {"winner": winner, "duration": "REGULAR", "fullTime": dict(zip(("home", "away"), score or (None, None)))}}
+    payload = json.dumps({"matches": [
+        match(7001, "2026-11-08T14:00:00Z", 1, 2, "FINISHED", (2, 1), winner="HOME_TEAM"),
+        match(7002, "2026-11-21T17:30:00Z", 3, 1), match(7003, "2027-04-10T14:00:00Z", 4, None, "SCHEDULED", stage="FINAL")]})
+    return {"competitions": {"football.premier_league": season_fixtures.decode(
+        payload.encode(), "football.premier_league", STANDINGS_OBSERVED)}, "tried": {}}
+
+
 # sli/1.7 variant (schemas/fixtures/sli-v1-scores): scores are enabled. The football fixture
 # is reported by two sources that name the sides in opposite order (football-data first), so the golden file proves the
 # score stays attached to participants[0]/[1] of the merged event; the rugby is live with a live score.
@@ -235,6 +252,7 @@ def build(scores=False, browse=False):
         for name, events in snapshots.items():
             store.save_snapshot("sports:" + name, {"events": events, "source_id": name})
         store.save_snapshot("standings", standings_snapshot())
+        store.save_snapshot("season-fixtures", season_fixtures_snapshot())
         store.save_snapshot("epg:farleyflex", GUIDE)
         store.save_snapshot("epg-quality:farleyflex", analyze_guide(GUIDE, now=NOW))
         store.save_snapshot("epg:epgtalk_uk", GUIDE_B)

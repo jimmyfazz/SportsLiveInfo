@@ -132,7 +132,8 @@ class SourceRefreshTests(unittest.TestCase):
 
     def test_thesportsdb_competitions_cover_the_week_once_a_day(self):
         """Per-competition day requests fill the week ahead; later runs the same day ask for today only."""
-        self.store.configure({"options": {"thesportsdb_sports": ["Rugby"], "thesportsdb_leagues": ["5852"]}})
+        self.store.configure({"options": {"thesportsdb_sports": ["Rugby"], "thesportsdb_leagues": ["5852"],
+                                          "thesportsdb_rounds": []}})
         conf = self.store.config()
         today = datetime.now(LONDON).date()
         saturday = today + timedelta(days=6)

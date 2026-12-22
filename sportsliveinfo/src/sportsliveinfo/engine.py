@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import coverage, dictionary, feed, health, identity, linking, providers, standings, taxonomy
+from . import coverage, dictionary, feed, health, identity, linking, providers, rounds, season_fixtures, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -49,6 +49,12 @@ FEED_RETAIN = 10  # published manifests (and the assets they reference) kept for
 # event between its start and expected end, at most every 30 minutes, within a daily budget per product that also
 # counts against the product's own daily quota (and always leaves calls for the scheduled refreshes).
 LIVE_INTERVAL = timedelta(minutes=30)
+# Owner priority (22 Dec 2026): while a Premier League or Champions League match is in play the football board is read this
+# often. One call returns every live match. Calls these matches still need today are kept back from everything else.
+LIVE_PRIORITY_COMPETITIONS = ("football.premier_league", "football.champions_league")
+LIVE_PRIORITY_INTERVAL = timedelta(minutes=10)
+LIVE_PRIORITY_MATCH = timedelta(hours=2)
+LIVE_PRIORITY_MAX_HELD = 45
 LIVE_RESERVE = 20               # product calls kept back for the scheduled refreshes
 
 
@@ -471,6 +477,7 @@ class Engine:
             LOGGER.error("Collection abandoned %d lane(s) still running after %d s", stuck, int(COLLECTION_DEADLINE))
         if scope in ("both", "sports"):
             self._collect_standings(conf)
+            self._collect_fixtures(conf)
         if scope in ("both", "epg") and conf.get("dictionary", {}).get("iptvorg"):
             self._refresh_dictionary()
         if guides_refreshed:
@@ -513,6 +520,14 @@ class Engine:
         except Exception as exc:
             LOGGER.error("Standings collection failed (%s)", type(exc).__name__)
             self.store.job("standings", "failed", "Unexpected %s; last-good tables retained" % type(exc).__name__)
+
+    def _collect_fixtures(self, conf):
+        """Season fixtures (optional ``fixtures`` asset): own budget and reserve, never fails a collection."""
+        try:
+            season_fixtures.collect(self, conf)
+        except Exception as exc:
+            LOGGER.error("Season fixtures collection failed (%s)", type(exc).__name__)
+            self.store.job("fixtures", "failed", "Unexpected %s; last-good fixtures retained" % type(exc).__name__)
 
     # ---- request planning -------------------------------------------------
     @staticmethod
@@ -631,6 +646,8 @@ class Engine:
             # The week ahead per competition, once per full discovery (other runs: today only, like the sports).
             recent = self._full_discovery_recent(previous, today)
             league_days = [today] if recent else [today + timedelta(days=i) for i in range(providers.THESPORTSDB_LEAGUE_DAYS)]
+            # A competition read as complete rounds (rounds.py) needs no day-by-day requests, which stop at three rows.
+            leagues = [l for l in leagues if l not in rounds.selected(options)]
             for day in league_days:
                 for league in leagues:
                     query = urllib.parse.urlencode({"d": day.isoformat(), "l": league})
@@ -925,6 +942,15 @@ class Engine:
                     if isinstance(old_checks, dict) and old_checks:
                         event["boxing_profile_checks"] = old_checks
                 by_id[event["id"]] = event
+        round_note = ""
+        if name == "thesportsdb" and not deferred:
+            extra, read, notes = rounds.collect(self, conf, now, daily_limit)
+            observed = utcnow()
+            for event in extra:
+                by_id[event["id"]] = dict(event, fetch_scope="round", status_observed_at=observed)
+            if read or notes:
+                round_note = "; %d competitions read as full rounds (%d fixtures)" % (read, len(extra))
+                round_note += "; rounds: " + "; ".join(notes[:2]) if notes else ""
         events = list(by_id.values())
         openboxing_profile_counts = (self._collect_openboxing_profiles(events, daily_limit, now)
                                      if name == "openboxing" else (0, 0))
@@ -950,6 +976,7 @@ class Engine:
                                                     "full_discovery_at": utcnow() if full_horizon and not missing else previous_full})
         state = "partial" if missing or possible_truncation else ("ok" if events else "no_events_reported")
         summary = f"{len(events)} event records; {len(succeeded)}/{len(planned)} request scopes refreshed"
+        summary += round_note
         if cached:
             summary += f"; {len(cached)} reused"
         if outside:
@@ -1487,6 +1514,13 @@ class Engine:
         # corroborates an approved fixture can no longer remove it. The private feed keeps the full merge.
         approved = sorted(set(conf.get("publication_approvals") or []))
         merged_public = linking.merge_events([e for e in classified if e.get("source_id") in approved]) if approved else []
+        # Badges: a source that knows a fixture a week ahead gives no team id, the one that has the id sees it only the day
+        # before. References read earlier (id paths, never images) are remembered per club and filled in.
+        memory = teams.remember_crests(self.store._get(teams.CREST_KEY), merged, now)
+        self.store._put(teams.CREST_KEY, memory)
+        if "api_sports" in approved:
+            teams.recall_crests(memory, merged_public)
+        teams.recall_crests(memory, merged)
         # A rolling window prevents stale earlier-season races appearing on a TV's 'today' rail.
         london_today = now.astimezone(LONDON).date()
 
@@ -1767,7 +1801,11 @@ class Engine:
             return
         state = self.store._get("live_lane") or {}
         try:
-            if datetime.now(timezone.utc) - datetime.fromisoformat(state["last_run"]) < LIVE_INTERVAL:
+            now = datetime.now(timezone.utc)
+            if now - datetime.fromisoformat(state["last_run"]) < LIVE_PRIORITY_INTERVAL:
+                return
+            if (now - datetime.fromisoformat(state["last_run"]) < LIVE_INTERVAL
+                    and not self._live_priority(conf, now)[0]):
                 return
         except (KeyError, TypeError, ValueError):
             pass
@@ -1806,6 +1844,32 @@ class Engine:
         github = conf["github"]
         if github.get("enabled") and github.get("auto_publish") and conf.get("publication_approvals"):
             self._publish_job("live")
+
+    def _live_priority(self, conf, now):
+        """(a priority match is in play now, football live calls priority matches still need today)."""
+        if not conf["sports"].get("api_sports"):
+            return False, 0
+        spans, playing = [], False
+        midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        for event in ((self.store.snapshot("sports") or {}).get("data") or {}).get("events") or []:
+            if (event.get("competition_id") not in LIVE_PRIORITY_COMPETITIONS
+                    or event.get("start_precision") in linking.UNCONFIRMED_START_PRECISIONS
+                    or event.get("status_normalized") in ("finished", "postponed", "cancelled")):
+                continue
+            try:
+                start = datetime.fromisoformat(event["start_utc"].replace("Z", "+00:00"))
+            except (KeyError, TypeError, ValueError):
+                continue
+            end = min(start + LIVE_PRIORITY_MATCH, midnight)
+            playing = playing or start <= now <= end
+            if end > now and start < midnight:
+                spans.append((max(start, now), end))
+        needed, reach = timedelta(0), now
+        for start, end in sorted(spans):              # matches in the same slot share their calls
+            if end > reach:
+                needed += end - max(start, reach)
+                reach = end
+        return playing, min(LIVE_PRIORITY_MAX_HELD, math.ceil(needed / LIVE_PRIORITY_INTERVAL))
 
     def _live_candidates(self, conf, now, observations):
         """{product: [(event, [source event ids])]} for collected events between start and expected end.
@@ -1877,6 +1941,7 @@ class Engine:
         observations = dict(stored.get("events") or {})
         candidates = self._live_candidates(conf, now, observations)
         calls, changed, notes, info, counters = 0, 0, [], [], {}
+        priority, held = self._live_priority(conf, now)
         score_sources = feed.score_approvals(conf)      # empty (kill switch): scores are neither read nor stored
         for name, rows in sorted(candidates.items()):
             _, base, key_name, daily_limit = providers.SPORTS[name]
@@ -1898,6 +1963,15 @@ class Engine:
                                   limit=detail["budget"], core=tiers["core"], extra=tiers["extra"],
                                   last_call=last_call.isoformat(timespec="seconds") if last_call else None,
                                   exhausted=reason == "exhausted" and bool(core), reason=reason)
+            if priority and name != "api_sports" and last_call and now - last_call < LIVE_INTERVAL - LIVE_BACKOFF_SLACK:
+                info.append("%s: next read at its normal interval" % name)
+                continue                       # the faster cadence is for football only
+            if priority and name == "api_sports" and not ok and str(reason).startswith("backoff"):
+                ok = True                      # a priority match is what the remaining calls were kept for
+            if (not priority and name == "api_sports" and ok and core
+                    and detail["budget"] - usage.get("live:" + name, 0) <= held):
+                notes.append("%s: %d live calls kept for today's Premier League and Champions League matches" % (name, held))
+                continue
             if not core:
                 # Extra-tier events never trigger a board read (CA-09); they ride along when core events cause one.
                 info.append("%s: only extra-tier events in play (%d); no live call" % (name, tiers["extra"]))

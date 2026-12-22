@@ -62,6 +62,7 @@ _TEAM_ALIASES = {
     # S2: whole-name aliases where one source adds or drops a word that is not a stop word.
     "bayern munich": "bayern", "bayern munchen": "bayern", "bayern muenchen": "bayern", "fc bayern": "bayern",
     "fc bayern munich": "bayern", "fc bayern munchen": "bayern", "fc bayern muenchen": "bayern",
+    "inverness ct": "inverness caledonian thistle", "inverness": "inverness caledonian thistle",
     "hertha bsc": "hertha", "hertha berlin": "hertha", "karlsruher sc": "karlsruhe", "sporting cp": "sporting lisbon",
     "yr alban": "scotland", "gogledd iwerddon": "northern ireland", "iwerddon": "ireland",
 }
@@ -89,6 +90,8 @@ _PROGRAMME_WORDS = {"live", "ppv", "premier", "league", "football", "rugby", "cr
 _SIDES = re.compile(r"\b(?:v|vs|versus)\b|\s+@\s+")
 _NEGATIVE = re.compile(r"\b(highlights|review|reaction|preview|classic|replay|rewind|magazine|best of|goals show|"
                        r"build up|countdown|extra|debate|analysis|recap|delayed|"
+                       # Studio and magazine shows named after a competition (seen in UK guides, 22 Dec 2026).
+                       r"premier league show|football show|pre match|post match|football night in america|"
                        # Audio-only coverage on a TV channel (e.g. a club channel's "Radio Commentary"):
                        # the match is not shown, so it is never a viewing candidate.
                        r"radio commentary|audio commentary|commentary only|radio coverage|audio only)\b")
@@ -580,6 +583,12 @@ def merge_events(events):
         if primary.get("sport") == "baseball" and baseball_detail:
             primary["baseball_detail"] = baseball_detail
         # Record sources that explicitly supplied the selected venue name. Never infer it from a team home ground.
+        if not primary.get("venue"):
+            # The best record often has no ground (football-data.org): take it when every contributor that names one agrees.
+            named = {taxonomy.norm(row["venue"]): row["venue"] for row in rows
+                     if isinstance(row.get("venue"), str) and row["venue"].strip()}
+            if len(named) == 1:
+                primary["venue"] = next(iter(named.values()))
         venue_name = primary.get("venue")
         if isinstance(venue_name, str) and venue_name.strip():
             venue_key = " ".join(venue_name.casefold().split())
@@ -1668,7 +1677,7 @@ _SPORT_WORDS = [
     ("boxing", r"\b(boxing|boxe|boxen|boxeo|pugilato)\b"), ("mma", r"\b(ufc|mma|pfl)\b"),
     ("wrestling", r"\b(wwe|wwf|wrestling|wrestlemania|royal rumble|survivor series|summerslam|money in the bank)\b"),
     ("horse_racing", r"\b(racing|raceday|race day|horse|hippisme|quinte|courses hippiques|turf|pferderennen)\b"),
-    ("cycling", r"\b(cycling|cyclocross|cyclisme|radsport|ciclismo|tour de|giro|vuelta)\b"),
+    ("cycling", r"\b(cycling|cyclocross|cyclo cross|cyclisme|radsport|ciclismo|tour de|giro|vuelta)\b"),
     ("athletics", r"\b(athletics|athletisme|leichtathletik|atletismo|atletica|marathon|diamond league)\b"),
     ("aussie_rules", r"\b(afl|aflw|aussie rules)\b"),
     ("netball", r"\bnetball\b"), ("handball", r"\b(handball|balonmano|pallamano)\b"),

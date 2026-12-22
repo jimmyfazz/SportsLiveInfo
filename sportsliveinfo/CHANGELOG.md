@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.45 — Football first: full rounds, season fixtures, badges and grounds, UK TV answers, guide names
+
+Owner priority of 22 Dec 2026: Premier League and Champions League, then other UK football, then Europe, then other sports.
+
+### Fixtures
+
+- **Complete rounds from TheSportsDB** (`rounds.py`). The day-by-day request returns at most three matches; the round request returns all of them, with grounds. 30 competitions in priority order, at most 100 calls a day, inside the source's existing 200. Rows are judged by their own date, so a rearranged match neither hides the current round nor brings a February date into this week. On by default where TheSportsDB is enabled; choose competitions under Sources > Source options.
+- NFL, NHL and NBA games from TheSportsDB keep their league (it writes "United States", not "USA"); the Scottish Championship has its own `competition_id`.
+- **Season fixtures and results** (`fixtures:<competition_id>`, `season_fixtures.py`): the whole season of the Premier League, Champions League and Championship daily, six more leagues every three days, from football-data.org (at most 8 calls a day). League tables get `form` from it when the source leaves it out. Switch on the Scheduler page.
+- **Grounds and badges on every fixture.** A ground named by any contributing source is kept. Badge references are remembered per club, starting from those this feed already published, so they no longer wait until the day before a match.
+
+### Is it on, and where
+
+- `uk_tv` on every event: `on_tv`, `may_be_on`, `not_televised`, `not_listed` or `unknown`. Premier League Saturday 3 pm games no longer name Premier Sports 1, whose Irish service carries them.
+- `match_names`: the spellings guides use for each side, checked for ambiguity, plus words that mean another match. On 22 Dec's UK guides the published rule recognised 38 of 39 listings of known fixtures; full names in the title alone found 11, title plus subtitle 32.
+- `slot_hint` opens two hours before kick-off when both teams are known (was one): TNT starts its build-up 90 minutes early.
+
+### Live and lists
+
+- Football is read every 10 minutes while a Premier League or Champions League match is on (30 otherwise). The calls those matches need today are held back from everything else; the daily limit is unchanged.
+- Minor domestic cricket leaves the main list unless it is on UK television; anything on UK television is always in it. Studio shows and cyclo-cross are no longer taken for live football.
+
+### Notes
+
+- Additive feed changes, no format change; TV apps show them once updated. The season request, the 10-minute cadence and Home Assistant itself are not yet verified live.
+
 ## 0.3.44 — Feed no longer stops on busy days; reasons and guide hints on every event
 
 ### The public feed no longer stops for hours

@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, dictionary as channel_dictionary, hints, link_report, linking, metadata, providers, standings, taxonomy, venue_art
+from . import __version__, dictionary as channel_dictionary, hints, link_report, linking, metadata, providers, season_fixtures, standings, taxonomy, teams, venue_art
 from .guide import CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -172,7 +172,12 @@ def event_tier(event):
         return "core"              # private feed: live sport the owner's guides list on a recognised channel
     if event.get("sport") == "tennis":
         return tennis_tier(event)
+    if any(linking.channel_market(c["canonical_channel_id"]) == UK_MARKET and linking.is_curated_candidate(c)
+           for c in event.get("broadcast_candidates") or [] if c.get("canonical_channel_id")):
+        return "core"              # listed on a channel of the owner's own market: always worth showing
     category = event.get("category_id") or ""
+    if event.get("sport") == "cricket" and not event.get("competition_id") and category.endswith(".other"):
+        return "extra"             # domestic cricket nobody here can watch filled 40% of the core tier (22 Dec 2026)
     # A named taxonomy category (anything but "<sport>.other") covers named competitions, including the NFL, NBA, NHL
     # and MLB top leagues, the national-team categories and boxing PPV.
     if (event.get("competition_id") or (category and not category.endswith(".other"))
@@ -196,6 +201,21 @@ STANDINGS_RULE = ("Take a competition's table only from its standings:<competiti
                   "participant_id (fd:<football-data team id>, as:<API-Sports team id>).")
 
 
+SEASON_FIXTURES_RULE = ("fixtures:<competition_id> is a competition's whole season: every fixture to come and every result. Use "
+                        "it for next match, last results and a club's list; the day assets stay the source for today's "
+                        "state, channels and live scores. home or away is absent while a knockout side is not known. score "
+                        "is home/away after 90 minutes; result may be present without it (extra time, penalties). Join to "
+                        "events by id, to tables by team id.")
+MATCH_NAMES_RULE = ("To decide whether a guide programme is this event: join its title, subtitle and description; lower-case, "
+                    "strip accents, write & as 'and', turn every other character that is not a letter or digit into a space. "
+                    "It matches when the programme starts inside slot_hint and ends after start_utc, no match_names.exclude word is present, and at "
+                    "least one spelling from each of the two match_names.sides is present as whole words. If two events "
+                    "match one programme, link neither. Absent match_names: do not match by name.")
+UK_TV_RULE = ("uk_tv.status: on_tv (channels are best first), may_be_on (listed, not confirmed), not_televised (UK 3 pm "
+              "blackout), not_listed (UK guides cover the time and none lists it), unknown (too far ahead or no confirmed "
+              "start). Only not_televised is a statement that nobody shows it.")
+
+
 def standings_rights(docs):
     """``rights.standings``: master switch, attribution of every source actually used, and the maximum table age."""
     return {"enabled": True, "max_age_days": standings.MAX_AGE_DAYS,
@@ -205,6 +225,7 @@ def standings_rights(docs):
 
 LIVE_MAX_AGE = linking.LIVE_MAX_AGE
 LIVE_LANE_INTERVAL_MINUTES = 30       # must equal engine.LIVE_INTERVAL (0.3.32: 30 min); published in refresh.live_lane; applies only while events are in play
+LIVE_PRIORITY_INTERVAL_MINUTES = 10   # must equal engine.LIVE_PRIORITY_INTERVAL
 LIVE_QUIET_SLOT_GUARD_MINUTES = 3     # the lane stays quiet this long either side of a scheduled refresh
 LIVE_END_GRACE = linking.LIVE_END_GRACE
 
@@ -758,6 +779,8 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
     hint = hints.slot_hint(event) if links or row["status_normalized"] != "finished" else None
     if hint:
         row["slot_hint"] = hint
+    if row["status_normalized"] not in ("finished", "postponed", "cancelled"):
+        row["uk_tv"] = uk_tv(event, links)
     if private and event.get("origin") == "guide_listing":
         row["origin"] = "guide_listing"     # live sport listed in the guides, no event-source fixture
     row["b1g_priority_group"] = _priority_group(event.get("sport"), event.get("competition_id"))
@@ -792,6 +815,31 @@ def _event_broadcast_gap(event, private, status_normalized):
     return gap
 
 
+UK_MARKET = "gb"             # linking.channel_market code of the owner's market
+# Gap reasons that still mean "the guides cover that time and none lists this event".
+_GUIDES_READ = frozenset({"fixture_title_unmatched", "no_recognised_guide_slot"})
+
+
+def uk_tv(event, links):
+    """"Is it on UK television?" for one event (contract §4.8): ``{"status", "channels"}``.
+
+    on_tv: a UK channel link binds. may_be_on: a UK channel lists it, not firmly enough to bind. not_televised: a
+    Premier League Saturday 3 pm kick-off. not_listed: the guides cover that time and no UK channel lists it. unknown:
+    no guide reaches that time yet, or the start is not confirmed. Never says "no" when it only means "not found"."""
+    uk = [link for link in links or [] if link.get("status") != "rights_holder_prior"
+          and linking.channel_market(link["canonical_channel_id"]) == UK_MARKET]
+    bound = [link["canonical_channel_id"] for link in uk if link.get("binds")]
+    if bound:
+        return {"status": "on_tv", "channels": bound}
+    if hints.uk_blackout(event):
+        return {"status": "not_televised", "channels": []}
+    if uk:
+        return {"status": "may_be_on", "channels": [link["canonical_channel_id"] for link in uk]}
+    if links or event.get("broadcast_gap") in _GUIDES_READ:
+        return {"status": "not_listed", "channels": []}
+    return {"status": "unknown", "channels": []}
+
+
 def _broadcast_links(event, private=False, policy=None):
     """Owner decision D8: publish guide-listed event->channel links as canonical ids and confidence only.
 
@@ -805,6 +853,7 @@ def _broadcast_links(event, private=False, policy=None):
     policy = policy or LinkPolicy()
     if not private and event.get("broadcast_status") == "guide_listing_match":
         return []
+    blackout = hints.uk_blackout(event)
     links = []
     # Published best first (linking.candidate_rank); readers keep this order and use `binds`, so ranking and binding
     # are decided here and improve without a reader update.
@@ -835,6 +884,8 @@ def _broadcast_links(event, private=False, policy=None):
         # Contract §4.3: corroborated, or high confidence AND a curated channel of the owner's or the event's home market.
         link["home_market"] = linking.home_market_link(event, candidate)
         link["binds"] = linking.link_binds(event, candidate, rule is not None, policy.binds_rule)
+        if blackout and link["canonical_channel_id"].startswith(hints.IRISH_FEED_CHANNELS):
+            link["binds"] = False       # the Irish service of a channel with a UK id (hints.uk_blackout)
         link["rank"] = len(links) + 1
         links.append(link)
     if policy.rights_prior and not any(link["binds"] for link in links):
@@ -1268,6 +1319,11 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     events = [_event_public(e, private, observed_fallback, score_sources, crests_apisports, at=state_at, policy=policy,
                             browse=browse_enabled)
               for e in selected]
+    # How guides write each side, checked for ambiguity across everything published in the same slot (contract §4.8).
+    names = teams.match_names([e for e in events if e["status_normalized"] not in ("finished", "postponed", "cancelled")])
+    for event in events:
+        if event["id"] in names:
+            event["match_names"] = names[event["id"]]
     omitted = sorted({src for e in all_events if e.get("origin") != "guide_listing"
                       for src in (e.get("sources") or [e.get("source_id")])
                       if isinstance(src, str) and src not in approved})
@@ -1399,7 +1455,13 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                                      for e in selected if e.get("id") in published_ids], now=now)
     if live_doc:
         add("live", live_doc, "sli.live/1", False, records=len(live_doc["events"]))
-    standings_docs = standings.documents(store, conf, now)
+    fixture_docs = season_fixtures.documents(store, conf, now, public=not private, approved=approved, scores=score_sources)
+    for doc in fixture_docs:
+        add("fixtures:" + doc["competition_id"], doc, season_fixtures.SCHEMA, False,
+            competition_id=doc["competition_id"], records=len(doc["matches"]))
+    # A results letter is a score: the form is derived only while football_data's scores may be published.
+    standings_docs = season_fixtures.add_form(standings.documents(store, conf, now),
+                                              fixture_docs if season_fixtures.SOURCE in score_sources else [])
     for doc in standings_docs:
         add("standings:" + doc["competition_id"], doc, "sli.standings/1", False, competition_id=doc["competition_id"],
             records=doc["teams"])
@@ -1512,6 +1574,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                         + (["guide_corroborated_broadcasts"] if corroborated_links else [])
                         + (["scores"] if score_sources else [])
                         + (["standings"] if standings_docs else [])
+                        + (["season_fixtures"] if any(a["kind"].startswith("fixtures:") for a in assets) else [])
+                        + ["match_names", "uk_tv"]
                         + (["team_crests"] if crests_apisports else [])
                         + ["taxonomy_icons", "participant_metadata", "feature_rank"]
                         + (["competition_logos"] if any(e.get("competition_logo") for e in events) else [])
@@ -1554,6 +1618,11 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                            "ranking": {"field": "feature_rank", "rule": metadata.RANK_RULE}},
         "notices": notices,
     }
+    if any(a["kind"].startswith("fixtures:") for a in assets):
+        manifest["compatibility"]["season_fixtures"] = {"enabled": True, "max_age_days": season_fixtures.MAX_AGE_DAYS,
+                                                        "rule": SEASON_FIXTURES_RULE}
+    manifest["compatibility"]["match_names"] = {"rule": MATCH_NAMES_RULE}
+    manifest["compatibility"]["uk_tv"] = {"rule": UK_TV_RULE}
     if standings_docs:
         # Kill switch: publish_standings false (or no table inside the age limit) and these are absent: readers show none.
         manifest["compatibility"]["standings"] = {"enabled": True, "rule": STANDINGS_RULE}
@@ -1608,6 +1677,8 @@ def live_lane_refresh(store, conf):
     enabled = bool(conf.get("live_status", True) and conf["keys"].get("api_sports")
                    and any(conf["sports"].get(n) for n in products))
     row = {"enabled": enabled, "interval_minutes": LIVE_LANE_INTERVAL_MINUTES,
+           "priority_interval_minutes": LIVE_PRIORITY_INTERVAL_MINUTES,
+           "priority_competitions": ["football.premier_league", "football.champions_league"],
            "active_only_while_events_in_play": True, "quiet_slots_guard_minutes": LIVE_QUIET_SLOT_GUARD_MINUTES}
     try:
         last = store._get("live_lane") or {}

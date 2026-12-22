@@ -14,6 +14,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 
+from . import taxonomy
+
 # Sources whose terms have not been verified for public republication are LOCAL ONLY.
 # Every EPG source is disabled by default; URLs marked "verify" must pass the
 # Ingress "Test EPG" button before being enabled.
@@ -1695,6 +1697,21 @@ def is_not_carried(*names):
     return bool(_SUMO.search(text) or (_WRESTLING.search(text) and not is_wwe_event(text)))
 
 
+_RUGBY_NATIONS = frozenset({"south africa", "new zealand", "australia", "argentina", "fiji", "samoa", "tonga", "japan", "france",
+                            "italy", "georgia", "portugal", "spain", "romania", "uruguay", "chile", "usa", "canada", "namibia",
+                            "zimbabwe", "hong kong"})
+
+
+def _national_side(name, sport):
+    """National sides carry the sport in their name here ("England Cricket"); clubs such as "Bath Rugby" keep it."""
+    for suffix in (" Cricket", " Rugby"):
+        if name and sport == suffix.strip() and name.endswith(suffix):
+            bare = name[:-len(suffix)]
+            if sport == "Cricket" or taxonomy.nation_key(bare) or bare.casefold() in _RUGBY_NATIONS:
+                return bare
+    return name
+
+
 def thesportsdb_events(data):
     """TheSportsDB v1 eventsday. strTimestamp/strTime are UTC by provider convention."""
     payload = json.loads(data)
@@ -1726,11 +1743,13 @@ def thesportsdb_events(data):
             if when.tzinfo is None:
                 when = when.replace(tzinfo=timezone.utc)
             home, away = row.get("strHomeTeam"), row.get("strAwayTeam")
+            named = (home, away)
+            home, away = (_national_side(name, row.get("strSport")) for name in named)
             participants = [p for p in (home, away) if p]
             raw_status = "postponed" if str(row.get("strPostponed", "")).lower() == "yes" else row.get("strStatus") or ""
             sport = row.get("strSport") or "other"
             league = row.get("strLeague") or ""
-            title = row.get("strEvent") or " v ".join(participants)
+            title = " v ".join(participants) if (home, away) != named else row.get("strEvent") or " v ".join(participants)
             if is_not_carried(sport, league, title):
                 continue
             if is_wwe_event(sport, league, title):
@@ -1739,6 +1758,7 @@ def thesportsdb_events(data):
                 sport = "boxing"
             events.append({"id": "thesportsdb:%s" % row["idEvent"], "sport": sport,
                            "competition": league, "season": _season_label(row.get("strSeason")),
+                           "competition_code": "tsdb:%s" % row["idLeague"] if row.get("idLeague") else None,
                            "competition_country": row.get("strCountry") or "",
                            "event_type": "match" if len(participants) == 2 else "event",
                            "title": title, "participants": participants,
