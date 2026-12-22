@@ -212,6 +212,9 @@ class FeedScoreTests(StoreCase):
     def build(self):
         return feed.build_feed(self.store, now=NOW)
 
+    # Both stores stamp their snapshots with the wall clock, which the health asset publishes: hold it still, or the
+    # comparison fails whenever the two builds fall either side of a second.
+    @patch("sportsliveinfo.storage.utcnow", lambda: NOW.isoformat(timespec="seconds"))
     def test_kill_switch_empty_list_is_byte_identical_to_legacy_output(self):
         # Fresh installs now start with scores on (see test_owner_defaults_20nov). Emptying the list, with crest
         # references off as well, must still give the legacy output: no score, sli/1.6, same revision as no score at all.
