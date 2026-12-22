@@ -47,7 +47,8 @@ NOTIFY_URL = "http://supervisor/core/api/services/persistent_notification/%s"
 # Reasons that make /healthz answer 503. ``scheduler_stalled`` is also the only reason for the liveness scope used by
 # the Supervisor watchdog (restarting cannot fix a stale manifest caused by a revoked token or a failing source).
 STALL_CODES = ("scheduler_stalled", "manifest_overdue", "manifest_old")
-NON_SOURCE_JOBS = {"collector", "publisher", "private_publisher", "scheduler", "ui", "dictionary", "identity", "live_status", "standings", "fixtures"}
+NON_SOURCE_JOBS = {"collector", "publisher", "private_publisher", "scheduler", "ui", "dictionary", "identity", "live_status", "standings", "fixtures",
+                   "match_details", "highlights", "selfcheck"}
 
 _TOKEN_EXPIRY = {"seen": False, "value": None}
 
@@ -177,6 +178,7 @@ def snapshot(store, now=None, *, started_at=None):
     except Exception:
         pass
     live_budget = live_counters(store, now)
+    from .selfcheck import enabled as repairing, unresolved
     return {
         "now": _iso(now),
         "scheduler_heartbeat": _iso(beat),
@@ -193,6 +195,7 @@ def snapshot(store, now=None, *, started_at=None):
         "publish_gate": gate,
         "schedule": list(conf.get("schedule") or []),
         "failing_sources": sources,
+        "content_gaps": unresolved(store) if repairing(conf) else [],
         "token_expires_at": _iso(expiry),
         "token_days_left": None if expiry is None else round((expiry - now).total_seconds() / 86400, 1),
         "budgets": budgets,
@@ -312,6 +315,9 @@ def raw_reasons(snap, now, settings, active=()):
             add("live_budget_exhausted:" + row["product"], "Live status budget used up for %s: %d of %d live calls today "
                 "(UTC). Live statuses pause until it resets at %s UTC (midnight); scheduled refreshes are not affected" % (
                     row["product"], row["used"], row["limit"], (row["resets_at"] or "")[:16].replace("T", " ")))
+    if snap.get("content_gaps"):
+        add("content_gap", "Main football data is still missing after automatic repairs: %s. SportsLiveInfo keeps trying"
+            % "; ".join(snap["content_gaps"][:3]))
     for source in snap["failing_sources"]:
         if source["consecutive_failures"] >= SOURCE_FAIL_THRESHOLD:
             add("source_failing:" + source["name"], "Source %s failed %d refreshes in a row" % (source["name"], source["consecutive_failures"]))
@@ -395,6 +401,7 @@ TITLES = {
     "feed_growth": "SportsLiveInfo: feed repository history is growing fast",
     "asset_size": "SportsLiveInfo: feed asset near the reader size limit",
     "token_expiring": "SportsLiveInfo: GitHub token expiring",
+    "content_gap": "SportsLiveInfo: football data missing",
     "live_budget_exhausted": "SportsLiveInfo: live status budget used up",
 }
 

@@ -301,7 +301,7 @@ class ChannelHintsTests(unittest.TestCase):
         self.assertEqual(c["gb.bbc.news"]["sports_class"], "news")
         self.assertEqual(c["gb.sky.sports.news"]["sports_class"], "news")
         self.assertEqual(c["gb.sky.mix"]["sports_class"], "general")
-        self.assertEqual(c["gb.sky.sports.f1"]["sports"], ["motorsport"])
+        self.assertEqual(c["gb.sky.sports.f1"]["sports"], ["motorsport", "darts"])
         self.assertEqual(c["gb.sky.sports.f1"]["broadcaster"], "sky_sports")
         self.assertEqual(c["gb.bbc.one.wales"]["parent"], "gb.bbc.one")
         self.assertEqual(c["gb.bbc.one.wales"]["tier"], 2)

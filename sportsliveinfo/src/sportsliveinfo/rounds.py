@@ -186,7 +186,7 @@ def collect(engine, conf, now, daily_limit):
             if getattr(exc, "status", None) == 429:
                 engine._defer_sport("thesportsdb", exc)
                 break
-            state[league] = dict(state.get(league) or {}, due_at=(now + timedelta(hours=2)).isoformat(timespec="seconds"))
+            state[league] = dict(state.get(league) or {}, failed_at=now.isoformat(timespec="seconds"), due_at=(now + timedelta(hours=2)).isoformat(timespec="seconds"))
             continue
         rows = keep(rows, today)
         near = any(_day(event) <= today + timedelta(days=NEAR_DAYS) for event in rows)
@@ -200,3 +200,24 @@ def collect(engine, conf, now, daily_limit):
 
 
 __all__ = ["COMPETITIONS", "collect", "decode_pointer", "due", "is_catch_up", "keep", "selected"]
+
+
+def repair(engine, conf, now, leagues):
+    """Read these competitions now (and any other that is due) and add their fixtures to the saved source data."""
+    store = engine.store
+    state = dict(store._get(STATE_KEY) or {})
+    for league in leagues:
+        state[league] = dict(state.get(league) or {}, due_at=now.isoformat(timespec="seconds"))
+    store._put(STATE_KEY, state)
+    saved = store.snapshot("sports:thesportsdb")
+    if not saved:
+        return 0
+    events, read, notes = collect(engine, conf, now, providers.SPORTS["thesportsdb"][3])
+    if events:
+        by_id = {event["id"]: event for event in saved["data"]["events"]}
+        observed = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        by_id.update({event["id"]: dict(event, fetch_scope="round", status_observed_at=observed) for event in events})
+        store.save_snapshot("sports:thesportsdb", dict(saved["data"], events=list(by_id.values())))
+    if notes:
+        store.job("selfcheck", "partial", "Fixture rounds: " + "; ".join(notes[:2]))
+    return read

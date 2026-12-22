@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import coverage, dictionary, feed, health, identity, linking, match_details, providers, rounds, season_fixtures, standings, taxonomy, teams
+from . import coverage, dictionary, feed, health, highlights, identity, linking, match_details, providers, rounds, season_fixtures, selfcheck, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -1605,6 +1605,7 @@ class Engine:
             event["broadcast_candidates"] = [dict(c, epg_sources=list(c.get("epg_sources") or [])) for c in candidates]
             if key in gaps:
                 event["broadcast_gap"] = gaps[key]
+        eligible = [event for event in eligible if not linking.replaced_by_sessions(event, guide_listed)]
         # Live sport listed in the guides that no event source has: private, never published.
         for event in guide_listed:
             try:
@@ -1786,6 +1787,67 @@ class Engine:
                     self.store.release_scheduler_slot(key)
         self._live_tick(conf, local)
         self._publish_retry_tick(conf)
+        self._selfcheck_tick(conf, local)
+        self._highlights_tick(conf, local)
+
+    @staticmethod
+    def _minutes_to_slot(conf, local):
+        """(minutes until the next scheduled collection, minutes since the last one)."""
+        minute = local.hour * 60 + local.minute
+        slots = [int(s[:2]) * 60 + int(s[3:]) for s in conf.get("schedule", [])] or [minute + 720]
+        return min((s - minute) % 1440 for s in slots), min((minute - s) % 1440 for s in slots)
+
+    def _in_background(self, name, work):
+        """Run ``work`` on its own thread while nothing else collects. False when something else is running."""
+        if not self._busy.acquire(blocking=False):
+            return False
+
+        def worker():
+            try:
+                publish = work()
+            except Exception:
+                LOGGER.exception("%s failed", name)
+                publish = None
+            finally:
+                self._busy.release()
+            if publish:
+                publish()
+        try:
+            threading.Thread(target=worker, name="sportsliveinfo-" + name, daemon=True).start()
+        except RuntimeError:
+            self._busy.release()
+            return False
+        return True
+
+    def _selfcheck_tick(self, conf, local):
+        """Look for gaps the last collection left and repair them (selfcheck.py)."""
+        now = datetime.now(timezone.utc)
+        ahead, since = self._minutes_to_slot(conf, local)
+        if selfcheck.enabled(conf) and ahead > selfcheck.SLOT_GUARD and since > LIVE_SLOT_GUARD and selfcheck.due(self.store, now):
+            self._in_background("selfcheck", lambda: self._publish_repair if selfcheck.run(self) else None)
+
+    def _publish_repair(self):
+        conf = self.store.config()
+        github = conf["github"]
+        if github.get("enabled") and github.get("auto_publish") and conf.get("publication_approvals"):
+            self._publish_job("repair")
+
+    def _highlights_tick(self, conf, local):
+        """Read the official highlights channels that are due (highlights.py); private feed only."""
+        ahead, since = self._minutes_to_slot(conf, local)
+        if (highlights.active(conf) and min(ahead, since) > LIVE_SLOT_GUARD
+                and highlights.due(self.store, datetime.now(timezone.utc))):
+            self._in_background("highlights", lambda: self._publish_highlights if highlights.collect(self) else None)
+
+    def _publish_highlights(self):
+        """Only the private feed carries highlights, so only it is published."""
+        if not self.store.config()["github"].get("auto_publish"):
+            return
+        try:
+            self.publish_private()
+        except (ValueError, RuntimeError, OSError) as exc:
+            LOGGER.warning("Private feed publication failed (highlights): %s", str(exc)[:300])
+            self.store.job("private_publisher", "failed", str(exc)[:300])
 
     def _publish_retry_tick(self, conf):
         """Retry a publication that failed for a transient GitHub reason (see PUBLISH_RETRYABLE)."""

@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sli.highlights/1",
+  "title": "Links to free official highlights videos (optional asset kind 'highlights', private feed only)",
+  "description": "Contract 4.10. Links only. A title usually shows the score: apply the viewer's hide-scores choice to it.",
+  "type": "object",
+  "required": [
+    "schema",
+    "matches",
+    "latest"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sli.highlights/1"
+    },
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "sport",
+          "competition",
+          "home",
+          "away",
+          "start_utc",
+          "videos"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "season_match_id": {
+            "type": "string"
+          },
+          "sport": {
+            "type": "string"
+          },
+          "competition_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "competition": {
+            "type": "string"
+          },
+          "home": {
+            "type": "string"
+          },
+          "away": {
+            "type": "string"
+          },
+          "start_utc": {
+            "type": "string"
+          },
+          "participant_crests": {
+            "type": "array"
+          },
+          "videos": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "video_id",
+                "url",
+                "title",
+                "channel",
+                "extended",
+                "embeddable"
+              ],
+              "properties": {
+                "video_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{11}$"
+                },
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://www\\.youtube\\.com/watch\\?v="
+                },
+                "title": {
+                  "type": "string"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "published_at": {
+                  "type": "string"
+                },
+                "extended": {
+                  "type": "boolean"
+                },
+                "embeddable": {
+                  "type": "boolean"
+                },
+                "uk_available": {
+                  "type": "boolean"
+                },
+                "sport": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "latest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "video_id",
+          "url",
+          "title",
+          "channel",
+          "extended",
+          "embeddable",
+          "sport"
+        ],
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{11}$"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://www\\.youtube\\.com/watch\\?v="
+          },
+          "title": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "extended": {
+            "type": "boolean"
+          },
+          "embeddable": {
+            "type": "boolean"
+          },
+          "uk_available": {
+            "type": "boolean"
+          },
+          "sport": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

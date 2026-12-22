@@ -319,6 +319,7 @@ OPENLIGADB_LEAGUES = {
 }
 
 ALLOW_HOSTS = {urllib.parse.urlparse(item[1]).hostname for item in list(EPG.values()) + list(SPORTS.values())}
+ALLOW_HOSTS |= {"www.youtube.com"}       # public channel listings and the video lookup only (highlights.py)
 
 
 class RedirectGuard(urllib.request.HTTPRedirectHandler):

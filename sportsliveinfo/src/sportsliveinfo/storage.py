@@ -70,6 +70,10 @@ DEFAULT = {
     "publish_fixtures": True,
     # Scorers, line-ups and statistics for Premier League and Champions League matches (private feed only).
     "publish_match_details": True,
+    # Links to free official highlights videos (contract 4.10, asset "highlights", private feed only).
+    "publish_highlights": True,
+    # Fetch again what a collection left out, instead of waiting for the next one (selfcheck.py).
+    "self_repair": True,
     # Optional PRIVATE feed for the owner's own TVs (personal use): every collected event plus
     # guide-listed live sport. Uses the GitHub token above; must be a private repository.
     "private_feed": {"owner": "jimmyfazz", "repository": "", "branch": "main", "enabled": False},

@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, dictionary as channel_dictionary, hints, link_report, linking, match_details, metadata, providers, season_fixtures, standings, taxonomy, teams, venue_art
+from . import __version__, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, providers, season_fixtures, standings, taxonomy, teams, venue_art
 from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -1474,6 +1474,9 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     if live_doc:
         add("live", live_doc, "sli.live/1", False, records=len(live_doc["events"]))
     # Contract 4.9: match detail is for the owner's own TVs; the public feed never carries it.
+    videos = highlights.document(store, conf, [e for e in selected if e.get("id") in published_ids]) if private else None
+    if videos:
+        add("highlights", videos, highlights.SCHEMA, False, records=len(videos["matches"]) + len(videos["latest"]))
     details = match_details.document(store, conf, [e for e in selected if e.get("id") in published_ids],
                                      score_sources) if private else None
     if details:
@@ -1664,6 +1667,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
         manifest["rights"]["broadcast_candidates"] = "channel_links_with_guide_names_and_times_private"
         if any(e.get("origin") == "guide_listing" for e in events):
             manifest["capabilities"].append("guide_listed_events")
+        if any(a["kind"] == "highlights" for a in assets):
+            manifest["capabilities"].append("highlights_private")
         if any(a["kind"] == "match_details" for a in assets):
             manifest["capabilities"].append("match_details_private")
         if any(isinstance(e.get("venue_details"), dict) for e in events):

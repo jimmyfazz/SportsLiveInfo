@@ -5,6 +5,15 @@
 
 **Cost rule:** SLI highlight discovery must remain free to the viewer. Do not buy, subscribe to, activate a paid trial, or integrate a paid tier. A mixed free/paid library is acceptable only as an outbound destination with a clear instruction to use free clips and skip any paywall; exclude a source if no reliably free material can be identified. Free account registration is acceptable only if it has no payment/trial requirement.
 
+## Implemented in 0.3.48 (22 December 2026)
+
+Owner request: "Highlights videos are a must particularly premiere league." `highlights.py` uses the "channel allowlist" route below without an API key: the public listing of each official channel plus YouTube's oEmbed lookup. **The links go to the owner's private feed only**; the rule that public feed fields need a separate rights review is unchanged.
+
+- Sky Sports and TNT Sports channels were seen to be available in the UK and playable in an embedded player. UK availability of the SPFL, ITV, NFL, NBA, NHL, PDC, PGA TOUR and Formula 1 channels is not confirmed and not claimed.
+- TheSportsDB's Premier League links cannot be played inside an app, and its NBA links lead to an unofficial re-uploader. Its links are accepted only from a competition's own account.
+- Look-alike handles to avoid: `@SkySportsPL`, `@EFL`, `@queensberry`, `@URCOfficial`, `@unitedrugby`, `@womenssuperleague`.
+- A listing holds the newest 15 videos only, and there is no history without an API key: a video missed while the App is off stays missed.
+
 ## Findings
 
 There is no one free, reliable video API covering football, boxing, motorsport, golf and the rest of SLI's taxonomy with event-level and action-level clips. The practical low-cost design is a combination of provider-supplied event links and sport-specific official publishers, with source provenance and an external-player link. A generated YouTube search is only a discovery shortcut: it does not establish that a result is the right event, official, available in the viewer's country, or licensed.
