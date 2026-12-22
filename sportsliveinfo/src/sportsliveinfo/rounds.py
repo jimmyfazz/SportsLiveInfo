@@ -135,6 +135,7 @@ def selected(options):
 
 def collect(engine, conf, now, daily_limit):
     """Read the due competitions. Returns (events, competitions read, notes); never raises for one competition."""
+    from . import season_rounds                                        # imports this module
     from .engine import QuotaExhausted, SAFE_ERRORS, _sports_failure   # engine imports this module
     store, today = engine.store, now.date()
     state = dict(store._get(STATE_KEY) or {})
@@ -152,7 +153,7 @@ def collect(engine, conf, now, daily_limit):
         return call(_url("eventsround.php", id=league, r=number, s=season), providers.thesportsdb_events)
 
     for league in selected(conf.get("options", {})):
-        if not due(state.get(league) or {}, now):
+        if not due(state.get(league) or {}, now) or season_rounds.fresh(store, league, now):
             continue
         label, kind = COMPETITIONS[league]
         deadline = providers.current_deadline()
@@ -210,6 +211,18 @@ def collect(engine, conf, now, daily_limit):
 __all__ = ["COMPETITIONS", "collect", "decode_pointer", "due", "is_catch_up", "keep", "selected"]
 
 
+def merge(store, events):
+    """Add round rows to the source's saved events. False when the source has no saved data yet."""
+    saved = store.snapshot("sports:thesportsdb")
+    if not saved:
+        return False
+    by_id = {event["id"]: event for event in saved["data"]["events"]}
+    observed = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    by_id.update({event["id"]: dict(event, fetch_scope="round", status_observed_at=observed) for event in events})
+    store.save_snapshot("sports:thesportsdb", dict(saved["data"], events=list(by_id.values())))
+    return True
+
+
 def repair(engine, conf, now, leagues):
     """Read these competitions now (and any other that is due) and add their fixtures to the saved source data."""
     store = engine.store
@@ -217,15 +230,11 @@ def repair(engine, conf, now, leagues):
     for league in leagues:
         state[league] = dict(state.get(league) or {}, due_at=now.isoformat(timespec="seconds"))
     store._put(STATE_KEY, state)
-    saved = store.snapshot("sports:thesportsdb")
-    if not saved:
+    if not store.snapshot("sports:thesportsdb"):
         return 0
     events, read, notes = collect(engine, conf, now, providers.SPORTS["thesportsdb"][3])
     if events:
-        by_id = {event["id"]: event for event in saved["data"]["events"]}
-        observed = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        by_id.update({event["id"]: dict(event, fetch_scope="round", status_observed_at=observed) for event in events})
-        store.save_snapshot("sports:thesportsdb", dict(saved["data"], events=list(by_id.values())))
+        merge(store, events)
     if notes:
         store.job("selfcheck", "partial", "Fixture rounds: " + "; ".join(notes[:2]))
     return read

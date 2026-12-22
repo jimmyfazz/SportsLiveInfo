@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import coverage, dictionary, feed, health, highlights, identity, linking, match_details, providers, rounds, season_fixtures, selfcheck, standings, taxonomy, teams
+from . import coverage, dictionary, feed, health, highlights, identity, linking, match_details, providers, rounds, season_fixtures, season_rounds, selfcheck, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -1816,6 +1816,7 @@ class Engine:
         self._publish_retry_tick(conf)
         self._selfcheck_tick(conf, local)
         self._highlights_tick(conf, local)
+        self._season_rounds_tick(conf, local)
 
     @staticmethod
     def _minutes_to_slot(conf, local):
@@ -1865,6 +1866,13 @@ class Engine:
         if (highlights.active(conf) and min(ahead, since) > LIVE_SLOT_GUARD
                 and highlights.due(self.store, datetime.now(timezone.utc))):
             self._in_background("highlights", lambda: self._publish_highlights if highlights.collect(self) else None)
+
+    def _season_rounds_tick(self, conf, local):
+        """Read a few rounds of the lower leagues (season_rounds.py), clear of the scheduled collections."""
+        ahead, since = self._minutes_to_slot(conf, local)
+        if (season_rounds.active(conf) and ahead > selfcheck.SLOT_GUARD and since > LIVE_SLOT_GUARD
+                and season_rounds.due(self.store, datetime.now(timezone.utc))):
+            self._in_background("season_rounds", lambda: self._publish_repair if season_rounds.collect(self) else None)
 
     def _publish_highlights(self):
         """Only the private feed carries highlights, so only it is published."""

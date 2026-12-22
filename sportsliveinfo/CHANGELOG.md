@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.50 — Lower leagues: whole seasons, read steadily
+
+- **League One, League Two, the National League, the Scottish Premiership and Championship and the WSL** are now read a few rounds at a time, every ten minutes between the scheduled collections (`season_rounds.py`), and kept. Before, they were asked for in one burst that TheSportsDB refuses after about ten calls, so on 22 December League One had one match and the others almost none.
+- **Order of work:** the current and next round of every league, results soon after the final whistle, then the rest of the season. At most 60 calls a day; the scheduled collections keep their share, and skip a league this lane already holds.
+- **Season pages for these leagues:** `fixtures:<competition_id>` with source `thesportsdb` and a new optional `complete` flag. Club form and records appear once every round played so far has been read. Results are in the private feed only.
+- A refusal pauses the lane for 30 minutes and loses nothing; an empty answer never erases a round.
+- **Real run:** all six leagues had their next two rounds after five passes; 83 matches reached the built feed, all with a ground and guide names.
+
 ## 0.3.49 — Highlights: events without a competition
 
 - **Highlights videos work again.** The first pass of 0.3.48 on Home Assistant stopped with an error: an event with no recognised competition lost that field, which a later step expected. Nothing else was affected. Every field now stays present, and `competition_id` is left out of a published highlights row when it is not known.
