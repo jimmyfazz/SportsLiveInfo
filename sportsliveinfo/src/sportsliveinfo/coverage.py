@@ -93,7 +93,7 @@ def classify_kind(category, name):
         return "vod"
     if re.search(r"\b(?:ppv|events?)\b", c, re.I) or re.search(r"events? only|live event|ppv event|\bevent \d+", n, re.I):
         return "event_slot"
-    if _EVENT_SECTION.search(c):
+    if _EVENT_SECTION.search(c) or _EVENT_NAME.search(n):
         return "event_slot"
     return "linear"
 
@@ -102,7 +102,12 @@ def classify_kind(category, name):
 _EVENT_SECTION = re.compile(
     r"^(?:live\s*\||ppv\b|fite\b)|\b(?:flosports|espn\+|peacock|paramount\+|tsn\+|dazn (?:ca|gb|events?)|"
     r"tennis channel|beIN max|hub premier|pl\+|ligue 1 pass|monomax|trillertv|dirtvision|vidio|mola|"
-    r"coupang|now hk|astro sports|superleague\+|florugby|kayo|stan sport|onefootball)\b", re.I)
+    r"coupang|now hk|astro sports|superleague\+|florugby|kayo|stan sport|onefootball)(?!\w)", re.I)     # not \b: "ESPN+" ends in "+"
+# Numbered event channels in ordinary sections: one picture per match, named only when there is one.
+_EVENT_NAME = re.compile(
+    r"^(?:(?:us|ca|nl|nz)\s*[|:]?\s*)?(?:ncaa[fbmw]{1,2}\s*\d+|wnba\s*\d+|cbc\s*\d+|sports pack\s*\d+|super sports ch\s*\d+|"
+    r"nhl centre ice\b|viaplay xtra\s*\d+|espn college extra\s*\d+|sky sport pop-?up\s*\d+)|^ca-dazn\s*\d+",
+    re.I)
 
 
 # ---- Market and genre ------------------------------------------------------------------------
@@ -126,7 +131,7 @@ _MARKET_WORDS = [
     (r"\bpakistan", "PK"), (r"\bnepal", "NP"), (r"\bvietnam", "VN"), (r"\bphilippin|\bpinoy\b", "PH"),
     (r"\bafrica|\bnigeria|\bkenya|\bghana|\bdstv\b", "AFRICA"), (r"\baustralia|\bkayo\b|\bfoxtel\b", "AU"),
     (r"\bnew zealand\b|\bnz\b", "NZ"),
-    (r"\bhong ?kong\b|\bnow ?hk\b", "HK"), (r"\bmalaysia|\bastro (?:sports?|premier league)\b", "MY"),
+    (r"\bhong ?kong\b|\bnow ?hk\b|^hk now\b", "HK"), (r"\bmalaysia|\bastro (?:sports?|premier league)\b|^my \(astro\)", "MY"),
     (r"\bsingapore\b|\bhub (?:sports?|premier)\b", "SG"), (r"\busa\b|\bunited states\b|\bamerican?\b", "US"),
 ]
 _MARKET_WORDS = [(re.compile(p, re.I), m) for p, m in _MARKET_WORDS]
@@ -135,7 +140,7 @@ _CODES = {"UK": "GB", "GB": "GB", "IE": "IE", "FR": "FR", "DE": "DE", "AT": "AT"
           "FI": "FI", "RU": "RU", "UA": "UA", "UKR": "UA", "TR": "TR", "TRK": "TR", "AL": "AL", "RO": "RO", "BG": "BG",
           "HU": "HU", "CZ": "CZ", "SK": "SK", "HR": "HR", "RS": "RS", "SI": "SI", "BA": "BA", "MK": "MK", "US": "US",
           "USA": "US", "CA": "CA", "MX": "LATAM", "AR": "MENA", "IN": "IN", "INR": "IN", "PK": "PK", "NP": "NP", "NPL": "NP",
-          "VN": "VN", "PH": "PH", "AU": "AU", "NZ": "NZ", "HK": "HK", "MY": "MY", "SG": "SG", "IR": "IR", "KU": "KU", "AF": "AFRICA", "CARIB": "CARIB"}
+          "VN": "VN", "PH": "PH", "AU": "AU", "NZ": "NZ", "HK": "HK", "HKG": "HK", "MY": "MY", "MYS": "MY", "SG": "SG", "SGP": "SG", "UAE": "MENA", "IR": "IR", "KU": "KU", "AF": "AFRICA", "CARIB": "CARIB"}
 _LEADING_CODE = re.compile(r"^\s*(?:\|\s*)?([A-Za-z]{2,5})\s*(?:\||:|-\s|\s\|)")
 
 

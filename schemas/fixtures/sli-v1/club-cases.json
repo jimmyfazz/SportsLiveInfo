@@ -1,0 +1,436 @@
+{
+ "schema": "sli.club-cases/1",
+ "note": "club_channels.club_of and next_match; readers must give these results",
+ "now": "2026-12-26T14:50:00Z",
+ "events": [
+  {
+   "id": "evt_0000000000000001",
+   "sport": "football",
+   "competition_id": "football.championship",
+   "start_utc": "2026-12-26T15:00:00Z",
+   "expected_end_utc": "2026-12-26T17:00:00Z",
+   "status_normalized": "scheduled",
+   "participants": [
+    "Lake City",
+    "Eastport"
+   ],
+   "start_precision": "exact",
+   "match_names": {
+    "sides": [
+     [
+      "lake city"
+     ],
+     [
+      "eastport"
+     ]
+    ],
+    "exclude": [
+     "women",
+     "womens",
+     "ladies",
+     "wfc",
+     "u18",
+     "u19",
+     "u20",
+     "u21",
+     "u23",
+     "under 21",
+     "under 18",
+     "youth",
+     "academy",
+     "reserves",
+     "legends",
+     "highlights",
+     "replay",
+     "repeat",
+     "classic",
+     "rewind",
+     "preview",
+     "review",
+     "build up",
+     "countdown",
+     "goal rush",
+     "radio",
+     "commentary"
+    ]
+   }
+  },
+  {
+   "id": "evt_0000000000000002",
+   "sport": "football",
+   "competition_id": "football.championship",
+   "start_utc": "2026-12-29T20:00:00Z",
+   "expected_end_utc": "2026-12-29T22:00:00Z",
+   "status_normalized": "scheduled",
+   "participants": [
+    "Hill Town",
+    "Lake City"
+   ],
+   "start_precision": "exact",
+   "match_names": {
+    "sides": [
+     [
+      "hill town"
+     ],
+     [
+      "lake city"
+     ]
+    ],
+    "exclude": [
+     "women",
+     "womens",
+     "ladies",
+     "wfc",
+     "u18",
+     "u19",
+     "u20",
+     "u21",
+     "u23",
+     "under 21",
+     "under 18",
+     "youth",
+     "academy",
+     "reserves",
+     "legends",
+     "highlights",
+     "replay",
+     "repeat",
+     "classic",
+     "rewind",
+     "preview",
+     "review",
+     "build up",
+     "countdown",
+     "goal rush",
+     "radio",
+     "commentary"
+    ]
+   }
+  },
+  {
+   "id": "evt_0000000000000003",
+   "sport": "football",
+   "competition_id": "football.fa_cup",
+   "start_utc": "2026-12-27T15:00:00Z",
+   "expected_end_utc": "2026-12-27T17:00:00Z",
+   "status_normalized": "scheduled",
+   "participants": [
+    "Hill Town",
+    "Glenmoor Rovers"
+   ],
+   "start_precision": "exact",
+   "match_names": {
+    "sides": [
+     [
+      "hill town"
+     ],
+     [
+      "glenmoor rovers"
+     ]
+    ],
+    "exclude": [
+     "women",
+     "womens",
+     "ladies",
+     "wfc",
+     "u18",
+     "u19",
+     "u20",
+     "u21",
+     "u23",
+     "under 21",
+     "under 18",
+     "youth",
+     "academy",
+     "reserves",
+     "legends",
+     "highlights",
+     "replay",
+     "repeat",
+     "classic",
+     "rewind",
+     "preview",
+     "review",
+     "build up",
+     "countdown",
+     "goal rush",
+     "radio",
+     "commentary"
+    ]
+   }
+  },
+  {
+   "id": "evt_0000000000000004",
+   "sport": "football",
+   "competition_id": "football.scottish_premiership",
+   "start_utc": "2026-12-26T15:00:00Z",
+   "expected_end_utc": "2026-12-26T17:00:00Z",
+   "status_normalized": "postponed",
+   "participants": [
+    "Glenmoor Rovers",
+    "St Example"
+   ],
+   "start_precision": "exact",
+   "match_names": {
+    "sides": [
+     [
+      "glenmoor rovers"
+     ],
+     [
+      "st example"
+     ]
+    ],
+    "exclude": [
+     "women",
+     "womens",
+     "ladies",
+     "wfc",
+     "u18",
+     "u19",
+     "u20",
+     "u21",
+     "u23",
+     "under 21",
+     "under 18",
+     "youth",
+     "academy",
+     "reserves",
+     "legends",
+     "highlights",
+     "replay",
+     "repeat",
+     "classic",
+     "rewind",
+     "preview",
+     "review",
+     "build up",
+     "countdown",
+     "goal rush",
+     "radio",
+     "commentary"
+    ]
+   }
+  },
+  {
+   "id": "evt_0000000000000005",
+   "sport": "football",
+   "competition_id": "football.la_liga",
+   "start_utc": "2026-12-27T20:00:00Z",
+   "expected_end_utc": "2026-12-27T22:00:00Z",
+   "status_normalized": "scheduled",
+   "participants": [
+    "RC Puerto Azul",
+    "Sierra CF"
+   ],
+   "start_precision": "exact",
+   "match_names": {
+    "sides": [
+     [
+      "rc puerto azul",
+      "puerto azul"
+     ],
+     [
+      "sierra cf",
+      "sierra"
+     ]
+    ],
+    "exclude": [
+     "women",
+     "womens",
+     "ladies",
+     "wfc",
+     "u18",
+     "u19",
+     "u20",
+     "u21",
+     "u23",
+     "under 21",
+     "under 18",
+     "youth",
+     "academy",
+     "reserves",
+     "legends",
+     "highlights",
+     "replay",
+     "repeat",
+     "classic",
+     "rewind",
+     "preview",
+     "review",
+     "build up",
+     "countdown",
+     "goal rush",
+     "radio",
+     "commentary"
+    ]
+   }
+  },
+  {
+   "id": "evt_0000000000000006",
+   "sport": "football",
+   "competition_id": "football.premier_league",
+   "start_utc": "2027-01-20T20:00:00Z",
+   "expected_end_utc": "2027-01-20T22:00:00Z",
+   "status_normalized": "scheduled",
+   "participants": [
+    "AFC Northtown",
+    "Southport"
+   ],
+   "start_precision": "exact",
+   "match_names": {
+    "sides": [
+     [
+      "afc northtown",
+      "northtown"
+     ],
+     [
+      "southport"
+     ]
+    ],
+    "exclude": [
+     "women",
+     "womens",
+     "ladies",
+     "wfc",
+     "u18",
+     "u19",
+     "u20",
+     "u21",
+     "u23",
+     "under 21",
+     "under 18",
+     "youth",
+     "academy",
+     "reserves",
+     "legends",
+     "highlights",
+     "replay",
+     "repeat",
+     "classic",
+     "rewind",
+     "preview",
+     "review",
+     "build up",
+     "countdown",
+     "goal rush",
+     "radio",
+     "commentary"
+    ]
+   }
+  }
+ ],
+ "cases": [
+  {
+   "name": "EFL CH | Lake City (Stream 1)",
+   "club": [
+    "lake city"
+   ],
+   "event_id": "evt_0000000000000001",
+   "side": 0,
+   "when": "now"
+  },
+  {
+   "name": "EFL L1 | Hill Town (Stream 2)",
+   "club": [
+    "hill town"
+   ],
+   "event_id": "evt_0000000000000002",
+   "side": 0,
+   "when": "later"
+  },
+  {
+   "name": "SPFL | Glenmoor Rovers Player TV",
+   "club": [
+    "glenmoor rovers"
+   ],
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "SPFL | Glenmoor Rovers (Moor TV)",
+   "club": [
+    "glenmoor rovers"
+   ],
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "LAKE CITY F.C (MATCH-TIME ONLY)",
+   "club": [
+    "lake city fc",
+    "lake city"
+   ],
+   "event_id": "evt_0000000000000001",
+   "side": 0,
+   "when": "now"
+  },
+  {
+   "name": "A.F.C NORTHTOWN (MATCH-TIME ONLY)",
+   "club": [
+    "afc northtown",
+    "northtown"
+   ],
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "RC PUERTO AZUL (Sun 17:30 UK)",
+   "club": [
+    "rc puerto azul",
+    "puerto azul"
+   ],
+   "event_id": "evt_0000000000000005",
+   "side": 0,
+   "when": "later"
+  },
+  {
+   "name": "League Pass 01 (MATCH-TIME ONLY)",
+   "club": null,
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "SPFL | Lake City vs Hill Town",
+   "club": null,
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "SPFL 1 (Live Events Only)",
+   "club": null,
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "UK | Lake City TV",
+   "club": null,
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "EFL CH | Hill Town (Stream 1)",
+   "club": [
+    "hill town"
+   ],
+   "event_id": "evt_0000000000000002",
+   "side": 0,
+   "when": "later"
+  },
+  {
+   "name": "EFL CH | Eastport (Stream 1)",
+   "club": [
+    "eastport"
+   ],
+   "event_id": "evt_0000000000000001",
+   "side": 1,
+   "when": "now"
+  }
+ ]
+}

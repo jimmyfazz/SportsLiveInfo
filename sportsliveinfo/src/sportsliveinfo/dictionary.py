@@ -135,7 +135,12 @@ ALIASES = {
     # Providers' own spellings of Now TV (Hong Kong): "Now HK PL 1", "NowHK Sports 688", "NowHK beIN 2".
     "HK": [(r"^now ?hk (?:sports? )?(?:pl|epl|premier league) (\d)$", r"now sports premier league \1"),
            (r"^now ?hk sports?\b", "now sports"), (r"^now ?hk bein (?:sports? )?(\d)$", r"bein sports \1"),
-           (r"^now ?hk (golf|spotv)\b", r"now \1")],
+           (r"^now ?hk (golf|spotv)\b", r"now \1"), (r"^now premier sports (\d)$", r"now sports premier league \1")],
+    "MY": [(r"^(?:astro )?arena bola( \d)?$", r"arena bola\1")],
+    # DStv's own short names ("SS Football") and the older long ones; its Maximo channel is one channel now.
+    "AFRICA": [(r"^super ?sport ", "ss "), (r"^(?:super ?sport|ss) (?:epl|pl)$", "ss premier league"),
+               (r"^(?:super ?sport|ss) laliga$", "ss la liga"), (r"^(?:super ?sport|ss) motorsports$", "ss motorsport"),
+               (r"^(?:super ?sport|ss) maximo 1$", "ss maximo")],
     "GB": [(r"^sky sports action ?/ ?nfl$", "sky sports action")],
     # Rebrands the database lists only under the new name (viju: 1 Mar 2023).
     "RU": [(r"^viasat (explore|history|nature)$", r"viju \1"), (r"^viasat sport$", "viju+ sport")],
@@ -464,7 +469,9 @@ class Resolver:
             for stem in [numbered.group(1)] + _sport_spellings(numbered.group(1)):
                 if look(stem + " 2"):
                     found = self._prefer_plain(look(stem), name)
-                    if found and found["confidence"] == "high":
+                    # Not when "<name>" is only another name of number 2 (the database lists "Eleven Sports" under DAZN 2).
+                    second = {channel for channel, _ in look(stem + " 2")["ids"]}
+                    if found and found["confidence"] == "high" and not second & {channel for channel, _ in found["ids"]}:
                         return dict(found, method="implicit_1:" + found["method"])
         return None
 

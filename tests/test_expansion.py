@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from ingress_test_support import IngressTestClient
 
-from sportsliveinfo import linking, providers, taxonomy
+from sportsliveinfo import linking, providers, season_rounds, taxonomy
 from sportsliveinfo.engine import Engine
 from sportsliveinfo.guide import analyze_guide, canonical_channel, channel_families, normalized_name
 from sportsliveinfo.storage import Store
@@ -357,13 +357,18 @@ class EngineExpansionTests(unittest.TestCase):
 
     def test_quota_exhaustion_mid_plan_saves_completed_scopes(self):
         # Two sports today plus two competitions over the next 7 days = 16 scopes; only 2 requests left in the budget.
+        # The next-event check (rounds.trim_days) is answered beforehand: both competitions play today.
         self.store.configure({"setup_complete": True, "sports": {"jolpica": False, "thesportsdb": True},
                               "options": {"thesportsdb_sports": ["Soccer", "Darts"], "thesportsdb_leagues": ["5852", "4714"],
                                           "thesportsdb_rounds": []}})
         limit = providers.SPORTS["thesportsdb"][3]
+        now = datetime.now(timezone.utc)
+        self.store._put("thesportsdb_next", {l: {"at": now.isoformat(), "next": (now + timedelta(days=1)).date().isoformat()}
+                                             for l in ("5852", "4714")})
         for _ in range(limit - 2):
             self.store.increment("thesportsdb", limit)
-        with patch("sportsliveinfo.providers.fetch", return_value=b'{"events": null}') as fetch, patch("sportsliveinfo.engine.time.sleep"):
+        with patch.object(season_rounds, "reserve", return_value=0), \
+                patch("sportsliveinfo.providers.fetch", return_value=b'{"events": null}') as fetch, patch("sportsliveinfo.engine.time.sleep"):
             Engine(self.store).collect()
         self.assertEqual(fetch.call_count, 2)
         snap = self.store.snapshot("sports:thesportsdb")["data"]

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.51 — Club channels, SuperSport, and fewer wasted requests
+
+Owner request of 22 Dec 2026 ("yes, build 0.3.51 and provide the KIPTV prompt"). Matching against a playlist happens on the TV; nothing from a playlist is stored here.
+
+- **Club channels** (contract §4.0d, `club_channels.py`, `channels.club_channels`): a channel named after one club is linked to that club's current or next match. It is labelled "club channel" and never counts as a confirmed broadcast. The club is read from the name, because some of these channels carry another club's guide id. The rules are published as data, with `club-cases.json` for readers.
+- **SuperSport.** The DStv guide's shortened titles ("PL 26/27: Chelsea v A Villa") are completed from the start of its description, which also says which showings are live. 23 services are named. The guide is switched on once where the Malaysian and Hong Kong guides are already on; switched off again in Sources, it stays off.
+- **More channels understood:** Malaysian, Hong Kong and UAE channels whose country is written another way; numbered event channels (ESPN Play, Viaplay Xtra, NCAA and others) are waiting for an event, not unknown (`channels.event_channels`).
+- **Belgium:** "Eleven Sports 1" no longer becomes the channel that is number 2.
+- **La Liga clubs** have their everyday names in `match_names` (Espanyol, Celta, Racing Santander, Alavés and others).
+- **TheSportsDB requests:** no whole-sport requests for sports read as complete rounds; other competitions are asked only from the day before their next event (one check a day); the lower-league lane's share is left for it; and that lane now says in the log when it stops at the day's own limit.
+- **NOT RUN:** on Home Assistant, and on a TV. TV apps must be updated to show club channels.
+
 ## 0.3.50 — Lower leagues: whole seasons, read steadily
 
 - **League One, League Two, the National League, the Scottish Premiership and Championship and the WSL** are now read a few rounds at a time, every ten minutes between the scheduled collections (`season_rounds.py`), and kept. Before, they were asked for in one burst that TheSportsDB refuses after about ten calls, so on 22 December League One had one match and the others almost none.

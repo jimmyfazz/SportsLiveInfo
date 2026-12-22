@@ -552,6 +552,8 @@ SERVICE_NAMES = [
     ("UK| GENERAL", "UK| BBC 1 HD"), ("UK| GENERAL", "UK| BBC One Scotland HD"), ("UK| GENERAL", "UK| RTE 2 HD"),
     ("NZ| SPORTS", "NZ| Sky Sport 2 HD"), ("NZ| SPORTS", "Sky Sport Premier League"), ("AU| SPORTS", "Fox Cricket HD"),
     ("US| SPORTS", "US ESPN HD"), ("US| SPORTS", "US| ESPN 2 FHD"), ("CA| SPORTS", "CA: TSN 4 HD"),
+    ("DSTV | Sports", "DSTV | SS Premier League (HD)"), ("AF| SPORTS", "AF | SuperSport La Liga HD"), ("DSTV | Sports", "DSTV | SS Variety 1"),
+    ("Asian Sports", "MY (Astro) Arena Bola 2 [HD]"), ("Chinese Sport", "HK Now Premier Sports 3 (HD)"), ("World Sports", "MYS | Astro Premier League 2 HD"),
     ("UK| SPORTS", "UK| Sky Sports Mainevent Extra 9"), ("UK| SPORTS", "UK| ESPN HD"), (None, "Sky Sports Main Event"),
 ]
 GUIDE_IDS = [("UK| Lake City TV", "HillTown.efl"), ("UK| Lake City TV", "LakeCity.efl"), ("UK| Northtown United", "NorthtownUnited.epl"),
@@ -568,6 +570,38 @@ def service_name_cases():
                        "service": channel_dictionary.registry_service(name, coverage.market_of(category, name))}
                       for category, name in SERVICE_NAMES],
             "guide_ids": [{"name": name, "tvg_id": tvg, "usable": bool(coverage.usable_guide_id(name, tvg))} for name, tvg in GUIDE_IDS]}
+
+
+CLUB_NAMES = ["EFL CH | Lake City (Stream 1)", "EFL L1 | Hill Town (Stream 2)", "SPFL | Glenmoor Rovers Player TV", "SPFL | Glenmoor Rovers (Moor TV)",
+              "LAKE CITY F.C (MATCH-TIME ONLY)", "A.F.C NORTHTOWN (MATCH-TIME ONLY)", "RC PUERTO AZUL (Sun 17:30 UK)", "League Pass 01 (MATCH-TIME ONLY)",
+              "SPFL | Lake City vs Hill Town", "SPFL 1 (Live Events Only)", "UK | Lake City TV", "EFL CH | Hill Town (Stream 1)", "EFL CH | Eastport (Stream 1)"]
+
+
+def club_cases():
+    """One club's own channel -> its current or next match. ``now`` is inside the first match of Lake City."""
+    from datetime import datetime
+    from sportsliveinfo import club_channels, teams
+    def match(number, competition, start, home, away, status="scheduled"):
+        return {"id": "evt_%016d" % number, "sport": "football", "competition_id": competition, "start_utc": start,
+                "expected_end_utc": start.replace("T15:", "T17:").replace("T20:", "T22:"), "status_normalized": status, "participants": [home, away],
+                "start_precision": "exact"}
+    events = [match(1, "football.championship", "2026-12-26T15:00:00Z", "Lake City", "Eastport"),
+              match(2, "football.championship", "2026-12-29T20:00:00Z", "Hill Town", "Lake City"),
+              match(3, "football.fa_cup", "2026-12-27T15:00:00Z", "Hill Town", "Glenmoor Rovers"),
+              match(4, "football.scottish_premiership", "2026-12-26T15:00:00Z", "Glenmoor Rovers", "St Example", "postponed"),
+              match(5, "football.la_liga", "2026-12-27T20:00:00Z", "RC Puerto Azul", "Sierra CF"),
+              match(6, "football.premier_league", "2027-01-20T20:00:00Z", "AFC Northtown", "Southport")]
+    names = teams.match_names(events)
+    events = [dict(event, match_names=names[event["id"]]) for event in events]
+    now = datetime.fromisoformat("2026-12-26T14:50:00+00:00")
+    cases = []
+    for name in CLUB_NAMES:
+        club = club_channels.club_of(name)
+        found = club_channels.next_match(club, events, now)
+        cases.append({"name": name, "club": club and club["names"], "event_id": found and found[0]["id"],
+                      "side": found and found[1], "when": found and found[2]})
+    return {"schema": "sli.club-cases/1", "note": "club_channels.club_of and next_match; readers must give these results",
+            "now": "2026-12-26T14:50:00Z", "events": events, "cases": cases}
 
 
 RECONCILE_WITH_ID = [
@@ -827,6 +861,7 @@ def write(out=OUT):
     (out / "dictionary-cases.json").write_text(json.dumps(dictionary_cases(), ensure_ascii=False, indent=1) + "\n")
     (out / "slot-cases.json").write_text(json.dumps(slot_cases(), ensure_ascii=False, indent=1) + "\n")
     (out / "service-name-cases.json").write_text(json.dumps(service_name_cases(), ensure_ascii=False, indent=1) + "\n")
+    (out / "club-cases.json").write_text(json.dumps(club_cases(), ensure_ascii=False, indent=1) + "\n")
     (out / "guide-choice-cases.json").write_text(json.dumps(guide_choice_cases(), ensure_ascii=False, indent=1) + "\n")
     (out / "standalone" / "expected.json").write_text(
         json.dumps(standalone_cases(), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

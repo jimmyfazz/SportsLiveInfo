@@ -135,6 +135,42 @@
    "service": "ca.tsn.4"
   },
   {
+   "category": "DSTV | Sports",
+   "name": "DSTV | SS Premier League (HD)",
+   "market": "AFRICA",
+   "service": "za.supersport.premier_league"
+  },
+  {
+   "category": "AF| SPORTS",
+   "name": "AF | SuperSport La Liga HD",
+   "market": "AFRICA",
+   "service": "za.supersport.la_liga"
+  },
+  {
+   "category": "DSTV | Sports",
+   "name": "DSTV | SS Variety 1",
+   "market": "AFRICA",
+   "service": null
+  },
+  {
+   "category": "Asian Sports",
+   "name": "MY (Astro) Arena Bola 2 [HD]",
+   "market": "MY",
+   "service": "my.astro.arena_bola.2"
+  },
+  {
+   "category": "Chinese Sport",
+   "name": "HK Now Premier Sports 3 (HD)",
+   "market": "HK",
+   "service": "hk.now.sports.premier_league.3"
+  },
+  {
+   "category": "World Sports",
+   "name": "MYS | Astro Premier League 2 HD",
+   "market": "MY",
+   "service": "my.astro.premier_league.2"
+  },
+  {
    "category": "UK| SPORTS",
    "name": "UK| Sky Sports Mainevent Extra 9",
    "market": "GB",

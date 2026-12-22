@@ -31,7 +31,7 @@ COUNTRY_BY_SOURCE = {
     # guard keeps out of GB services.
     "m3upt_sky": "GB", "m3upt_sky_it": "IT", "m3upt_freeview_uk": "GB",
     "epgtalk_us": "US", "epgtalk_us_local": "US", "epgtalk_latino": "US", "mjh_roku_us": "US", "mjh_plex_us": "US",
-    "mjh_au_all": "AU", "mjh_skygo_nz": "NZ", "mjh_samsung_in": "IN", "mjh_dstv_za": "ZA",
+    "mjh_au_all": "AU", "mjh_skygo_nz": "NZ", "mjh_samsung_in": "IN", "mjh_dstv_za": "AFRICA",
 }
 
 # An intentionally small *verified-name* registry, per market. Exact catalogue
@@ -124,11 +124,17 @@ SERVICES = {
            "astro cricket": "my.astro.cricket", "astro badminton": "my.astro.badminton",
            "astro badminton 2": "my.astro.badminton.2", "astro sports uhd": "my.astro.sports.uhd",
            "astro sports plus": "my.astro.sports.plus", "astro arena": "my.astro.arena", "astro arena 2": "my.astro.arena.2",
+           "arena bola": "my.astro.arena_bola", "arena bola 2": "my.astro.arena_bola.2",
            **{f"bein sports {number}": f"my.bein.sports.{number}" for number in range(1, 4)}},
     "SG": {**{f"hub premier {number}": f"sg.hub.premier.{number}" for number in range(1, 12)},
            **{f"hub sports {number}": f"sg.hub.sports.{number}" for number in range(1, 9)},
            "bein sports": "sg.bein.sports.1",
            **{f"bein sports {number}": f"sg.bein.sports.{number}" for number in range(1, 6)}},
+    # DStv (South Africa and most of the continent), December 2026. Playlists file these under Africa.
+    "AFRICA": {**{"ss " + name: "za.supersport." + name.replace(" ", "_") for name in (
+                   "premier league", "la liga", "football", "football plus", "psl", "africa", "grandstand", "action", "extra",
+                   "extra 2", "rugby", "cricket", "golf", "tennis", "motorsport", "events", "blitz", "kickoff", "schools", "maximo")},
+               "espn": "za.espn", "espn 2": "za.espn.2", "wwe channel": "za.wwe"},
     "GE": {"setanta sports 1": "ge.setanta.sports.1", "setanta sports 2": "ge.setanta.sports.2"},
 }
 # Regional versions of UK network channels. The nations (Scotland, Wales,

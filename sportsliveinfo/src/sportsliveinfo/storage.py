@@ -9,7 +9,7 @@ from pathlib import Path
 from . import providers, rounds
 
 # New sources are always added disabled: an upgrade never starts outbound
-# calls the owner has not chosen.
+# calls the owner has not chosen (REQUESTED_GUIDES are the ones asked for in words).
 DEFAULT = {
     "setup_complete": False,
     "sports": {name: name == "jolpica" for name in providers.SPORTS},
@@ -94,6 +94,10 @@ def utcnow():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+# 22 Dec 2026: "yes, build 0.3.51" to a list that included SuperSport's guide, and "it has to be automatic".
+REQUESTED_GUIDES = ("mjh_dstv_za",)
+
+
 class Store:
     def __init__(self, path):
         self.path = Path(path)
@@ -117,6 +121,17 @@ class Store:
             """)
         if not self._get("config"):
             self._put("config", DEFAULT)
+        self._add_requested_guides()
+
+    def _add_requested_guides(self):
+        """Switch on, once, a guide the owner asked for in words (REQUESTED_GUIDES). Only on an install that already reads
+        the overseas sports guides it belongs with; switched off again in Sources, it stays off."""
+        done, stored = self._get("requested_guides") or [], self._get("config") or {}
+        new = [name for name in REQUESTED_GUIDES if name not in done]
+        if new and all((stored.get("epg") or {}).get(name) for name in ("epgshare_my", "epgshare_hk")):
+            stored["epg"].update(dict.fromkeys(new, True))
+            self._put("config", stored)
+            self._put("requested_guides", done + new)
 
     @contextmanager
     def _db(self):
