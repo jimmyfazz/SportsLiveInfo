@@ -749,13 +749,15 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
     links = _broadcast_links(event, private, policy)
     if links:
         row["broadcast_links"] = links
-        hint = hints.slot_hint(event)
-        if hint:
-            row["slot_hint"] = hint
     else:
         gap = _event_broadcast_gap(event, private, row["status_normalized"])
         if gap:
             row["broadcast_gap"] = gap
+    # Where to look in the viewer's own guide. Most useful on an event with no link, so it does not depend on one;
+    # a finished event keeps it only with its links (replay matching), as before.
+    hint = hints.slot_hint(event) if links or row["status_normalized"] != "finished" else None
+    if hint:
+        row["slot_hint"] = hint
     if private and event.get("origin") == "guide_listing":
         row["origin"] = "guide_listing"     # live sport listed in the guides, no event-source fixture
     row["b1g_priority_group"] = _priority_group(event.get("sport"), event.get("competition_id"))
@@ -1180,8 +1182,9 @@ def published_window_coverage(window, by_day, extra_by_day, history_rows, assets
 
 def head_document(manifest):
     """Tiny always-current pointer published at ``v1/head.json`` so a reader can cheaply poll (or
-    ETag) one small file and refetch ``v1/manifest.json`` only when ``revision`` changes, instead of
-    pulling the whole manifest each poll. Additive and out-of-band: it is not a manifest-listed
+    ETag) one small file and refetch ``v1/manifest.json`` only when ``revision`` or ``generated_at``
+    changes, instead of pulling the whole manifest each poll. ``revision`` alone is not enough: an
+    unchanged revision is republished every 24 h to renew the manifest's 48 h ``expires_at``. Additive and out-of-band: it is not a manifest-listed
     asset, carries no data rows, and needs no format-minor change (readers that don't know it just
     keep polling the manifest)."""
     return {"feed": "sportsliveinfo", "format": manifest.get("format"), "revision": manifest.get("revision"),
