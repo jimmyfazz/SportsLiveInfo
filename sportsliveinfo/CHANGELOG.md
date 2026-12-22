@@ -13,7 +13,8 @@ Owner priority of 22 Dec 2026: Premier League and Champions League, then other U
 ### Is it on, and where
 
 - `uk_tv` on every event: `on_tv`, `may_be_on`, `not_televised`, `not_listed` or `unknown`. Premier League Saturday 3 pm games no longer name Premier Sports 1, whose Irish service carries them.
-- `match_names`: the spellings guides use for each side, checked for ambiguity, plus words that mean another match. On 22 Dec's UK guides the published rule recognised 38 of 38 listings of the fixtures checked; matching full names in the title alone found 11 of 39.
+- `match_names`: the spellings guides use for each side, checked for ambiguity, plus words that mean another match. On 22 Dec's UK guides the published rule recognised 38 of 39 listings of known fixtures; full names in the title alone found 11, title plus subtitle 32.
+- `slot_hint` opens two hours before kick-off when both teams are known (was one): TNT starts its build-up 90 minutes early.
 
 ### Live and lists
 

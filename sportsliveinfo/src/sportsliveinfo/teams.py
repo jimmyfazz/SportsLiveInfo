@@ -91,7 +91,7 @@ _WOMEN = re.compile(r"\b(?:women|womens|ladies|wfc|wsl)\b")
 _TWO_WORD_NICKNAMES = ("maple leafs", "red wings", "blue jackets", "golden knights", "trail blazers", "red sox", "white sox",
                        "blue jays")
 _UTD = (("united", "utd"), ("athletic", "ath"))
-SLOT = timedelta(hours=2)
+SLOT = timedelta(minutes=140)     # two events whose slot_hint windows overlap
 MAX_NAMES = 8
 
 

@@ -335,7 +335,7 @@ class ChannelHintsTests(unittest.TestCase):
 class SlotHintTests(unittest.TestCase):
     def test_window_matches_the_corroboration_window(self):
         hint = hints.slot_hint(event(start_utc="2026-11-14T15:00:00+00:00"))
-        self.assertEqual(hint, {"starts_from_utc": "2026-11-14T14:00:00Z", "starts_to_utc": "2026-11-14T15:20:00Z",
+        self.assertEqual(hint, {"starts_from_utc": "2026-11-14T13:00:00Z", "starts_to_utc": "2026-11-14T15:20:00Z",
                                 "match": "teams"})
         self.assertEqual(hints.slot_hint(event(sport="motorsport", participants=[]))["match"], "session")
         self.assertEqual(hints.slot_hint(event(participants=[]))["match"], "tournament")

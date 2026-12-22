@@ -9,6 +9,7 @@ readers that do not know the asset keep their own tiers.
 Nothing here is programme data or evidence that an event is on a channel. ``competition_rights`` is a *prior*: who
 usually holds the rights, used only to suggest ``rights_holder_prior`` links that never bind.
 """
+from datetime import timedelta
 import json
 import re
 from collections import namedtuple
@@ -206,11 +207,14 @@ def channel_hints_document(tables=None):
 
 
 # ---- per-event slot hint -----------------------------------------------------------------------------------
+TEAMS_BEFORE = timedelta(minutes=120)     # TNT opens a 12:30 Premier League match at 11:00; both sides must be named
+
+
 def slot_hint(event):
     """Where B1G should look in the provider guide for this event, or None when it cannot be said.
 
-    Same window the corroboration rule uses (linking.CORROBORATION_BEFORE/AFTER): a programme that *starts* between
-    kick-off - 60 min and kick-off + 20 min and overlaps the event. Derived from the event's own start only (no guide
+    A programme that *starts* between kick-off - 60 min (120 for "teams", where both sides must be named and long
+    build-ups are common) and kick-off + 20 min, and is still on at kick-off. Links keep the narrower corroboration window. Derived from the event's own start only (no guide
     data). ``match``: "teams" (fixture named in the title), "session" (F1 session) or "tournament" (one side or none:
     the competition's coverage, never a particular match)."""
     if event.get("start_precision") in linking.UNCONFIRMED_START_PRECISIONS or not event.get("start_utc"):
@@ -228,7 +232,7 @@ def slot_hint(event):
     else:
         match = "tournament"
     zulu = "%Y-%m-%dT%H:%M:%SZ"
-    return {"starts_from_utc": (start - linking.CORROBORATION_BEFORE).strftime(zulu),
+    return {"starts_from_utc": (start - (TEAMS_BEFORE if match == "teams" else linking.CORROBORATION_BEFORE)).strftime(zulu),
             "starts_to_utc": (start + linking.CORROBORATION_AFTER).strftime(zulu), "match": match}
 
 

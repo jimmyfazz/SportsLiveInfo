@@ -197,6 +197,12 @@ class GuideNameTests(unittest.TestCase):
                 ("1. FC Köln", "FC Bayern München", "Bundesliga: Cologne v Bayern Munich")):
             self.assertTrue(self.matches(ev(1, home, away), text), text)
 
+    def test_the_window_admits_a_ninety_minute_build_up(self):
+        slot = hints.slot_hint(ev(1, "Aston Villa FC", "Leeds United FC", "2026-12-26T12:30:00+00:00"))
+        self.assertLessEqual(slot["starts_from_utc"], "2026-12-26T11:00:00Z")       # TNT Sports 1, 26 Dec 2026
+        self.assertEqual(hints.slot_hint(ev(2, "A", "B", sport="motorsport"))["starts_from_utc"], "2026-12-26T14:00:00Z")
+        self.assertIn("ends after start_utc", feed.MATCH_NAMES_RULE)
+
     def test_north_american_listings_name_only_the_city(self):
         game = ev(1, "Detroit Red Wings", "Toronto Maple Leafs", sport="ice_hockey", competition="NHL", competition_id="ice_hockey.nhl")
         self.assertTrue(self.matches(game, "Live NHL: Toronto at Detroit"))

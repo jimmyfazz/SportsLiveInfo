@@ -208,7 +208,7 @@ SEASON_FIXTURES_RULE = ("fixtures:<competition_id> is a competition's whole seas
                         "events by id, to tables by team id.")
 MATCH_NAMES_RULE = ("To decide whether a guide programme is this event: join its title, subtitle and description; lower-case, "
                     "strip accents, write & as 'and', turn every other character that is not a letter or digit into a space. "
-                    "It matches when the programme starts inside slot_hint, no match_names.exclude word is present, and at "
+                    "It matches when the programme starts inside slot_hint and ends after start_utc, no match_names.exclude word is present, and at "
                     "least one spelling from each of the two match_names.sides is present as whole words. If two events "
                     "match one programme, link neither. Absent match_names: do not match by name.")
 UK_TV_RULE = ("uk_tv.status: on_tv (channels are best first), may_be_on (listed, not confirmed), not_televised (UK 3 pm "
