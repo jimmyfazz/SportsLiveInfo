@@ -2122,7 +2122,9 @@ class Engine:
         out = Path(out_dir or os.environ.get("SLI_DATA_DIR", "/data")) / "feed-preview"
         staging = out.with_name("feed-preview.tmp")
         shutil.rmtree(staging, ignore_errors=True)
-        for path, data in list(files.items()) + [("v1/manifest.json", feed._json(manifest))]:
+        for path, data in (list(files.items())
+                           + [("v1/manifest.json", feed._json(manifest)),
+                              ("v1/head.json", feed._json(feed.head_document(manifest)))]):
             target = staging / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
@@ -2578,6 +2580,12 @@ class Engine:
         manifest_bytes = feed._json(manifest)
         uploads["%s/manifests/%s.json" % (feed.ROOT, revision)] = manifest_bytes
         uploads["%s/manifest.json" % feed.ROOT] = manifest_bytes
+        # v1/head.json: a tiny always-current pointer (revision/format/generated_at) so readers can
+        # poll/ETag one small file and refetch the manifest only when the revision changes. Kept out
+        # of `files`/`required` on purpose — those are deduped against live_before and tracked for
+        # retention/deletion, which would stop head.json from updating; as a plain upload it is
+        # rewritten on every real commit. Not a manifest-listed asset.
+        uploads["%s/head.json" % feed.ROOT] = feed._json(feed.head_document(manifest))
         history = state["revisions"] + [{"revision": revision, "assets": sorted(files)}]
         keep, drop = history[-FEED_RETAIN:], history[:-FEED_RETAIN]
         live_after = {p for h in keep for p in h["assets"]}
