@@ -1579,18 +1579,21 @@ def _corroboration_base(event, candidate):
     * two or more independent guide families list it.
 
     It never makes an event ``broadcast_verified``: the guides show a listing, not provider evidence."""
+    return candidate.get("channel_identity_method") in CURATED_IDENTITY_METHODS and _listed_in_slot(event, candidate)
+
+
+def _listed_in_slot(event, candidate, before=CORROBORATION_BEFORE):
+    """A strict title match on a programme that starts at this event's time, up to ``before`` ahead of kick-off."""
     if event.get("broadcast_status") not in STRICT_MATCH_STATUSES or event.get("origin") == "guide_listing":
         return False
     if event.get("start_precision") in UNCONFIRMED_START_PRECISIONS or \
             event.get("status_normalized") in ("postponed", "cancelled"):
         return False
-    if candidate.get("channel_identity_method") not in CURATED_IDENTITY_METHODS:
-        return False
     try:
         kickoff, programme = _dt(event["start_utc"]), _dt(candidate["programme_start_utc"])
     except (KeyError, TypeError, ValueError):
         return False
-    return kickoff - CORROBORATION_BEFORE <= programme <= kickoff + CORROBORATION_AFTER
+    return kickoff - before <= programme <= kickoff + CORROBORATION_AFTER
 
 
 # ---- binding (feed contract §4.3, S2) -------------------------------------------
@@ -1651,6 +1654,67 @@ def link_binds(event, candidate, corroborated, rule="narrow"):
     if rule == "legacy":
         return high
     return high and is_curated_candidate(candidate) and home_market_link(event, candidate)
+
+
+# ---- confirmed in one country (feed contract §4.3, since 0.3.47) ----------------------------------------------------
+# ``binds`` answers "may a UK household be told this channel shows it?", so a well-evidenced foreign channel does not
+# bind. A viewer whose playlist has that channel needs the other question answered: does it show the match where it
+# broadcasts? Measured on the published feeds of 7-22 Dec 2026: about 470 strong foreign links, 6 of them wrong, all six
+# one channel given two overlapping matches. ``double_booked`` removes exactly that case.
+CONFIRMED_BEFORE = timedelta(hours=2)          # broadcasters start the build-up up to 90 minutes early; as slot_hint
+DOUBLE_BOOKED = timedelta(minutes=75)
+SAME_FIXTURE = timedelta(minutes=30)
+_WEAK_WORDS = frozenset("club united city town real sporting athletic atletico racing women womens ladies calcio "
+                        "football cricket rugby team".split())
+
+
+def _broadcast_country(canonical_id):
+    """Two-letter country a channel id broadcasts to, "" when unsure. A dictionary id's feed can be another country's
+    ("beINSports3.qa@Australia" is Australia's channel); a feed that is neither a country nor a picture quality is unsure."""
+    base, _, feed_name = str(canonical_id or "").partition("@")
+    market, feed_name = channel_market(base), taxonomy.norm(feed_name)
+    if not feed_name or market == "gb" or feed_name in ("sd", "hd", "fhd", "uhd", "4k"):
+        return market
+    return _COUNTRY_MARKET.get(feed_name, "")
+
+
+def _confirmable(event, candidate):
+    return (candidate.get("match_confidence") == "high" and bool(_broadcast_country(candidate.get("canonical_channel_id")))
+            and _listed_in_slot(event, candidate, CONFIRMED_BEFORE))
+
+
+def _same_fixture(a, b):
+    """Two records of one fixture that were never merged ("Inter" / "FC Internazionale Milano" v Torino)."""
+    if a.get("sport") != b.get("sport") or abs(_dt(a["start_utc"]) - _dt(b["start_utc"])) > SAME_FIXTURE:
+        return False
+    words = [{w for w in taxonomy.norm(" ".join(map(str, e.get("participants") or [e.get("title") or ""]))).split()
+              if len(w) > 3} - _WEAK_WORDS for e in (a, b)]
+    return bool(words[0] & words[1])
+
+
+def double_booked(events):
+    """{(event id, channel id)} of strong links that put one channel on two different overlapping events."""
+    booked, out = {}, set()
+    for event in events:
+        for candidate in event.get("broadcast_candidates") or []:
+            if _confirmable(event, candidate):
+                booked.setdefault(str(candidate["canonical_channel_id"]), {})[event["id"]] = event
+    for channel, rows in booked.items():
+        rows = sorted(rows.values(), key=lambda e: _dt(e["start_utc"]))
+        for i, first in enumerate(rows):
+            for second in rows[i + 1:]:
+                if _dt(second["start_utc"]) - _dt(first["start_utc"]) >= DOUBLE_BOOKED:
+                    break
+                if not _same_fixture(first, second):
+                    out |= {(first["id"], channel), (second["id"], channel)}
+    return out
+
+
+def confirmed_in(event, candidate, clashes=frozenset()):
+    """The country ("NZ") in which this channel is confidently showing the event, or None."""
+    if not _confirmable(event, candidate) or (event.get("id"), str(candidate["canonical_channel_id"])) in clashes:
+        return None
+    return _broadcast_country(candidate["canonical_channel_id"]).upper()
 
 
 # ---- guide-listed live sport ------------------------------------------------

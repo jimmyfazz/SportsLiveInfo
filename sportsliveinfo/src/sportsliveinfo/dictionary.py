@@ -27,7 +27,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from . import providers
-from .guide import BARE_MARKET_CODES, market_key, normalized_name
+from .guide import BARE_MARKET_CODES, SERVICES, _canonical_by_name, market_key, normalized_name
 from .identity import name_signature
 
 SOURCE = {
@@ -55,6 +55,7 @@ MARKET_COUNTRIES = {
     "UA": ["UA"], "LT": ["LT"], "LV": ["LV"], "EE": ["EE"], "MT": ["MT"],
     # Optional world regions (owner opt-in, see REGIONS); multi-country provider sections use a group market.
     "US": ["US"], "CA": ["CA", "US"], "AU": ["AU"], "NZ": ["NZ"], "IN": ["IN"], "PK": ["PK"], "BD": ["BD"],
+    "HK": ["HK"], "MY": ["MY"], "SG": ["SG"],
     "NP": ["NP"], "IR": ["IR"], "KU": ["IQ", "TR", "IR", "SY"], "VN": ["VN"], "PH": ["PH"],
     "MENA": "QA SA AE EG KW BH OM LB JO IQ SY MA DZ TN LY PS YE SD MR".split(),
     "AFRICA": "NG ZA KE GH ET TZ UG CM CI SN CD AO MZ ZM ZW RW SO ML BF GA CG BJ TG MG GN NE".split(),
@@ -131,6 +132,11 @@ ALIASES = {
         (r"^canal\+ cinema$", "canal+ cinemas"),
     ],
     "DE": [(r"^pro ?7\b", "prosieben"), (r"^kabel ?1\b", "kabel eins")],
+    # Providers' own spellings of Now TV (Hong Kong): "Now HK PL 1", "NowHK Sports 688", "NowHK beIN 2".
+    "HK": [(r"^now ?hk (?:sports? )?(?:pl|epl|premier league) (\d)$", r"now sports premier league \1"),
+           (r"^now ?hk sports?\b", "now sports"), (r"^now ?hk bein (?:sports? )?(\d)$", r"bein sports \1"),
+           (r"^now ?hk (golf|spotv)\b", r"now \1")],
+    "GB": [(r"^sky sports action ?/ ?nfl$", "sky sports action")],
     # Rebrands the database lists only under the new name (viju: 1 Mar 2023).
     "RU": [(r"^viasat (explore|history|nature)$", r"viju \1"), (r"^viasat sport$", "viju+ sport")],
 }
@@ -142,6 +148,30 @@ LANGUAGE_VARIANTS = {
     "PT": ["portugal", "portugues", "portuguese"], "NL": ["nederland", "dutch"], "PL": ["polska", "polish"],
     "TR": ["turkiye", "turk", "turkish"], "GR": ["greece", "hellas", "greek"], "RU": ["russia", "russian"],
 }
+
+
+def registry_service(name, market):
+    """The curated SportsLiveInfo service a provider name states in its own market, or None: the published service names
+    (``channels.services``) and UK regional rules, on the name as written and then on its known alternative spelling."""
+    market = str(market or "").upper()
+    key = market_key(name, market)
+    if not key:
+        return None
+    keys = [key] + [pattern.sub(target, key, count=1) for pattern, target in _ALIASES.get(market, []) if pattern.search(key)]
+    return next((found for found in (_canonical_by_name(market, k) for k in keys) if found), None) \
+        or next((found for found in (_COMPACT_SERVICES.get((market, k.replace(" ", ""))) for k in keys) if found), None)
+
+
+def _compact_services():
+    """(market, name without spaces) -> service, for "ESPN 2" and "ESPN2"; a spelling two services share is left out."""
+    found = {}
+    for market, names in SERVICES.items():
+        for name, service in names.items():
+            found.setdefault((market, name.replace(" ", "")), set()).add(service)
+    return {key: next(iter(services)) for key, services in found.items() if len(services) == 1}
+
+
+_COMPACT_SERVICES = _compact_services()
 
 
 def _split(value):

@@ -1,0 +1,198 @@
+{
+ "schema": "sli.service-name-cases/1",
+ "note": "coverage.market_of, dictionary.registry_service and coverage.usable_guide_id; readers must give these results",
+ "names": [
+  {
+   "category": "HK | NOW SPORTS",
+   "name": "HK| Now Sports 4K 1 UHD",
+   "market": "HK",
+   "service": "hk.now.sports.4k1"
+  },
+  {
+   "category": "HK | NOW SPORTS",
+   "name": "NowHK Sports 621 HD",
+   "market": "HK",
+   "service": null
+  },
+  {
+   "category": "HK | NOW SPORTS",
+   "name": "Now HK PL 1 FHD",
+   "market": "HK",
+   "service": "hk.now.sports.premier_league.1"
+  },
+  {
+   "category": "HK | NOW SPORTS",
+   "name": "NowHK beIN 2",
+   "market": "HK",
+   "service": "hk.bein.sports.2"
+  },
+  {
+   "category": "Hong Kong Sports",
+   "name": "Now Sports Premier League 3",
+   "market": "HK",
+   "service": "hk.now.sports.premier_league.3"
+  },
+  {
+   "category": "MY| MALAYSIA SPORTS",
+   "name": "MY: Astro Premier League 2 HD",
+   "market": "MY",
+   "service": "my.astro.premier_league.2"
+  },
+  {
+   "category": "SG| SINGAPORE",
+   "name": "SG| Hub Premier 4 HD",
+   "market": "SG",
+   "service": "sg.hub.premier.4"
+  },
+  {
+   "category": "SG| SINGAPORE",
+   "name": "beIN Sports 1 HD",
+   "market": "SG",
+   "service": "sg.bein.sports.1"
+  },
+  {
+   "category": "AR| BEIN SPORTS",
+   "name": "beIN Sports 1 HD",
+   "market": "MENA",
+   "service": null
+  },
+  {
+   "category": "UK| SPORTS",
+   "name": "UK| Sky Sports Main Event FHD",
+   "market": "GB",
+   "service": "gb.sky.sports.main_event"
+  },
+  {
+   "category": "UK| SPORTS",
+   "name": "UK| SKY SPORTS ACTION/NFL HD",
+   "market": "GB",
+   "service": "gb.sky.sports.action"
+  },
+  {
+   "category": "UK| SPORTS",
+   "name": "UK: TNT Sports 1 (UK) HEVC",
+   "market": "GB",
+   "service": "gb.tnt.sports.1"
+  },
+  {
+   "category": "UK| SPORTS",
+   "name": "UK| Sky Sports Premier League 4K",
+   "market": "GB",
+   "service": "gb.sky.sports.premier_league"
+  },
+  {
+   "category": "UK| GENERAL",
+   "name": "UK| BBC 1 HD",
+   "market": "GB",
+   "service": "gb.bbc.one"
+  },
+  {
+   "category": "UK| GENERAL",
+   "name": "UK| BBC One Scotland HD",
+   "market": "GB",
+   "service": "gb.bbc.one.scotland"
+  },
+  {
+   "category": "UK| GENERAL",
+   "name": "UK| RTE 2 HD",
+   "market": "GB",
+   "service": "ie.rte.two"
+  },
+  {
+   "category": "NZ| SPORTS",
+   "name": "NZ| Sky Sport 2 HD",
+   "market": "NZ",
+   "service": "nz.sky.sport.2"
+  },
+  {
+   "category": "NZ| SPORTS",
+   "name": "Sky Sport Premier League",
+   "market": "NZ",
+   "service": "nz.sky.sport.premier_league"
+  },
+  {
+   "category": "AU| SPORTS",
+   "name": "Fox Cricket HD",
+   "market": "AU",
+   "service": "au.fox.cricket"
+  },
+  {
+   "category": "US| SPORTS",
+   "name": "US ESPN HD",
+   "market": "US",
+   "service": "us.espn"
+  },
+  {
+   "category": "US| SPORTS",
+   "name": "US| ESPN 2 FHD",
+   "market": "US",
+   "service": "us.espn2"
+  },
+  {
+   "category": "CA| SPORTS",
+   "name": "CA: TSN 4 HD",
+   "market": "CA",
+   "service": "ca.tsn.4"
+  },
+  {
+   "category": "UK| SPORTS",
+   "name": "UK| Sky Sports Mainevent Extra 9",
+   "market": "GB",
+   "service": null
+  },
+  {
+   "category": "UK| SPORTS",
+   "name": "UK| ESPN HD",
+   "market": "GB",
+   "service": null
+  },
+  {
+   "category": null,
+   "name": "Sky Sports Main Event",
+   "market": null,
+   "service": null
+  }
+ ],
+ "guide_ids": [
+  {
+   "name": "UK| Lake City TV",
+   "tvg_id": "HillTown.efl",
+   "usable": false
+  },
+  {
+   "name": "UK| Lake City TV",
+   "tvg_id": "LakeCity.efl",
+   "usable": true
+  },
+  {
+   "name": "UK| Northtown United",
+   "tvg_id": "NorthtownUnited.epl",
+   "usable": true
+  },
+  {
+   "name": "UK| Heart of Glenmoor",
+   "tvg_id": "HeartofGlenmoor.spfl",
+   "usable": true
+  },
+  {
+   "name": "Check Fixtures",
+   "tvg_id": "CheckFixtures.xdummy",
+   "usable": false
+  },
+  {
+   "name": "UK| Lake City TV",
+   "tvg_id": "",
+   "usable": false
+  },
+  {
+   "name": "UK| Sky Sports F1",
+   "tvg_id": "SkySportsF1.uk",
+   "usable": true
+  },
+  {
+   "name": "UK| QPR",
+   "tvg_id": "QueensParkRangers.efl",
+   "usable": true
+  }
+ ]
+}

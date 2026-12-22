@@ -24,7 +24,7 @@ class EventSlotParserTests(unittest.TestCase):
     def test_provider_formats(self):
         cases = [
             ("22. EPL 05 | Northtown United vs Southport Rovers (Sat 17:30 UK)", "Europe/London",
-             "EPL 05", ["Northtown United", "Southport Rovers"], "2026-11-14T17:30:00Z", "datetime"),
+             "EPL 05", ["Northtown United", "Southport Rovers"], "2026-11-14T17:30:00Z", "weekday"),
             ("CA-DAZN 52: Premier League| Northtown United vs. Southport Rovers| Sat 14 Nov 12:30 PM",
              "America/New_York", "CA-DAZN 52", ["Northtown United", "Southport Rovers"], "2026-11-14T17:30:00Z",
              "datetime"),

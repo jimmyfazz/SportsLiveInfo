@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.47 — Overseas channels confirmed, season pages, scorers and line-ups
+
+Three owner requests of 22 Dec 2026. Everything is automatic: nothing to match, choose or correct by hand.
+
+- **Overseas channels confirmed in their own country** (`confirmed_in` on `broadcast_links`). Sky Sport NZ, beIN Australia, Now Sports and the like were only "possible" because SportsLiveInfo answers for UK viewers. A strong listing now also says where it is confirmed, so a TV app can trust it when that channel is in the playlist. In the feeds of 7 to 22 December, 6 of about 470 strong overseas links were wrong, all from one pair of overlapping matches on one channel; such pairs now confirm neither match.
+- **Season pages.** Each football match links to its season entry and its clubs' ids (`season_ref`), and each season file has a summary per club: form, home and away record, last and next matches. Earlier meetings this season follow from the ids.
+- **Scorers, cards, line-ups and statistics** for Premier League and Champions League matches (`match_details`, private feed only). Goals and cards come with the live board where it carries them; line-ups and statistics use at most 20 API-Sports calls a day, never those held for live scores. If the plan refuses these calls it stops asking for some days. Switch on the Scheduler page.
+- **Full rounds survive a short rate limit.** On its first collection 0.3.45 brought in no full rounds from TheSportsDB, so grounds and most lower-league fixtures were missing, although the same requests work elsewhere. The likely cause is the free key's per-minute limit, which ended the whole run; SportsLiveInfo now waits a minute and carries on (twice at most).
+- **Each sports source's result is written to the App log**, so a problem like this can be read there.
+- **Not added: "usually shown on" channels.** Tested on two weeks of real listings, the usual channel was right for 6 of 24 Premier League and 2 of 8 Championship predictions, so only listed channels are published.
+- **NOT RUN:** the match-detail request against the live provider (needs the owner's key).
+
+## 0.3.46 — Channel matching: overseas sports channels, event channel names, wrong guide IDs
+
+Which of the owner's channels shows a match, including overseas and event channels. Matching runs on the TV or in this App; channel lists are never published.
+
+- **Hong Kong, Malaysia and Singapore** are recognised as markets, with Now TV's Premier League, 4K and numbered sports channels, Astro, StarHub (Hub Premier, Hub Sports) and their own beIN channels. The same brand in another country never lends its guide.
+- **The same guide ID written differently now matches**: `NowSportsPremierLeague1.hk` and `Now.Sports.Premier.League.1.hk`. The country must agree, "+" is kept, and a different channel number refuses it.
+- **Wrong IDs are ignored**: when the name and the ID are two different channels the name wins; a club channel carrying another club's ID and placeholder IDs ("…dummy") are not used.
+- **Event channel names**: "Villa v Leeds" links through the published short names; "26 Dec 12:30" is read; "Sat 12:30" may be next week's Saturday; Paramount+ sections are US Eastern time.
+- On a real provider list (kept private) guides found for sports channels rose from 521 to 599, and names of the past weekend's matches linked from 79 to 90 of 136, with no old name linked to this week's matches.
+- `channels` now carries the alternative spellings (`aliases`, `bare_market_codes`), so a TV app can name playlist channels from that 50 KB file instead of the 8 MB dictionary.
+- beIN's (G)/(N)/(F) feeds stay unrecognised: nothing says which channel they are. TV apps use the new rules once updated.
+
 ## 0.3.45 — Football first: full rounds, season fixtures, badges and grounds, UK TV answers, guide names
 
 Owner priority of 22 Dec 2026: Premier League and Champions League, then other UK football, then Europe, then other sports.

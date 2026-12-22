@@ -17,10 +17,11 @@ music, sport, regional, religious ...), not only sport. For each channel it reco
 """
 import re
 from collections import Counter, defaultdict
+from functools import lru_cache
 
 from . import dictionary as channel_dictionary
 from . import event_slots
-from .guide import COUNTRY_BY_SOURCE, foreign_guide_channel, local_station_key, market_key
+from .guide import COUNTRY_BY_SOURCE, fold_id, foreign_guide_channel, local_station_key, market_key
 
 LINEUP_PRODUCT = "coverage:lineup"
 REPORT_PRODUCT = "coverage:report"
@@ -124,7 +125,9 @@ _MARKET_WORDS = [
      r"\bmarathi\b|\bodia\b|\b(?:inr)\b", "IN"),
     (r"\bpakistan", "PK"), (r"\bnepal", "NP"), (r"\bvietnam", "VN"), (r"\bphilippin|\bpinoy\b", "PH"),
     (r"\bafrica|\bnigeria|\bkenya|\bghana|\bdstv\b", "AFRICA"), (r"\baustralia|\bkayo\b|\bfoxtel\b", "AU"),
-    (r"\bnew zealand\b|\bnz\b", "NZ"), (r"\busa\b|\bunited states\b|\bamerican?\b", "US"),
+    (r"\bnew zealand\b|\bnz\b", "NZ"),
+    (r"\bhong ?kong\b|\bnow ?hk\b", "HK"), (r"\bmalaysia|\bastro (?:sports?|premier league)\b", "MY"),
+    (r"\bsingapore\b|\bhub (?:sports?|premier)\b", "SG"), (r"\busa\b|\bunited states\b|\bamerican?\b", "US"),
 ]
 _MARKET_WORDS = [(re.compile(p, re.I), m) for p, m in _MARKET_WORDS]
 _CODES = {"UK": "GB", "GB": "GB", "IE": "IE", "FR": "FR", "DE": "DE", "AT": "AT", "CH": "CH", "ES": "ES", "IT": "IT",
@@ -132,7 +135,7 @@ _CODES = {"UK": "GB", "GB": "GB", "IE": "IE", "FR": "FR", "DE": "DE", "AT": "AT"
           "FI": "FI", "RU": "RU", "UA": "UA", "UKR": "UA", "TR": "TR", "TRK": "TR", "AL": "AL", "RO": "RO", "BG": "BG",
           "HU": "HU", "CZ": "CZ", "SK": "SK", "HR": "HR", "RS": "RS", "SI": "SI", "BA": "BA", "MK": "MK", "US": "US",
           "USA": "US", "CA": "CA", "MX": "LATAM", "AR": "MENA", "IN": "IN", "INR": "IN", "PK": "PK", "NP": "NP", "NPL": "NP",
-          "VN": "VN", "PH": "PH", "AU": "AU", "NZ": "NZ", "IR": "IR", "KU": "KU", "AF": "AFRICA", "CARIB": "CARIB"}
+          "VN": "VN", "PH": "PH", "AU": "AU", "NZ": "NZ", "HK": "HK", "MY": "MY", "SG": "SG", "IR": "IR", "KU": "KU", "AF": "AFRICA", "CARIB": "CARIB"}
 _LEADING_CODE = re.compile(r"^\s*(?:\|\s*)?([A-Za-z]{2,5})\s*(?:\||:|-\s|\s\|)")
 
 
@@ -219,7 +222,8 @@ def choose_guide_channels(guide_map, identity=None, *, tvg_id=None, market=None,
     ``guide_map`` is the published ``sli.guide-map/1`` document; ``identity`` the provider channel's service
     (SLI service id, or a dictionary identity from ``dictionary.service_identity``); ``tvg_id`` the provider's
     own guide id; ``market`` the channel's market; ``enabled`` the guide sources switched on (None = all).
-    Returns ``(how, [(source_id, guide channel id, programmes_7d)])``; ``how`` is "provider_id", "service",
+    Returns ``(how, [(source_id, guide channel id, programmes_7d)])``; ``how`` is "provider_id" (the same id),
+    "provider_id_folded" (the same id apart from dots, capitals and an HD mark, ``guide.fold_id``), "service",
     "dictionary_id" or None. Guide channels without programmes in the next 7 days are never offered.
     Conformance: ``schemas/fixtures/sli-v1/guide-choice-cases.json``.
     """
@@ -241,6 +245,10 @@ def choose_guide_channels(guide_map, identity=None, *, tvg_id=None, market=None,
         hits = [row for row in rows if row[1] == tvg_id]
         if hits:
             return "provider_id", ranked(hits)
+        folded = fold_id(tvg_id)
+        hits = [row for row in rows if folded and _fold(row[1]) == folded]
+        if hits:
+            return "provider_id_folded", ranked(hits)
     if not identity:
         return None, []
     wanted = {identity} | ({aliases[identity]} if identity in aliases else set()) | {
@@ -266,9 +274,50 @@ def choose_guide_channels(guide_map, identity=None, *, tvg_id=None, market=None,
     return None, []
 
 
+_fold = lru_cache(maxsize=200_000)(fold_id)
+_PLACEHOLDER_ID = re.compile(r"dummy$", re.I)
+_CLUB_ID = re.compile(r"^(.+)\.(?:epl|efl|spfl)$", re.I)
+_CLUB_WORDS = frozenset({"city", "town", "united", "utd", "rovers", "wanderers", "athletic", "county", "albion", "rangers",
+                         "afc", "the", "and", "stream"})
+
+
+def usable_guide_id(name, tvg_id):
+    """The provider's guide id, or "" when it cannot be this channel's: a placeholder id (``CheckFixtures.xdummy``), or
+    a club channel whose id names another club (a "Lake City" channel carrying ``HillTown.efl``)."""
+    tvg = str(tvg_id or "").strip()
+    if _PLACEHOLDER_ID.search(tvg):
+        return ""
+    club = _CLUB_ID.match(tvg)
+    if not club:
+        return tvg
+    spaced = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[^A-Za-z]+", " ", club.group(1))
+    wanted = [w for w in spaced.lower().split() if w not in _CLUB_WORDS and len(w) > 1]
+    words = re.findall(r"[a-z]+", str(name or "").lower())
+    initials = "".join(w[0] for w in words)
+    acronym = "".join(w[0] for w in spaced.lower().split())       # "QPR" is QueensParkRangers
+    agrees = not wanted or len(acronym) > 2 and acronym in words or any(a.startswith(b) or b.startswith(a) or a[:4] == b[:4] or a in initials
+                               for a in wanted for b in words if len(b) > 1)
+    return tvg if agrees else ""
+
+
+def _plain_id(text):
+    text = re.sub(r"[^a-z0-9]", "", str(text or "").lower().replace("+", "plus").replace("&", "and"))
+    return re.sub(r"(?:hd|tv|channel|uk|usa?)+$", "", text) or text
+
+
+def id_agrees_with_name(tvg_id, name, market):
+    """Whether a guide id reads like the channel's own name ("KinoTV.pl" on "PL | Kino TV")."""
+    return _plain_id(re.sub(r"\.[A-Za-z]{2}(?:@.*)?$", "", str(tvg_id or ""))) == _plain_id(market_key(name, market))
+
+
+def _numbers(text):
+    return re.findall(r"\d+", re.sub(r"\b4k\b", "", str(text or "").lower()))
+
+
 class _Matcher:
     def __init__(self, indexes):
         self.by_id = defaultdict(list)          # exact guide channel id -> [(source, id, n)]
+        self.by_fold = defaultdict(list)        # folded guide channel id -> [(source, id, n)]
         self.by_base = defaultdict(list)        # iptv-org base id ("TNTSports1.uk") -> [(source, id, n, feed)]
         self.by_name = defaultdict(list)        # (market, key) -> [(source, id, n)]
         self.local = defaultdict(set)           # (network, city) -> {(source, id, n)}
@@ -281,6 +330,8 @@ class _Matcher:
                     continue
                 entry = (source, cid, n)
                 self.by_id[cid].append(entry)
+                if _fold(cid):
+                    self.by_fold[_fold(cid)].append(entry)
                 base, _, feed = cid.partition("@")
                 if _IPTVORG_BASE.match(base):
                     self.by_base[base].append(entry + (feed,))
@@ -296,9 +347,11 @@ class _Matcher:
 
     def match(self, entry, market, identity):
         """(how, [(source, guide channel id, programmes)]) for one lineup channel."""
-        tvg = entry.get("tvg_id") or ""
+        tvg = usable_guide_id(entry["name"], entry.get("tvg_id"))
         if tvg and self.by_id.get(tvg):
             return "provider_id", self.by_id[tvg]
+        if tvg and self.by_fold.get(_fold(tvg)) and _same_number(tvg, entry["name"], market):
+            return "provider_id_folded", self.by_fold[_fold(tvg)]
         if identity:
             channel_id, feed = identity
             hits = []
@@ -337,18 +390,38 @@ def identity_from_id(channel_id, resolver):
     return base + ("@" + region if region else "")
 
 
+def _same_number(tvg_id, name, market):
+    """A folded id is refused when it and the name both carry a number and the numbers differ."""
+    ours, theirs = _numbers(market_key(name, market)), _numbers(str(tvg_id).rpartition(".")[0])
+    return not ours or not theirs or ours[-1] == theirs[-1]
+
+
+def _folded_channel(resolver, tvg_id):
+    index = getattr(resolver, "_folded_ids", None)
+    if index is None:
+        index = defaultdict(set)
+        for channel_id in resolver.channels:
+            if fold_id(channel_id):
+                index[fold_id(channel_id)].add(channel_id)
+        resolver._folded_ids = index
+    ids = index.get(fold_id(tvg_id)) or ()
+    return next(iter(ids)) if len(ids) == 1 else None
+
+
 def reconcile_channel(entry, *, resolver=None, guide_map=None, enabled=None, now=None, events=()):
     """Reference for B1G: one provider channel through the reconciliation spec, using only what a TV has
     (the published dictionary, guide_map and events, and its own channel list). Columns: ``TV_FIELDS``.
 
-    Order: skip VOD/radio/adult/24-7 loops; provider ``tvg-id`` (a guide channel id, whose service is the
-    identity, else a dictionary id); dictionary name rules in the channel's market (``service_identity``:
-    regions kept, +1 and ambiguous refused); event-slot name for event feeds and unidentified channels;
+    Order: skip VOD/radio/adult/24-7 loops; drop an id that cannot be this channel's (``usable_guide_id``);
+    provider ``tvg-id`` (a guide channel id, whose service is the identity, else a dictionary id; exact, then
+    ``fold_id``); dictionary name rules in the channel's market (``service_identity``: regions kept, +1 and
+    ambiguous refused), then the curated service names (``registry_service``). When the name and the id name two
+    different services and the id does not read like the name, the name wins and the id is not used. Then event-slot name for event feeds and unidentified channels;
     then ``choose_guide_channels``. A user's manual mapping on the TV is applied before this and wins.
     Conformance: ``schemas/fixtures/sli-v1/reconcile-cases.json``.
     """
     category, name = str(entry.get("category") or ""), str(entry.get("name") or "")
-    tvg = str(entry.get("tvg_id") or "").strip()
+    tvg = usable_guide_id(name, entry.get("tvg_id"))
     kind = entry.get("kind") or classify_kind(category, name)
     market = market_of(category, name)
     row = dict.fromkeys(TV_FIELDS, "")
@@ -357,25 +430,43 @@ def reconcile_channel(entry, *, resolver=None, guide_map=None, enabled=None, now
         row.update(genre=genre_of(category, name), state="skipped")
         return row
     identity, method, ambiguous = None, None, False
+    aliases = (guide_map or {}).get("service_aliases") or {}
     if tvg:
-        services = sorted({str(channel.get("service")) for guide in (guide_map or {}).get("guides") or []
-                           for channel in guide.get("channels") or []
-                           if channel.get("id") == tvg and channel.get("service")})
+        channels = [channel for guide in (guide_map or {}).get("guides") or [] for channel in guide.get("channels") or []]
+        same = [channel for channel in channels if channel.get("id") == tvg]
+        folded = None if same or not _same_number(tvg, name, market) else fold_id(tvg)
+        if folded:
+            same = [channel for channel in channels if _fold(str(channel.get("id") or "")) == folded]
+        elif not same:
+            folded = None
+        services = sorted({str(channel.get("service")) for channel in same if channel.get("service")})
+        how_id = "provider_id_folded" if folded and same else "provider_id"
         if len(services) == 1:
-            identity, method = services[0], "provider_id"
+            identity, method = services[0], how_id
         elif not services:
-            identity = identity_from_id(tvg, resolver)
-            method = "provider_id" if identity else None
-    if not identity and resolver and market:
-        hit = resolver.resolve(name, _dictionary_market(market))
-        service = channel_dictionary.service_identity(hit)
-        if service:
-            identity, method = service, hit["method"]
-        elif hit:
-            ambiguous = True
+            identity, method = identity_from_id(tvg, resolver), "provider_id"
+            if not identity and folded and resolver:
+                identity, method = _folded_channel(resolver, tvg), "provider_id_folded"
+            method = method if identity else None
+        if not same and not folded and fold_id(tvg) and not _same_number(tvg, name, market):
+            tvg = ""                                 # "Sky Sport 2" carrying "SkySport1.nz"
+    if market:
+        hit = resolver.resolve(name, _dictionary_market(market)) if resolver else None
+        named, named_by = channel_dictionary.service_identity(hit), (hit or {}).get("method") or ""
+        if not hit or "broadcast_area" in named_by:      # none, or only a foreign channel that is also shown here
+            curated = channel_dictionary.registry_service(name, market)
+            if curated and aliases.get(named) != curated:
+                named, named_by = curated, "registry"
+        if not identity:
+            if named:
+                identity, method = named, named_by
+            elif hit:
+                ambiguous = True
+        elif named and _service(named, aliases) != _service(identity, aliases) \
+                and not id_agrees_with_name(tvg, name, market):
+            identity, method, tvg = named, "name_over_id", ""
     if kind == "event_slot" or not identity:
-        slot = event_slots.parse_slot(name, now=now, default_tz="America/New_York" if market in ("US", "CA")
-                                      else "Europe/London") if now else None
+        slot = event_slots.parse_slot(name, now=now, default_tz=event_slots.default_zone(category, market)) if now else None
         if slot:
             found = event_slots.match_slot(slot, list(events or ()), now=now) if events else None
             row.update(slot=slot["slot"], slot_start_utc=slot["start_utc"] or "",
@@ -397,6 +488,11 @@ def reconcile_channel(entry, *, resolver=None, guide_map=None, enabled=None, now
     if hits:
         row.update(guide_source=hits[0][0], guide_channel=hits[0][1], programmes=hits[0][2])
     return row
+
+
+def _service(identity, aliases):
+    """The service without its region, under its SportsLiveInfo id when it has one."""
+    return str(aliases.get(identity) or aliases.get(identity.partition("@")[0]) or identity).partition("@")[0]
 
 
 def parse_tv_export(text):
@@ -507,8 +603,8 @@ def build_report(lineup, *, dictionary_document=None, enabled_indexes=(), survey
         genre = genre_of(entry["category"], entry["name"], categories)
         slot = None
         if entry.get("kind") == "event_slot" or not identity:
-            slot = event_slots.parse_slot(entry["name"], now=now, default_tz="America/New_York"
-                                          if market in ("US", "CA") else "Europe/London") if now else None
+            slot = event_slots.parse_slot(entry["name"], now=now, default_tz=event_slots.default_zone(
+                entry["category"], market)) if now else None
         how, hits = enabled.match(entry, market, identity)
         state = "guide_enabled" if hits else None
         if not hits:

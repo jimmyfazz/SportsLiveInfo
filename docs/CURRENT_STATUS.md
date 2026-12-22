@@ -1,6 +1,12 @@
 # Current implementation and verification status
 
-**22 December 2026 · 0.3.45 prepared (`claude/sli-football-first`, not deployed). Home Assistant runs 0.3.44**, installed 22 Dec 08:10 UTC after App backup `d71cf3f8`; merging the version bump deploys it. **Owner priority: Premier League and Champions League, then other UK football, then Europe, then other sports.**
+**22 December 2026 · 0.3.47 prepared (`claude/sli-season-and-match-details`, stacked on 0.3.46, not deployed):** `confirmed_in` on links (contract §4.3), `season_ref` and `clubs` (§4.8), private `match_details` (§4.9). After deployment check the Scheduler page's match-detail "Last pass" on a Premier League day: "Provider plan or season restriction" means the API-Sports plan refuses line-ups and statistics; scorers may still arrive with the live board. "Usually shown on" was tested and rejected (6 of 24 right for the Premier League). TV readers must be updated to show any of this.
+
+**0.3.45's first feed (22 Dec 12:11 UTC) checked:** season fixtures for 8 leagues, badges, UK TV answers and guide names are right; all 10 Premier League matches have a channel link. **Missing:** TheSportsDB full rounds (no grounds, 1 League One match). The collector works from another address (`rounds` run on 22 Dec, no refusals), so a per-minute limit at the owner's address is likely but **not confirmed**. 0.3.47 waits such limits out and logs each source's result: after deployment look for `thesportsdb:` ... "competitions read as full rounds" in the App log.
+
+**22 December 2026 · 0.3.46 prepared (`claude/sli-channel-matching`, not deployed): channel matching, contract §4.0b and §4.0c. Home Assistant runs 0.3.45**, installed 22 Dec 11:13 UTC after App backup `9e49ebe9`; merging the version bump deploys 0.3.46.
+
+**0.3.45:** **Owner priority: Premier League and Champions League, then other UK football, then Europe, then other sports.**
 
 - **Measured with the real pipeline on 22 Dec's fixtures and six UK guides:** all 10 upcoming Premier League matches have a ground, both badges and a UK television answer (before: no grounds or badges); Boxing Day rugby and the televised League One and Scottish Premiership matches are present (before: absent).
 - **Guide names:** the published rule recognised 38 of 39 listings of known fixtures (full names in the title alone: 11).

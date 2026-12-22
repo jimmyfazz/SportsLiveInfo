@@ -29,6 +29,8 @@ MAX_AGE_DAYS = 7
 MAX_BYTES = 6_000_000
 MAX_MATCHES = 700
 FORM_MATCHES = 5
+CLUB_MATCHES = 5            # ids listed in a club's `last` and `next`
+LEAGUE_STAGES = (None, "REGULAR_SEASON", "LEAGUE_STAGE")
 
 # competition_id -> (football-data code, label, refresh every N days), in the owner's priority order (22 Dec 2026).
 COMPETITIONS = {
@@ -103,13 +105,61 @@ def form(document, limit=FORM_MATCHES):
     out = {}
     for match in document.get("matches") or []:
         result = match.get("result")
-        if match.get("stage") not in (None, "REGULAR_SEASON", "LEAGUE_STAGE") or not result:
+        if match.get("stage") not in LEAGUE_STAGES or not result:
             continue
         for side, other in (("home", "away"), ("away", "home")):
             team = (match.get(side) or {}).get("id")
             if team:
                 out.setdefault(team, []).append("D" if result == "draw" else "W" if result == side else "L")
     return {team: "".join(letters[-limit:]) for team, letters in out.items()}
+
+
+def clubs(document):
+    """``{team id: summary}`` for one document, so a reader needs no arithmetic: name, league ``form``, league ``home`` and
+    ``away`` records, and the ids of the nearest ``last`` and ``next`` matches. Records and form need published results."""
+    letters, out = form(document), {}
+    for match in document.get("matches") or []:
+        for side, other in (("home", "away"), ("away", "home")):
+            team = match.get(side) or {}
+            if not team.get("id"):
+                continue
+            row = out.setdefault(team["id"], {"name": team["name"], "short": team["short"], "last": [], "next": []})
+            if match["status"] == "finished":
+                row["last"].insert(0, match["id"])            # matches are in start order: newest first
+            elif match["status"] not in ("postponed", "cancelled"):
+                row["next"].append(match["id"])
+            result, score = match.get("result"), match.get("score")
+            if not result or not score or match.get("stage") not in LEAGUE_STAGES:
+                continue
+            record = row.setdefault(side, dict.fromkeys(("played", "won", "drawn", "lost", "for", "against"), 0))
+            record["played"] += 1
+            record["drawn" if result == "draw" else "won" if result == side else "lost"] += 1
+            record["for"] += score[side]
+            record["against"] += score[other]
+    for team, row in out.items():
+        row["last"], row["next"] = row["last"][:CLUB_MATCHES], row["next"][:CLUB_MATCHES]
+        if letters.get(team):
+            row["form"] = letters[team]
+    return out
+
+
+def season_refs(documents):
+    """``{football-data event id: {competition_id, match_id, home, away}}`` over the published documents."""
+    return {match["id"]: {"competition_id": doc["competition_id"], "match_id": match["id"],
+                          "home": match["home"]["id"], "away": match["away"]["id"]}
+            for doc in documents for match in doc["matches"]
+            if (match.get("home") or {}).get("id") and (match.get("away") or {}).get("id")}
+
+
+def season_ref(event, refs):
+    """The season entry of a materialised event, with ``home`` as the event's first participant, or None."""
+    ids = event.get("source_events") or [event.get("id")]
+    sid = next((i for i in ids if i in refs), None)
+    direction = 1 if len(ids) == 1 else (event.get("score_align") or {}).get(sid)
+    if sid is None or direction is None:
+        return None
+    ref = refs[sid]
+    return ref if direction == 1 else dict(ref, home=ref["away"], away=ref["home"])
 
 
 def add_form(tables, documents):
@@ -189,6 +239,7 @@ def collect(engine, conf, now=None):
     summary = "%d calls; %d of %d competitions held, %d matches" % (
         calls, len(held), len(COMPETITIONS), sum(len(doc["matches"]) for doc in held.values()))
     store.job("fixtures", "partial" if notes else "ok", summary + ("; " + "; ".join(notes[:3]) if notes else ""))
+    engine._log_job("fixtures")
     return summary
 
 
@@ -207,5 +258,5 @@ def documents(store, conf, now=None, *, public, approved=(), scores=()):
         if SOURCE not in scores:         # same kill switch as every other score; a result letter is a score too
             doc = dict(doc, matches=[{k: v for k, v in m.items() if k not in ("score", "result")}
                                      for m in doc["matches"]])
-        out.append(doc)
+        out.append(dict(doc, clubs=clubs(doc)))
     return out

@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sli.match-details/1",
+  "title": "Scorers, cards, line-ups and statistics (optional asset kind 'match_details', private feed only)",
+  "description": "Contract 4.9. Keyed by event id; home is the event's first participant. Every section is optional.",
+  "type": "object",
+  "required": [
+    "schema",
+    "matches"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sli.match-details/1"
+    },
+    "matches": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "source",
+          "observed_at"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "observed_at": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "minute"
+              ],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "goal",
+                    "own_goal",
+                    "penalty_goal",
+                    "missed_penalty",
+                    "yellow_card",
+                    "red_card",
+                    "substitution",
+                    "var"
+                  ],
+                  "description": "Ignore an unknown type"
+                },
+                "minute": {
+                  "type": "integer"
+                },
+                "extra": {
+                  "type": "integer"
+                },
+                "side": {
+                  "enum": [
+                    "home",
+                    "away"
+                  ],
+                  "description": "The team the event counts for: an own goal's is the team that gets the goal. Absent when uncertain"
+                },
+                "player": {
+                  "type": "string",
+                  "description": "substitution: the player who goes off"
+                },
+                "assist": {
+                  "type": "string",
+                  "description": "substitution: the player who comes on"
+                },
+                "detail": {
+                  "type": "string",
+                  "description": "var only"
+                }
+              }
+            }
+          },
+          "lineups": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "object",
+                "required": [
+                  "start"
+                ],
+                "properties": {
+                  "formation": {
+                    "type": "string"
+                  },
+                  "coach": {
+                    "type": "string"
+                  },
+                  "start": {
+                    "type": "array",
+                    "minItems": 11,
+                    "maxItems": 11,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "integer"
+                        },
+                        "position": {
+                          "type": "string"
+                        },
+                        "grid": {
+                          "type": "string",
+                          "description": "row:column from the goalkeeper"
+                        }
+                      }
+                    }
+                  },
+                  "bench": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "integer"
+                        },
+                        "position": {
+                          "type": "string"
+                        },
+                        "grid": {
+                          "type": "string",
+                          "description": "row:column from the goalkeeper"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "away": {
+                "type": "object",
+                "required": [
+                  "start"
+                ],
+                "properties": {
+                  "formation": {
+                    "type": "string"
+                  },
+                  "coach": {
+                    "type": "string"
+                  },
+                  "start": {
+                    "type": "array",
+                    "minItems": 11,
+                    "maxItems": 11,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "integer"
+                        },
+                        "position": {
+                          "type": "string"
+                        },
+                        "grid": {
+                          "type": "string",
+                          "description": "row:column from the goalkeeper"
+                        }
+                      }
+                    }
+                  },
+                  "bench": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "integer"
+                        },
+                        "position": {
+                          "type": "string"
+                        },
+                        "grid": {
+                          "type": "string",
+                          "description": "row:column from the goalkeeper"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "statistics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "home",
+                "away"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Ignore an unknown name"
+                },
+                "home": {
+                  "type": "number"
+                },
+                "away": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
