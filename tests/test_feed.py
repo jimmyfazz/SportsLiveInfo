@@ -75,6 +75,7 @@ class GoldenFixtureContractTests(unittest.TestCase):
         self.assertEqual(fixtures_tool.matching_cases(), json.loads((FIXTURES / "matching-cases.json").read_text()))
         self.assertEqual(fixtures_tool.dictionary_cases(), json.loads((FIXTURES / "dictionary-cases.json").read_text()))
         self.assertEqual(fixtures_tool.slot_cases(), json.loads((FIXTURES / "slot-cases.json").read_text()))
+        self.assertEqual(fixtures_tool.service_name_cases(), json.loads((FIXTURES / "service-name-cases.json").read_text()))
         self.assertEqual(fixtures_tool.guide_choice_cases(), json.loads((FIXTURES / "guide-choice-cases.json").read_text()))
         self.assertEqual(fixtures_tool.reconcile_cases(), json.loads(
             (FIXTURES / "dictionary-conformance" / "reconcile-cases.json").read_text(encoding="utf-8")))

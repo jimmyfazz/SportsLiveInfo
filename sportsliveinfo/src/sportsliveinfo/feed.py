@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from . import __version__, dictionary as channel_dictionary, hints, link_report, linking, metadata, providers, season_fixtures, standings, taxonomy, teams, venue_art
-from .guide import CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
+from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
 # 1.3: optional event `broadcast_links` (owner decision D8); 1.4: dictionary `regions`, `group_markets`,
@@ -547,6 +547,10 @@ def channels_document():
                                    "display labels keep every copy distinct",
         },
         "services": sorted(services.values(), key=lambda s: s["id"]),
+        # Copied from the dictionary's rules so a reader can name playlist channels from this small file alone.
+        "aliases": {market: [{"pattern": pattern, "replacement": target} for pattern, target in rules]
+                    for market, rules in channel_dictionary.ALIASES.items()},
+        "bare_market_codes": {market: sorted(codes) for market, codes in BARE_MARKET_CODES.items()},
         "regional_services": {
             "rules": [{"pattern": pattern, "service": target} for pattern, target in REGIONAL_RULES],
             "rule_syntax": "java/ecmascript regex, full match on the normalised name; {0} is capture group 1; "

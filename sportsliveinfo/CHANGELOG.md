@@ -9,6 +9,7 @@ Which of the owner's channels shows a match, including overseas and event channe
 - **Wrong IDs are ignored**: when the name and the ID are two different channels the name wins; a club channel carrying another club's ID and placeholder IDs ("…dummy") are not used.
 - **Event channel names**: "Villa v Leeds" links through the published short names; "26 Dec 12:30" is read; "Sat 12:30" may be next week's Saturday; Paramount+ sections are US Eastern time.
 - On a real provider list (kept private) guides found for sports channels rose from 521 to 599, and names of the past weekend's matches linked from 79 to 90 of 136, with no old name linked to this week's matches.
+- `channels` now carries the alternative spellings (`aliases`, `bare_market_codes`), so a TV app can name playlist channels from that 50 KB file instead of the 8 MB dictionary.
 - beIN's (G)/(N)/(F) feeds stay unrecognised: nothing says which channel they are. TV apps use the new rules once updated.
 
 ## 0.3.45 — Football first: full rounds, season fixtures, badges and grounds, UK TV answers, guide names

@@ -542,6 +542,34 @@ RECONCILE_GUIDE = {"source_id": "guide_hk", "market": "HK", "channels": [
     {"id": "Now.Sports.Extra.hk", "name": "Now Sports Extra", "programmes_7d": 12},
     {"id": "beIN.SPORTS.2.hk", "name": "beIN SPORTS 2", "service": "hk.bein.sports.2", "method": "registry",
      "programmes_7d": 43}]}
+SERVICE_NAMES = [
+    ("HK | NOW SPORTS", "HK| Now Sports 4K 1 UHD"), ("HK | NOW SPORTS", "NowHK Sports 621 HD"),
+    ("HK | NOW SPORTS", "Now HK PL 1 FHD"), ("HK | NOW SPORTS", "NowHK beIN 2"), ("Hong Kong Sports", "Now Sports Premier League 3"),
+    ("MY| MALAYSIA SPORTS", "MY: Astro Premier League 2 HD"), ("SG| SINGAPORE", "SG| Hub Premier 4 HD"),
+    ("SG| SINGAPORE", "beIN Sports 1 HD"), ("AR| BEIN SPORTS", "beIN Sports 1 HD"),
+    ("UK| SPORTS", "UK| Sky Sports Main Event FHD"), ("UK| SPORTS", "UK| SKY SPORTS ACTION/NFL HD"),
+    ("UK| SPORTS", "UK: TNT Sports 1 (UK) HEVC"), ("UK| SPORTS", "UK| Sky Sports Premier League 4K"),
+    ("UK| GENERAL", "UK| BBC 1 HD"), ("UK| GENERAL", "UK| BBC One Scotland HD"), ("UK| GENERAL", "UK| RTE 2 HD"),
+    ("NZ| SPORTS", "NZ| Sky Sport 2 HD"), ("NZ| SPORTS", "Sky Sport Premier League"), ("AU| SPORTS", "Fox Cricket HD"),
+    ("US| SPORTS", "US ESPN HD"), ("US| SPORTS", "US| ESPN 2 FHD"), ("CA| SPORTS", "CA: TSN 4 HD"),
+    ("UK| SPORTS", "UK| Sky Sports Mainevent Extra 9"), ("UK| SPORTS", "UK| ESPN HD"), (None, "Sky Sports Main Event"),
+]
+GUIDE_IDS = [("UK| Lake City TV", "HillTown.efl"), ("UK| Lake City TV", "LakeCity.efl"), ("UK| Northtown United", "NorthtownUnited.epl"),
+             ("UK| Heart of Glenmoor", "HeartofGlenmoor.spfl"), ("Check Fixtures", "CheckFixtures.xdummy"),
+             ("UK| Lake City TV", ""), ("UK| Sky Sports F1", "SkySportsF1.uk"), ("UK| QPR", "QueensParkRangers.efl")]
+
+
+def service_name_cases():
+    """Playlist names (public channel brands) -> market and curated service, from the ``channels`` asset alone."""
+    from sportsliveinfo import coverage, dictionary as channel_dictionary
+    return {"schema": "sli.service-name-cases/1",
+            "note": "coverage.market_of, dictionary.registry_service and coverage.usable_guide_id; readers must give these results",
+            "names": [{"category": category, "name": name, "market": coverage.market_of(category, name),
+                       "service": channel_dictionary.registry_service(name, coverage.market_of(category, name))}
+                      for category, name in SERVICE_NAMES],
+            "guide_ids": [{"name": name, "tvg_id": tvg, "usable": bool(coverage.usable_guide_id(name, tvg))} for name, tvg in GUIDE_IDS]}
+
+
 RECONCILE_WITH_ID = [
     ("SPORTS | Now HK", "HK | Now Sports 1", "NowSports1.hk"), ("SPORTS | Now HK", "HK | Now HK PL 1 FHD", ""),
     ("SPORTS | Now HK", "HK | Now HK PL 1 FHD", "NowSportsPremierLeague1.hk"),
@@ -798,6 +826,7 @@ def write(out=OUT):
     (out / "matching-cases.json").write_text(json.dumps(matching_cases(), ensure_ascii=False, indent=1) + "\n")
     (out / "dictionary-cases.json").write_text(json.dumps(dictionary_cases(), ensure_ascii=False, indent=1) + "\n")
     (out / "slot-cases.json").write_text(json.dumps(slot_cases(), ensure_ascii=False, indent=1) + "\n")
+    (out / "service-name-cases.json").write_text(json.dumps(service_name_cases(), ensure_ascii=False, indent=1) + "\n")
     (out / "guide-choice-cases.json").write_text(json.dumps(guide_choice_cases(), ensure_ascii=False, indent=1) + "\n")
     (out / "standalone" / "expected.json").write_text(
         json.dumps(standalone_cases(), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

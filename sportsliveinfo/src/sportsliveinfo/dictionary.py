@@ -27,7 +27,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from . import providers
-from .guide import BARE_MARKET_CODES, _canonical_by_name, market_key, normalized_name
+from .guide import BARE_MARKET_CODES, SERVICES, _canonical_by_name, market_key, normalized_name
 from .identity import name_signature
 
 SOURCE = {
@@ -158,7 +158,20 @@ def registry_service(name, market):
     if not key:
         return None
     keys = [key] + [pattern.sub(target, key, count=1) for pattern, target in _ALIASES.get(market, []) if pattern.search(key)]
-    return next((found for found in (_canonical_by_name(market, k) for k in keys) if found), None)
+    return next((found for found in (_canonical_by_name(market, k) for k in keys) if found), None) \
+        or next((found for found in (_COMPACT_SERVICES.get((market, k.replace(" ", ""))) for k in keys) if found), None)
+
+
+def _compact_services():
+    """(market, name without spaces) -> service, for "ESPN 2" and "ESPN2"; a spelling two services share is left out."""
+    found = {}
+    for market, names in SERVICES.items():
+        for name, service in names.items():
+            found.setdefault((market, name.replace(" ", "")), set()).add(service)
+    return {key: next(iter(services)) for key, services in found.items() if len(services) == 1}
+
+
+_COMPACT_SERVICES = _compact_services()
 
 
 def _split(value):

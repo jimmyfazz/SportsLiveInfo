@@ -294,7 +294,8 @@ def usable_guide_id(name, tvg_id):
     wanted = [w for w in spaced.lower().split() if w not in _CLUB_WORDS and len(w) > 1]
     words = re.findall(r"[a-z]+", str(name or "").lower())
     initials = "".join(w[0] for w in words)
-    agrees = not wanted or any(a.startswith(b) or b.startswith(a) or a[:4] == b[:4] or a in initials
+    acronym = "".join(w[0] for w in spaced.lower().split())       # "QPR" is QueensParkRangers
+    agrees = not wanted or len(acronym) > 2 and acronym in words or any(a.startswith(b) or b.startswith(a) or a[:4] == b[:4] or a in initials
                                for a in wanted for b in words if len(b) > 1)
     return tvg if agrees else ""
 
