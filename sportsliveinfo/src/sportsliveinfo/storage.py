@@ -68,6 +68,8 @@ DEFAULT = {
     # Season fixtures and results per competition (contract §4.7, optional asset kind "fixtures"; Premier League and
     # Champions League daily). Kill switch. In the public feed they also need football_data in publication_approvals.
     "publish_fixtures": True,
+    # Scorers, line-ups and statistics for Premier League and Champions League matches (private feed only).
+    "publish_match_details": True,
     # Optional PRIVATE feed for the owner's own TVs (personal use): every collected event plus
     # guide-listed live sport. Uses the GitHub token above; must be a private repository.
     "private_feed": {"owner": "jimmyfazz", "repository": "", "branch": "main", "enabled": False},

@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, dictionary as channel_dictionary, hints, link_report, linking, metadata, providers, season_fixtures, standings, taxonomy, teams, venue_art
+from . import __version__, dictionary as channel_dictionary, hints, link_report, linking, match_details, metadata, providers, season_fixtures, standings, taxonomy, teams, venue_art
 from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -205,7 +205,8 @@ SEASON_FIXTURES_RULE = ("fixtures:<competition_id> is a competition's whole seas
                         "it for next match, last results and a club's list; the day assets stay the source for today's "
                         "state, channels and live scores. home or away is absent while a knockout side is not known. score "
                         "is home/away after 90 minutes; result may be present without it (extra time, penalties). Join to "
-                        "events by id, to tables by team id.")
+                        "events by season_ref, to tables by team id. clubs holds each club's form, home and away league "
+                        "record and nearest last and next match ids.")
 MATCH_NAMES_RULE = ("To decide whether a guide programme is this event: join its title, subtitle and description; lower-case, "
                     "strip accents, write & as 'and', turn every other character that is not a letter or digit into a space. "
                     "It matches when the programme starts inside slot_hint and ends after start_utc, no match_names.exclude word is present, and at "
@@ -661,7 +662,9 @@ def crest_preview(events):
 
 # Link policy (S2). `binds_rule`: "narrow" (default) or "legacy" (kill switch); `own_epg`: a broadcaster's own EPG family
 # corroborates its own channels; `rights_prior`: publish rights-holder prior links (off until the owner enables it).
-LinkPolicy = namedtuple("LinkPolicy", "binds_rule own_epg rights_prior hint_tables", defaults=("narrow", True, False, None))
+# `clashes`: linking.double_booked over the events of this build.
+LinkPolicy = namedtuple("LinkPolicy", "binds_rule own_epg rights_prior hint_tables clashes",
+                        defaults=("narrow", True, False, None, frozenset()))
 
 
 def _override_tables(conf):
@@ -890,6 +893,10 @@ def _broadcast_links(event, private=False, policy=None):
         link["binds"] = linking.link_binds(event, candidate, rule is not None, policy.binds_rule)
         if blackout and link["canonical_channel_id"].startswith(hints.IRISH_FEED_CHANNELS):
             link["binds"] = False       # the Irish service of a channel with a UK id (hints.uk_blackout)
+        else:
+            country = linking.confirmed_in(event, candidate, policy.clashes)
+            if country:
+                link["confirmed_in"] = country
         link["rank"] = len(links) + 1
         links.append(link)
     if policy.rights_prior and not any(link["binds"] for link in links):
@@ -1320,6 +1327,7 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     # CA-17: a tennis row nobody has settled (no evidence it finished) is dropped once it is past its expected end plus
     # the settle grace, evaluated at the collection time like the display state. It is never published as finished.
     selected = [e for e in selected if not tennis_lapsed(e, state_at)]
+    policy = policy._replace(clashes=linking.double_booked(selected))
     events = [_event_public(e, private, observed_fallback, score_sources, crests_apisports, at=state_at, policy=policy,
                             browse=browse_enabled)
               for e in selected]
@@ -1328,6 +1336,12 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     for event in events:
         if event["id"] in names:
             event["match_names"] = names[event["id"]]
+    fixture_docs = season_fixtures.documents(store, conf, now, public=not private, approved=approved, scores=score_sources)
+    refs = season_fixtures.season_refs(fixture_docs)
+    for source, event in zip(selected, events):
+        ref = season_fixtures.season_ref(source, refs) if refs else None
+        if ref:
+            event["season_ref"] = ref
     omitted = sorted({src for e in all_events if e.get("origin") != "guide_listing"
                       for src in (e.get("sources") or [e.get("source_id")])
                       if isinstance(src, str) and src not in approved})
@@ -1459,7 +1473,11 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                                      for e in selected if e.get("id") in published_ids], now=now)
     if live_doc:
         add("live", live_doc, "sli.live/1", False, records=len(live_doc["events"]))
-    fixture_docs = season_fixtures.documents(store, conf, now, public=not private, approved=approved, scores=score_sources)
+    # Contract 4.9: match detail is for the owner's own TVs; the public feed never carries it.
+    details = match_details.document(store, conf, [e for e in selected if e.get("id") in published_ids],
+                                     score_sources) if private else None
+    if details:
+        add("match_details", details, match_details.SCHEMA, False, records=len(details["matches"]))
     for doc in fixture_docs:
         add("fixtures:" + doc["competition_id"], doc, season_fixtures.SCHEMA, False,
             competition_id=doc["competition_id"], records=len(doc["matches"]))
@@ -1646,6 +1664,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
         manifest["rights"]["broadcast_candidates"] = "channel_links_with_guide_names_and_times_private"
         if any(e.get("origin") == "guide_listing" for e in events):
             manifest["capabilities"].append("guide_listed_events")
+        if any(a["kind"] == "match_details" for a in assets):
+            manifest["capabilities"].append("match_details_private")
         if any(isinstance(e.get("venue_details"), dict) for e in events):
             manifest["capabilities"].append("venue_details_private")
         if any(isinstance(e.get("venue_art"), dict) for e in events):

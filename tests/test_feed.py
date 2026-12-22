@@ -18,7 +18,7 @@ BROWSE_FIXTURES = ROOT / "schemas" / "fixtures" / "sli-v1-browse"
 SCHEMAS = {"sli.manifest/1": "sli-manifest", "sli.taxonomy/1": "sli-taxonomy", "sli.channels/1": "sli-channels",
            "sli.events-day/1": "sli-events-day", "sli.today/1": "sli-today", "sli.health/1": "sli-health",
            "sli.identity/1": "sli-identity", "sli.dictionary/1": "sli-dictionary", "sli.guide-map/1": "sli-guide-map",
-           "sli.live/1": "sli-live", "sli.standings/1": "sli-standings", "sli.fixtures/1": "sli-fixtures", "sli.channel-hints/1": "sli-channel-hints",
+           "sli.live/1": "sli-live", "sli.match-details/1": "sli-match-details", "sli.standings/1": "sli-standings", "sli.fixtures/1": "sli-fixtures", "sli.channel-hints/1": "sli-channel-hints",
            "sli.sports-catalog/1": "sli-sports-catalog", "sli.browse-day/1": "sli-browse-day"}
 NOW = datetime(2026, 11, 14, 14, 0, tzinfo=timezone.utc)
 _spec = importlib.util.spec_from_file_location("feed_fixtures", ROOT / "tools" / "generate_feed_fixtures.py")
@@ -287,7 +287,7 @@ class GoldenFixtureContractTests(unittest.TestCase):
         self.assertEqual(events["football-data:5001"]["broadcast_links"],
                          [{"canonical_channel_id": "gb.sky.sports.main_event", "confidence": "high", "coverage": "network",
                            "guides": 2, "status": "guide_corroborated", "verification": "independent_guides_v1",
-                           "binds": True, "rank": 1, "home_market": True}])
+                           "binds": True, "rank": 1, "home_market": True, "confirmed_in": "GB"}])
         self.assertEqual(self.manifest["coverage"]["guide_corroborated_broadcasts"], 1)
         self.assertEqual(self.manifest["coverage"]["verified_broadcasts"], 0)
         self.assertEqual(self.manifest["rights"]["broadcast_candidates"], "channel_links_published_unverified")

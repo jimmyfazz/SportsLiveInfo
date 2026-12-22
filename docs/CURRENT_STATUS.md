@@ -1,5 +1,7 @@
 # Current implementation and verification status
 
+**22 December 2026 · 0.3.47 prepared (`claude/sli-season-and-match-details`, stacked on 0.3.46, not deployed):** `confirmed_in` on links (contract §4.3), `season_ref` and `clubs` (§4.8), private `match_details` (§4.9). After deployment check the Scheduler page's match-detail "Last pass" on a Premier League day: "Provider plan or season restriction" means the API-Sports plan refuses line-ups and statistics; scorers may still arrive with the live board. "Usually shown on" was tested and rejected (6 of 24 right for the Premier League). TV readers must be updated to show any of this.
+
 **22 December 2026 · 0.3.46 prepared (`claude/sli-channel-matching`, not deployed): channel matching, contract §4.0b and §4.0c. Home Assistant runs 0.3.45**, installed 22 Dec 11:13 UTC after App backup `9e49ebe9`; merging the version bump deploys 0.3.46.
 
 **0.3.45:** **Owner priority: Premier League and Champions League, then other UK football, then Europe, then other sports.**

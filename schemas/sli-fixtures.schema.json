@@ -140,6 +140,106 @@
           }
         }
       }
+    },
+    "clubs": {
+      "type": "object",
+      "description": "Per team id (0.3.47): what a club page needs without arithmetic",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "name",
+          "short",
+          "last",
+          "next"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "short": {
+            "type": "string"
+          },
+          "form": {
+            "type": "string",
+            "pattern": "^[WDL]{1,5}$",
+            "description": "Last league results, oldest first"
+          },
+          "home": {
+            "type": "object",
+            "description": "League matches only; needs published results",
+            "properties": {
+              "played": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "won": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "drawn": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lost": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "for": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "against": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "away": {
+            "type": "object",
+            "description": "League matches only; needs published results",
+            "properties": {
+              "played": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "won": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "drawn": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lost": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "for": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "against": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "last": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Match ids in this document, nearest first"
+          },
+          "next": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Match ids in this document, nearest first"
+          }
+        }
+      }
     }
   }
 }

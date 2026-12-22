@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.47 — Overseas channels confirmed, season pages, scorers and line-ups
+
+Three owner requests of 22 Dec 2026. Everything is automatic: nothing to match, choose or correct by hand.
+
+- **Overseas channels confirmed in their own country** (`confirmed_in` on `broadcast_links`). Sky Sport NZ, beIN Australia, Now Sports and the like were only "possible" because SportsLiveInfo answers for UK viewers. A strong listing now also says where it is confirmed, so a TV app can trust it when that channel is in the playlist. In the feeds of 7 to 22 December, 6 of about 470 strong overseas links were wrong, all from one pair of overlapping matches on one channel; such pairs now confirm neither match.
+- **Season pages.** Each football match links to its season entry and its clubs' ids (`season_ref`), and each season file has a summary per club: form, home and away record, last and next matches. Earlier meetings this season follow from the ids.
+- **Scorers, cards, line-ups and statistics** for Premier League and Champions League matches (`match_details`, private feed only). Goals and cards come with the live board where it carries them; line-ups and statistics use at most 20 API-Sports calls a day, never those held for live scores. If the plan refuses these calls it stops asking for some days. Switch on the Scheduler page.
+- **Not added: "usually shown on" channels.** Tested on two weeks of real listings, the usual channel was right for 6 of 24 Premier League and 2 of 8 Championship predictions, so only listed channels are published.
+- **NOT RUN:** the match-detail request against the live provider (needs the owner's key).
+
 ## 0.3.46 — Channel matching: overseas sports channels, event channel names, wrong guide IDs
 
 Which of the owner's channels shows a match, including overseas and event channels. Matching runs on the TV or in this App; channel lists are never published.

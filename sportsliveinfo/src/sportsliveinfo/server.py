@@ -511,7 +511,8 @@ class UI(BaseHTTPRequestHandler):
         if action == "standings":
             enabled = value("enabled") == "on"
             self.store.configure({"publish_standings": enabled, "standings_api_sports": value("api_sports") == "on",
-                                  "publish_fixtures": value("fixtures") == "on"})
+                                  "publish_fixtures": value("fixtures") == "on",
+                                  "publish_match_details": value("match_details") == "on"})
             return "scheduler", "League tables %s" % ("switched on" if enabled else "switched off")
         if action == "finish":
             self.store.configure({"setup_complete": True})
@@ -2470,7 +2471,7 @@ class UI(BaseHTTPRequestHandler):
 
     def _standings_card(self, config):
         """League tables (feed asset ``standings``): kill switch, optional API-Sports source, budgets and last pass."""
-        from . import season_fixtures, standings
+        from . import match_details, season_fixtures, standings
         on = standings.enabled(config)
         usage = self.store.usage()
         last = (self.store.recent_jobs(1, provider="standings") or [{}])[0]
@@ -2486,6 +2487,13 @@ class UI(BaseHTTPRequestHandler):
                             '3 days; at most %d football-data.org calls a day). Last pass: %s · %s</label><button type="submit">' % (
                                 "checked" if season_fixtures.enabled(config) else "", season_fixtures.DAILY_BUDGET,
                                 e(when(fixtures_last.get("time"))), e(fixtures_last.get("details") or "not run yet")), 1)
+        details_last = (self.store.recent_jobs(1, provider="match_details") or [{}])[0]
+        form = form.replace('<button type="submit">', '<label><input type="checkbox" name="match_details" value="on" %s> Collect '
+                            'scorers, line-ups and statistics for Premier League and Champions League matches (private feed '
+                            'only; at most %d API-Sports calls a day, never the ones kept for live scores). Last pass: %s · %s'
+                            '</label><button type="submit">' % (
+                                "checked" if match_details.enabled(config) else "", match_details.DAILY_BUDGET,
+                                e(when(details_last.get("time"))), e(details_last.get("details") or "not run yet")), 1)
         return ('<section class="card" style="margin-top:16px"><h3>League tables</h3><p>Once a day (first refresh of the '
                 'London day) SportsLiveInfo reads each supported league table from football-data.org (needs its key and '
                 'the source enabled): at most %d calls a day, always leaving %d of its daily calls for fixtures. Tables '

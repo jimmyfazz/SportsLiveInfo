@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import coverage, dictionary, feed, health, identity, linking, providers, rounds, season_fixtures, standings, taxonomy, teams
+from . import coverage, dictionary, feed, health, identity, linking, match_details, providers, rounds, season_fixtures, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -1828,6 +1828,10 @@ class Engine:
                 changed += self.settle_pass()
             except Exception:
                 LOGGER.exception("Settle pass failed")
+            try:
+                changed += match_details.collect(self)
+            except Exception:
+                LOGGER.exception("Match detail pass failed")
             finally:
                 self._busy.release()
             if changed:
@@ -1984,7 +1988,7 @@ class Engine:
                               "backoff_idle": "%s: live budget low, no core event live" % name}[reason])
                 continue
             if name == "api_sports":
-                decode = providers.api_sports_events
+                decode = match_details.decode      # the same events, plus any goals and cards the board carries
             else:
                 decode = partial(providers.api_sports_games_events, source_id=name, sport=providers.API_SPORTS_SPORT[name])
             item = dict(url=base + "?" + urllib.parse.urlencode({"live": "all"}),
@@ -2002,6 +2006,8 @@ class Engine:
                 counters[name].update(used=counters[name]["used"] + 1, last_call=stamp)
                 board = {row["id"]: row for row in self._request(name, item, daily_limit)}
                 calls += 1
+                if name == match_details.SOURCE and match_details.enabled(conf):
+                    changed += match_details.absorb(self.store, board, now)
             except QuotaExhausted as exc:
                 notes.append("%s: %s" % (name, str(exc)[:80]))
                 continue
