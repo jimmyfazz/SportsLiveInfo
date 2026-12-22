@@ -279,7 +279,8 @@ class GoldenFixtureContractTests(unittest.TestCase):
         self.assertEqual(events["cricketdata:ash1:d1"]["category_id"], "cricket.intl.england")
         self.assertEqual(events["api-sports-rugby:301"]["b1g_priority_group"], "Rugby")
         allowed = set(feed.EVENT_FIELDS) | {"b1g_priority_group", "broadcasts", "broadcast_links", "live_until_utc",
-                                            "display_state", "state_until_utc", "finished_at_utc", "slot_hint"}
+                                            "display_state", "state_until_utc", "finished_at_utc", "slot_hint",
+                                            "broadcast_gap"}
         # D8: guide-listed links are canonical ids and confidence only, never "verified". 1.6: the strict match is
         # listed at the same slot by two independent guide families (mytelly and Schedules Direct): corroborated.
         self.assertEqual(events["football-data:5001"]["broadcast_links"],
