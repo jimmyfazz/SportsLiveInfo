@@ -572,33 +572,37 @@ class LiveExpiryAndPublishGateTests(LiveLaneBase):
         return {"coverage": {"events": total, "guide_corroborated_broadcasts": bindings}, "assets": assets,
                 "window": {"from": window_from}}
 
+    @staticmethod
+    def no_files(function):
+        """The gate function for a manifest whose day assets hold no links (the events half of the rule)."""
+        return lambda *args: function(*args, {})
+
     def test_regression_rule(self):
-        rule, m = engine_module.publish_regression, self.gate_manifest
-        stats = engine_module.publish_stats
+        rule, m = self.no_files(engine_module.publish_regression), self.gate_manifest
+        stats = self.no_files(engine_module.publish_stats)
         before = stats(m({"2026-11-22": 50, "2026-11-23": 50}, bindings=12, window_from="2026-11-22"))
         self.assertEqual(before["records_by_day"], {"2026-11-22": 50, "2026-11-23": 50})
         self.assertIsNone(rule(None, m({"2026-11-23": 1})))
         self.assertIsNone(rule(before, m({"2026-11-22": 40, "2026-11-23": 40}, bindings=10, window_from="2026-11-22")))   # exactly 20%: allowed
         self.assertIn("events fell from 100 to 79 (more than 20%) on the days both feeds publish (2026-11-22 to 2026-11-23)",
                       rule(before, m({"2026-11-22": 40, "2026-11-23": 39}, window_from="2026-11-22")))
-        self.assertIn("guide-corroborated bindings fell from 12 to 9",
-                      rule(before, m({"2026-11-22": 50, "2026-11-23": 50}, bindings=9, window_from="2026-11-22")))
         tiny = stats(m({"2026-11-23": 3}, bindings=3))
         self.assertIsNone(rule(tiny, m({"2026-11-23": 0}, bindings=0)))                        # tiny baseline ignored
 
     def test_monday_window_shift_is_not_a_regression(self):
         """Owner report 23 Nov 2026: the snapshot total fell 5387 -> 3254 when Saturday left it; published days held."""
-        rule, m, stats = engine_module.publish_regression, self.gate_manifest, engine_module.publish_stats
+        rule, m = self.no_files(engine_module.publish_regression), self.gate_manifest
+        stats = self.no_files(engine_module.publish_stats)
         sunday = stats(m({"2026-11-22": 182, "2026-11-23": 45, "2026-11-24": 28}, bindings=64,
                          window_from="2026-11-23", total=5387))
         monday = m({"2026-11-23": 300, "2026-11-24": 30, "2026-11-25": 25}, bindings=20, window_from="2026-11-24",
                    total=3254)
-        self.assertIsNone(rule(sunday, monday))        # forward day 24 held; the 23rd is history now; bindings not compared across a day
+        self.assertIsNone(rule(sunday, monday))        # forward day 24 held; the 23rd is history now
         lost = m({"2026-11-23": 10, "2026-11-24": 5, "2026-11-25": 25}, window_from="2026-11-24", total=3254)
         self.assertIn("fell from 28 to 5", rule(sunday, lost))               # a real loss on shared forward days still trips
 
     def test_stats_from_before_the_fix_give_no_events_baseline(self):
-        rule, m = engine_module.publish_regression, self.gate_manifest
+        rule, m = self.no_files(engine_module.publish_regression), self.gate_manifest
         self.assertIsNone(rule({"events": 5387, "corroborated_bindings": 64}, m({"2026-11-23": 1}, bindings=0, total=3254)))
 
     def test_automatic_publish_is_refused_on_regression_and_manual_overrides(self):

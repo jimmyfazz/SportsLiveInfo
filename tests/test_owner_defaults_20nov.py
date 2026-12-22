@@ -7,6 +7,7 @@ keeps the legacy values on upgrade.
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from sportsliveinfo import feed, providers
 from sportsliveinfo.storage import Store
@@ -65,6 +66,9 @@ class FreshInstallDefaultsTests(StoreCase):
 
 
 class KillSwitchTests(StoreCase):
+    # Both stores stamp their snapshots with the wall clock, which the health asset publishes: hold it still, or the
+    # comparison fails whenever the two builds fall either side of a second.
+    @patch("sportsliveinfo.storage.utcnow", lambda: NOW.isoformat(timespec="seconds"))
     def test_empty_list_and_false_restore_the_legacy_output_byte_for_byte(self):
         seed(self.store, final_events())
         self.store.configure({"score_approvals": [], "publish_crest_refs": False})

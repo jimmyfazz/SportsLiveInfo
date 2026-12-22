@@ -122,7 +122,7 @@ There are three kinds of counter, all stored per UTC day in the `requests` table
 
 ## 4. A publish is blocked by the regression gate
 
-**What it means:** an **automatic** publish (scheduled, or after a live-lane change) was refused because the new feed has more than 20 % fewer events, or fewer guide-corroborated bindings, than the feed last published. The baseline must be at least 5 (`PUBLISH_REGRESSION_THRESHOLD`, `PUBLISH_REGRESSION_MIN_BASELINE`, `publish_regression` in `engine.py`). The last published feed stays live.
+**What it means:** an **automatic** publish (scheduled, or after a live-lane change) was refused because the new feed has more than 20 % fewer events, or more than 20 % fewer guide-corroborated bindings **for events still to come**, than the feed last published. (Before 0.3.44 played events counted too, so the gate blocked publishing on most busy days once guides dropped aired programmes.) The baseline must be at least 5 (`PUBLISH_REGRESSION_THRESHOLD`, `PUBLISH_REGRESSION_MIN_BASELINE`, `publish_regression` in `engine.py`). The last published feed stays live.
 
 **Where it shows:**
 - Diagnostics: a `publisher` row with state `blocked` and the message `Automatic publish refused: events fell from N to M (more than 20%)…; Publish manually to override`.
@@ -153,7 +153,7 @@ Never edit the threshold to get past a block. Changing the threshold is a code c
 1. **Stop the App writing first.** Untick **Enable publishing** on the Publishing page and save. Otherwise its next run commits its own current build over the rollback.
 2. Update a clone of `LiveSports-EPG` (`git pull`). Pick the target revision from `v1/manifests/` (or `git log --oneline -- v1/manifest.json`; restore missing asset files from that commit first).
 3. Dry run: `python3 tools/republish_revision.py --repo <clone> --revision <old revision>`. It checks that every asset file exists and matches its sha256, and prints the new revision, `generated_at` and `expires_at`. It refuses a clock behind the current manifest.
-4. Apply: the same command with `--apply`. It writes `v1/manifest.json` and `v1/manifests/<new revision>.json`. Commit both as **one new commit** and push. Never force-push or rewrite history.
+4. Apply: the same command with `--apply`. It writes `v1/manifest.json`, `v1/head.json` (the polling pointer) and `v1/manifests/<new revision>.json`. Commit all three as **one new commit** and push. Never force-push or rewrite history.
 5. Check from a TV or `curl`: the manifest has `rollback_of` set, a newer `generated_at`, and the old asset hashes. `refresh.collected_at` still shows the old collection time, which is honest.
 6. Re-enable publishing only when you know what the next run should publish. The next App run will replace the rollback with its own build; fix the data problem first, or keep publishing off.
 
