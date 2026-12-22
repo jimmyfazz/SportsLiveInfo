@@ -481,7 +481,7 @@ class FeedGrowthTests(unittest.TestCase):
                 engine._commit_feed("o", "r", "main", "t", manifest, {"v1/assets/x/1.json": b"12345"},
                                     {"revisions": []}, "feed_state", "publisher", "label", private=False)
             saved = store._get("feed_growth")
-            self.assertEqual(saved["ledger"][-1]["files"], 3)               # asset + two manifest copies
+            self.assertEqual(saved["ledger"][-1]["files"], 4)               # asset + two manifest copies + head.json
             self.assertGreaterEqual(saved["ledger"][-1]["bytes"], 5)
             self.assertIn("per_day", saved["report"])
 

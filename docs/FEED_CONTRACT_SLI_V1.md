@@ -22,10 +22,13 @@
 ## 2. Layout (feed repository, served via GitHub Pages or raw)
 
 ```
-v1/manifest.json                      latest manifest (the only mutable path; poll this)
+v1/head.json                          tiny always-current pointer {feed, format, revision, generated_at, manifest}; poll/ETag this, then fetch the manifest only when revision changes (optional, additive)
+v1/manifest.json                      latest manifest (mutable; the authoritative pointer — poll this if not using head.json)
 v1/manifests/<revision>.json          last 10 manifests (history, rollback, slow TVs)
 v1/assets/<kind>/<sha256[:24]>.json   immutable, content-addressed assets
 ```
+
+`v1/head.json` and `v1/manifest.json` are the two mutable paths; everything under `v1/manifests/` and `v1/assets/` is immutable. `head.json` is a convenience pointer only — it lists no assets and carries no data; a reader may ignore it and poll the manifest directly.
 
 | Asset kind | Schema | Required | Purpose |
 |---|---|---|---|

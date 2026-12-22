@@ -475,7 +475,8 @@ class LiveLaneTests(LiveLaneBase):
         live_paths = [p for p in uploads if p.startswith("v1/assets/")]
         self.assertEqual(len(live_paths), 1)
         self.assertTrue(live_paths[0].startswith("v1/assets/live/"))
-        self.assertEqual(set(uploads) - set(live_paths), {"v1/manifest.json", "v1/manifests/%s.json" % second})
+        self.assertEqual(set(uploads) - set(live_paths),
+                         {"v1/manifest.json", "v1/head.json", "v1/manifests/%s.json" % second})
         live = json.loads(uploads[live_paths[0]])
         self.assertEqual(live["events"], [{"id": "api-sports:1", "status_normalized": "live",
                                            "status_observed_at": "2026-11-14T15:30:00Z",

@@ -1155,6 +1155,16 @@ def published_window_coverage(window, by_day, extra_by_day, history_rows, assets
     }
 
 
+def head_document(manifest):
+    """Tiny always-current pointer published at ``v1/head.json`` so a reader can cheaply poll (or
+    ETag) one small file and refetch ``v1/manifest.json`` only when ``revision`` changes, instead of
+    pulling the whole manifest each poll. Additive and out-of-band: it is not a manifest-listed
+    asset, carries no data rows, and needs no format-minor change (readers that don't know it just
+    keep polling the manifest)."""
+    return {"feed": "sportsliveinfo", "format": manifest.get("format"), "revision": manifest.get("revision"),
+            "generated_at": manifest.get("generated_at"), "manifest": "%s/manifest.json" % ROOT}
+
+
 def build_feed(store, now=None, previous_revision=None, private=False):
     """Return (manifest_dict, {path: bytes}) without any network IO.
 

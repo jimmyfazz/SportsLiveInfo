@@ -214,5 +214,47 @@ class ScheduledPublishRetryTests(unittest.TestCase):
         self.assertEqual(self.runs, [])
 
 
+class HeadPointerTests(unittest.TestCase):
+    """v1/head.json: a tiny always-current pointer committed alongside the manifest (S13)."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.store = Store(Path(self.temp.name) / "state.sqlite3")
+        self.store.configure({"setup_complete": True, "publication_approvals": ["football_data"]})
+        self.engine = Engine(self.store)
+
+    def _commit_and_capture(self, private=False):
+        from sportsliveinfo import feed
+        manifest, files = feed.build_feed(self.store)
+        captured = {}
+
+        def fake_commit(owner, repository, branch, token, uploads, deletions, message, required=None, private=None):
+            captured["uploads"] = uploads
+            captured["required"] = required
+        with patch.object(Engine, "_github_commit", staticmethod(fake_commit)):
+            self.engine._commit_feed("o", "r", "main", "t", manifest, files,
+                                     {"revisions": []}, "feed_state", "publisher", "Feed", private)
+        return manifest, files, captured
+
+    def test_head_json_is_committed_with_the_manifest_pointer(self):
+        manifest, files, captured = self._commit_and_capture()
+        self.assertIn("v1/head.json", captured["uploads"])
+        head = json.loads(captured["uploads"]["v1/head.json"])
+        self.assertEqual(head["revision"], manifest["revision"])
+        self.assertEqual(head["format"], manifest["format"])
+        self.assertEqual(head["generated_at"], manifest["generated_at"])
+        self.assertEqual(head["manifest"], "v1/manifest.json")
+        # It is a pointer, not an asset: never listed in the manifest's assets, and kept out of the
+        # retention-tracked `required`/`files` set so it updates on every commit.
+        self.assertNotIn("v1/head.json", files)
+        self.assertNotIn("v1/head.json", captured["required"] or {})
+        self.assertFalse(any(a["path"] == "v1/head.json" for a in manifest["assets"]))
+
+    def test_head_json_is_committed_for_the_private_feed_too(self):
+        _, _, captured = self._commit_and_capture(private=True)
+        self.assertIn("v1/head.json", captured["uploads"])
+
+
 if __name__ == "__main__":
     unittest.main()
