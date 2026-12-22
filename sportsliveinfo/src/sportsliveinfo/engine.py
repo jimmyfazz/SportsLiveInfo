@@ -647,6 +647,7 @@ class Engine:
             chosen = [s for s in options.get("thesportsdb_sports", providers.THESPORTSDB_DEFAULT_SPORTS) if s in providers.THESPORTSDB_SPORTS]
             leagues = [l for l in options.get("thesportsdb_leagues", providers.THESPORTSDB_DEFAULT_LEAGUES)
                        if l in providers.THESPORTSDB_LEAGUES]
+            chosen = [s for s in chosen if s not in rounds.covered_sports(options)]
             for day in self._days(name, previous, today):
                 for sport in chosen:
                     query = urllib.parse.urlencode({"d": day.isoformat(), "s": sport})
@@ -882,6 +883,15 @@ class Engine:
             self.store.job(name, "deferred", f"Provider quota or throttling; retry after {backoff}")
             return None
 
+        extra, read, notes = [], 0, []
+        if name == "thesportsdb":
+            # Complete rounds first (Premier League at the top of the list): the day-by-day requests below would
+            # otherwise use up the source's allowance, as they did on 22 Dec 2026.
+            extra, read, notes = rounds.collect(self, conf, now, daily_limit)
+            extra_observed = utcnow()
+            # What the steady lower-league lane may still ask for today is not spent on the day-by-day requests.
+            daily_limit = max(1, daily_limit - season_rounds.reserve(self.store, conf))
+            plan = rounds.trim_days(self, plan, now, daily_limit)
         planned = {item["scope"] for item in plan}
         cached = set()
         for scope in planned:
@@ -902,12 +912,6 @@ class Engine:
         outside = set()     # dates the provider plan does not cover: not failures, not requested again
         window = None
         deferred = False
-        extra, read, notes = [], 0, []
-        if name == "thesportsdb":
-            # Complete rounds first (Premier League at the top of the list): the day-by-day requests below would
-            # otherwise use up the source's allowance, as they did on 22 Dec 2026.
-            extra, read, notes = rounds.collect(self, conf, now, daily_limit)
-            extra_observed = utcnow()
         for item in plan:
             scope = item["scope"]
             if scope in failed or scope in cached:

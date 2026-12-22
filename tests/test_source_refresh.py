@@ -139,6 +139,8 @@ class SourceRefreshTests(unittest.TestCase):
         saturday = today + timedelta(days=6)
         def fetch(url, headers=None, max_bytes=None, response_headers=None):
             query = dict(p.split("=", 1) for p in url.split("?", 1)[1].split("&"))
+            if "eventsnextleague" in url:                        # 0.3.51: asked first, once a day
+                return json.dumps({"events": [{"dateEvent": saturday.isoformat(), "intRound": "0"}]}).encode()
             if query.get("l") == "5852" and query["d"] == saturday.isoformat():
                 return json.dumps({"events": [{"idEvent": "9001", "strSport": "Rugby", "strLeague": "Nations Championship",
                                                "strHomeTeam": "Ireland Rugby", "strAwayTeam": "South Africa Rugby",
@@ -149,12 +151,13 @@ class SourceRefreshTests(unittest.TestCase):
 
         with patch.object(providers, "fetch", side_effect=fetch) as calls, patch.object(Engine, "_pace"):
             self.assertTrue(self.engine._collect_sport("thesportsdb", conf))
-            self.assertEqual(calls.call_count, 1 + 7)          # Rugby today + the competition on each of 7 days
             urls = [c.args[0] for c in calls.call_args_list]
-            self.assertTrue(all("123/eventsday.php" in u for u in urls))
+            self.assertIn("eventsnextleague.php?id=5852", urls[0])
+            self.assertTrue(all("123/eventsday.php" in u for u in urls[1:]))
+            self.assertEqual(len(urls), 1 + 1 + 2)               # next event, Rugby today, the match day and the day before
             calls.reset_mock()
             self.assertTrue(self.engine._collect_sport("thesportsdb", conf))
-            self.assertEqual(calls.call_count, 2)               # later run: today only (sport + competition)
+            self.assertEqual(calls.call_count, 1)               # later run: the sport today; the competition does not play
         events = self.store.snapshot("sports:thesportsdb")["data"]["events"]
         self.assertEqual([e["id"] for e in events], ["thesportsdb:9001"])
         self.assertEqual(events[0]["start_utc"][:10], saturday.isoformat())

@@ -197,6 +197,18 @@ def due(store, now):
     return _older(store._get(STORE_KEY + "_at"), PASS_EVERY, now) and (store._get(STORE_KEY + "_pause") or "") <= now.isoformat()
 
 
+def reserve(store, conf):
+    """Calls of today's allowance this lane has not used yet; the day-by-day requests leave them alone."""
+    return max(0, DAILY_BUDGET - store.usage().get(COUNTER, 0)) if active(conf) else 0
+
+
+def _say_limit(store, now, notes):
+    """Say once a day that the lane stopped at SportsLiveInfo's own limit; silence looked like a fault on 22 Dec 2026."""
+    if store._get(STORE_KEY + "_limited") != now.date().isoformat():
+        store._put(STORE_KEY + "_limited", now.date().isoformat())
+        notes.append("today's request allowance is used; the rest is read tomorrow")
+
+
 def _read(engine, held, now, stamp, limit):
     """The requests of one pass, into ``held``. Returns (events near today by id, calls, notes)."""
     from .engine import QuotaExhausted, SAFE_ERRORS, _sports_failure      # engine imports this module
@@ -210,10 +222,12 @@ def _read(engine, held, now, stamp, limit):
         league = held[cid] = dict(held.get(cid) or {"rounds": {}})
         try:
             if store.usage().get(SOURCE, 0) >= limit - (KEEP_URGENT if urgent else KEEP_ROUTINE):
-                break                                                     # the rest of the day belongs to the collections
+                _say_limit(store, now, notes)                             # the rest of the day belongs to the collections
+                break
             try:
                 store.increment(COUNTER, DAILY_BUDGET)
             except RuntimeError:
+                _say_limit(store, now, notes)
                 break
             calls += 1
             if number is None:

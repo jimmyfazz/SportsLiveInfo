@@ -282,7 +282,7 @@ SOURCE_NOTES = {
     "openligadb": "Community fixtures for selected German and European competitions. ODbL attribution/share-alike.",
     "football_data": "Free plan: 12 competitions incl. Premier League, Champions League, Championship, World Cup, Euros. 10 calls/min; delayed scores.",
     "api_sports": "One key works across these products. Provider quotas and season access depend on the product and plan.",
-    "thesportsdb": "Free public key 123 (30 requests a minute): today's events for each chosen sport, plus the next 7 days for each chosen competition. The free key returns at most 3 events per request.",
+    "thesportsdb": "Free public key 123 (30 requests a minute): complete rounds first, then today's events for each chosen sport and the next 7 days for each chosen competition that no complete round covers. The free key returns at most 3 events per request.",
     "cricketdata": "Free lifetime plan 100 hits/day. Key travels in the query string (provider requirement); never logged.",
 }
 THESPORTSDB_DEFAULT_SPORTS = ["Soccer", "Rugby", "Cricket", "Motorsport", "Fighting", "Golf", "Darts", "Snooker",
@@ -734,6 +734,9 @@ def decode_xmltv(raw, source, max_expanded=None, max_programmes=100_000, max_cha
         PARSE_GATE.release()
 
 
+_DSTV_MATCH = re.compile(r"^'(.{5,220}?)'\.(?:\s+(LIVE)\b|\s|$)")
+
+
 def _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels):
     if not isinstance(raw, bytes) or not raw:
         raise ValueError("Empty XMLTV input")
@@ -777,15 +780,22 @@ def _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels):
                     title = (title_node.text or "").strip() if title_node is not None else ""
                     if not title or end <= start:
                         raise ValueError("Incomplete programme")
+                    subtitle, live = (node.findtext("sub-title") or "").strip(), node.find("live") is not None
+                    if source == "mjh_dstv_za" and not subtitle:
+                        # DStv shortens titles ("PL 26/27: Chelsea v A Villa") and writes the match in full, and "LIVE",
+                        # at the start of the description. Only those two facts are read; the description is not kept.
+                        full = _DSTV_MATCH.match((node.findtext("desc") or "").strip())
+                        if full:
+                            subtitle, live = full.group(1), live or bool(full.group(2))
                     programmes.append({
                         "channel_id": node.get("channel", "")[:180],
                         "start_utc": start, "end_utc": end,
                         "title": title[:240],
-                        "subtitle": (node.findtext("sub-title") or "").strip()[:240],
+                        "subtitle": subtitle[:240],
                         "description": "",     # never used downstream; not kept (audit C4: slim records)
                         "categories": [cat.text.strip()[:60] for cat in node.findall("category")
                                        if cat.text and cat.text.strip()][:5],
-                        "is_live": node.find("live") is not None,
+                        "is_live": live,
                         "is_repeat": node.find("previously-shown") is not None,
                         "is_premiere": node.find("premiere") is not None,
                         "episode_num": (node.findtext("episode-num") or "").strip()[:40],

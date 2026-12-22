@@ -608,6 +608,38 @@
     {
      "pattern": "^now ?hk (golf|spotv)\\b",
      "replacement": "now \\1"
+    },
+    {
+     "pattern": "^now premier sports (\\d)$",
+     "replacement": "now sports premier league \\1"
+    }
+   ],
+   "MY": [
+    {
+     "pattern": "^(?:astro )?arena bola( \\d)?$",
+     "replacement": "arena bola\\1"
+    }
+   ],
+   "AFRICA": [
+    {
+     "pattern": "^super ?sport ",
+     "replacement": "ss "
+    },
+    {
+     "pattern": "^(?:super ?sport|ss) (?:epl|pl)$",
+     "replacement": "ss premier league"
+    },
+    {
+     "pattern": "^(?:super ?sport|ss) laliga$",
+     "replacement": "ss la liga"
+    },
+    {
+     "pattern": "^(?:super ?sport|ss) motorsports$",
+     "replacement": "ss motorsport"
+    },
+    {
+     "pattern": "^(?:super ?sport|ss) maximo 1$",
+     "replacement": "ss maximo"
     }
    ],
    "GB": [

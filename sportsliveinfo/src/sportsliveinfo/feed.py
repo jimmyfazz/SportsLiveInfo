@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, providers, season_fixtures, season_rounds, standings, taxonomy, teams, venue_art
+from . import __version__, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, providers, season_fixtures, season_rounds, standings, taxonomy, teams, venue_art
 from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -568,6 +568,10 @@ def channels_document():
                                 "nation is its own candidate (coverage 'regional', parent_channel_id)",
         },
         "source_crosswalk": crosswalk,
+        # One club's own channel, read from its name (contract 4.0d); and which channels only carry single events.
+        "club_channels": club_channels.document(),
+        "event_channels": {"category_pattern": coverage._EVENT_SECTION.pattern, "name_pattern": coverage._EVENT_NAME.pattern,
+                           "pattern_syntax": "java/ecmascript regex, find() ignoring case; either one marks an event channel"},
         "families": [{"id": fid, "label": label, "pattern": pattern, "pattern_syntax": "java/ecmascript regex, find() on normalised name"}
                      for fid, label, pattern in CHANNEL_FAMILIES],
         "matching_rules": {

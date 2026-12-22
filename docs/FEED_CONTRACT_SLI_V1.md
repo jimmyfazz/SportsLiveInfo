@@ -3,7 +3,7 @@
 > **Current documentation context — reviewed 21 November 2026.** SportsLiveInfo 0.3.28 (657 tests pass) implements this contract. Current source/test evidence and open deployment gates are centralized in CURRENT_STATUS; historical version receipts elsewhere are not current pass claims.
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](CURRENT_STATUS.md).
 
-**Status:** 0.3.50 (`sli/1.7` with scores; `sli/1.6` without) is the source baseline. The opt-in browse foundation is `sli/1.8`; `publish_sports_browse` defaults false pending receiver compatibility acceptance. KIPTV/B1G device acceptance remains unverified.
+**Status:** 0.3.51 (`sli/1.7` with scores; `sli/1.6` without) is the source baseline. The opt-in browse foundation is `sli/1.8`; `publish_sports_browse` defaults false pending receiver compatibility acceptance. KIPTV/B1G device acceptance remains unverified.
 **Current minor version: `sli/1.8` when browse publication is explicitly enabled; otherwise `sli/1.7` with score sources approved, or `sli/1.6` without scores.** 1.6 added honest live state, an optional `live` asset, tiered day assets and guide-corroborated broadcast links (§4.2); 1.7 adds scores (§4.4); 1.8 adds the optional sports catalogue and all-candidate day browse assets (§4.7). Later additive fields without a minor bump: history and display state (§4.5), standings, channel hints, event metadata and `feature_rank`, asset parts (§2.1), `refresh.collected_at` (§3), and published-window/detail coverage (§3). Browse capabilities/assets and participant/competition IDs appear only when `publish_sports_browse` is enabled.
 **Supersedes** the proposed layout in `FEED_CONTRACTS_AND_PUBLICATION.md` §3 for asset paths and versioning. The rights, state-machine and safety rules there remain in force.
 
@@ -178,6 +178,18 @@ The reference is `coverage.reconcile_channel`; the cases are `reconcile-cases.js
 2. **Exact id first, then the folded id** (`guide.fold_id`): the part before the two-letter country, lower case, letters and digits only, "+" as "plus", a trailing separate HD/FHD/SD word dropped; the country must be equal. Ids with `@feed`, UUIDs and numbers are never folded. When both the id and the name carry a number, the last numbers must be equal.
 3. **Name against id.** When the name resolves with high confidence to another service than the id, and the id does not read like the name (`id_agrees_with_name`), use the name's service and not the id (`name_over_id`).
 4. **Curated names** (`dictionary.registry_service`): when the dictionary has no answer, or only a foreign channel shown in that market, use `channels.services` by market and name, then the same after the market's `aliases`, then both ignoring spaces ("ESPN 2" is "ESPN2") when only one service has that spelling. `channels` carries `aliases` and `bare_market_codes` too, so a reader can name playlist channels without the large dictionary; it must reproduce `service-name-cases.json`. "beIN Sports 1" in Singapore is never Malaysia's or Qatar's.
+
+### 4.0d Club channels and event channels (since 0.3.51; on the TV only)
+
+The rules are data in the `channels` asset (`club_channels`, `event_channels`; optional). The reference is `club_channels.py`; the cases are `club-cases.json`. Playlist names never leave the TV.
+
+1. **Order.** Manual mapping, then a match in the channel's name (§4.0b), then the club rule, then §4.0c. A club channel is never matched by its guide id: five of 104 clubs in a real playlist carried another club's id.
+2. **Read the club** (`club_of`). The first `rules[].pattern` found in the provider name wins; group 1 is the club. Remove each `strip` pattern until nothing changes; join dotted initials ("A.F.C" is "AFC"). Text ending in a number, or naming two sides, is not a club. The spellings are the normalised text and the same without club affixes (FC, AFC, CF…).
+3. **Find its match** (`next_match`). An event fits when its `competition_id` is in the rule's `competitions` and one spelling equals, as a whole, a `match_names.sides` spelling of exactly one side. Skip women's sides (women, ladies, WFC, WSL) and finished, postponed or cancelled events. Take the earliest event that has not passed its expected end and starts within 8 days. It is "now" from `opens_before_minutes` before the start, otherwise "later".
+4. **What it proves.** The name says whose channel it is, not that the match will be shown. Label it "club channel", list it after every confirmed channel, never call it confirmed or live, and do not let it change `binds`, `confirmed_in`, `uk_tv` or `broadcast_gap`.
+5. **Event channels.** A channel whose section matches `event_channels.category_pattern` or whose name matches `event_channels.name_pattern` carries single events. With no match in its name it is waiting for one: show "No event now", not "unknown", and offer it for no match.
+
+`channels.services` has a new `market` value, `AFRICA` (DStv and SuperSport, ids `za.…`): provider sections group these channels by region. `confirmed_in` for them is `ZA`.
 
 ### 4.1 Using the identity graph (B1G reader)
 

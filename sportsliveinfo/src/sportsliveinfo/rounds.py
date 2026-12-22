@@ -128,6 +128,52 @@ def due(entry, now):
         return True
 
 
+# Whole-sport day requests return three matches from anywhere in the world (22 Dec 2026: three Highland League matches
+# for "Soccer"). They add nothing to a sport whose main competitions are read as complete rounds.
+SPORT_OF = {"football": "Soccer", "rugby union": "Rugby", "rugby league": "Rugby", "cricket": "Cricket",
+            "american football": "American Football", "ice hockey": "Ice Hockey", "basketball": "Basketball"}
+NEXT_KEY = "thesportsdb_next"
+NEXT_REFRESH = timedelta(hours=20)
+
+
+def covered_sports(options):
+    """TheSportsDB sport names that complete rounds already cover."""
+    return {SPORT_OF[COMPETITIONS[league][0].split(" ·")[0].lower()] for league in selected(options)}
+
+
+def trim_days(engine, plan, now, limit):
+    """The day-by-day plan without days before a competition's next event. One request per competition and day replaces
+    up to seven that would come back empty; when that request fails the days are asked for as before."""
+    from .engine import QuotaExhausted, SAFE_ERRORS                    # engine imports this module
+    store, today = engine.store, now.date()
+    known = dict(store._get(NEXT_KEY) or {})
+    leagues = list(dict.fromkeys(item["scope"].split("|league:")[1] for item in plan if "|league:" in item["scope"]))
+    for league in leagues:
+        entry = known.get(league) or {}
+        if entry.get("at", "") > (now - NEXT_REFRESH).isoformat() and (entry.get("next") or "9999") >= today.isoformat():
+            continue
+        known.pop(league, None)
+        try:
+            pointers = engine._patient_request("thesportsdb", {"url": _url("eventsnextleague.php", id=league), "headers": {},
+                                                              "decode": decode_pointer, "max_bytes": MAX_BYTES}, limit)
+        except QuotaExhausted:
+            break
+        except SAFE_ERRORS as exc:
+            if providers.out_of_time() or getattr(exc, "status", None) == 429:
+                break
+            continue
+        known[league] = {"at": now.isoformat(), "next": min((day.isoformat() for _, _, day in pointers), default=None)}
+    store._put(NEXT_KEY, known)
+
+    def wanted(item):
+        day, _, league = item["scope"].partition("|league:")
+        entry = known.get(league)
+        # From the day before: an event under way is no longer the "next" one.
+        return (not league or entry is None or bool(entry["next"])
+                and date.fromisoformat(day) >= date.fromisoformat(entry["next"]) - timedelta(days=1))
+    return [item for item in plan if wanted(item)]
+
+
 def selected(options):
     chosen = options.get("thesportsdb_rounds", list(COMPETITIONS))
     return [league for league in COMPETITIONS if league in chosen]
