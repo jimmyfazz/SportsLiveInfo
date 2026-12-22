@@ -144,8 +144,8 @@ def collect(engine, conf, now, daily_limit):
             store.increment(COUNTER, DAILY_BUDGET)
         except RuntimeError:
             raise QuotaExhausted("round budget used") from None
-        return engine._request("thesportsdb", {"url": url, "headers": {}, "decode": decode, "max_bytes": MAX_BYTES},
-                               daily_limit)
+        return engine._patient_request("thesportsdb", {"url": url, "headers": {}, "decode": decode, "max_bytes": MAX_BYTES},
+                                       daily_limit)
 
     def round_events(league, number, season):
         return call(_url("eventsround.php", id=league, r=number, s=season), providers.thesportsdb_events)

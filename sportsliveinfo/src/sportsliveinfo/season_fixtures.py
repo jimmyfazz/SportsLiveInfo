@@ -239,6 +239,7 @@ def collect(engine, conf, now=None):
     summary = "%d calls; %d of %d competitions held, %d matches" % (
         calls, len(held), len(COMPETITIONS), sum(len(doc["matches"]) for doc in held.values()))
     store.job("fixtures", "partial" if notes else "ok", summary + ("; " + "; ".join(notes[:3]) if notes else ""))
+    engine._log_job("fixtures")
     return summary
 
 

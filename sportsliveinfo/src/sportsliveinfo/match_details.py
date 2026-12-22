@@ -372,6 +372,7 @@ def collect(engine, now=None):
     _save(store, held, now)
     store.job("match_details", "partial" if notes else "ok", "%d calls; %d of %d due matches changed%s" % (
         calls, changed, len(due), "; " + "; ".join(notes[:3]) if notes else ""))
+    engine._log_job("match_details")
     return changed
 
 

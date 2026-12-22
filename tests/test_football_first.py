@@ -106,6 +106,44 @@ class RoundTests(Case):
         _, read, notes = self.collect(lambda url: providers.UpstreamHTTPError(500) if "4397" in url else self.FULL[:1], failing)
         self.assertEqual((read, len(notes)), (1, 1))
 
+    def test_a_per_minute_limit_is_waited_out_and_nothing_is_lost(self):
+        waits, refusals = [], [providers.UpstreamHTTPError(429), providers.UpstreamHTTPError(429, "70")]
+        self.engine._sleep = waits.append
+
+        def answer(url):
+            if "r=21&" in url and refusals:
+                return refusals.pop(0)
+            return self.FULL[:1] if "next" in url else self.FULL if "r=21&" in url else []
+        events, read, notes = self.collect(answer, self.options("4396"))
+        self.assertEqual((len(events), read, notes, len(waits)), (12, 1, [], 2))
+        self.assertTrue(all(65 <= wait <= 70 for wait in waits), waits)
+        self.assertFalse(self.store._get("sports_backoff:thesportsdb"))
+
+    def test_a_long_or_lasting_limit_still_stops_the_source(self):
+        for refusal, expected in ((providers.UpstreamHTTPError(429, "3600"), 0), (providers.UpstreamHTTPError(429), 2)):
+            waits = []
+            self.engine._sleep = waits.append
+            self.store._put("sports_backoff:thesportsdb", None)
+            _, read, notes = self.collect(lambda url: refusal, self.options("4396", "4397"))
+            self.assertEqual((read, len(notes), len(waits)), (0, 1, expected))
+            self.assertTrue(self.store._get("sports_backoff:thesportsdb"))
+
+    def test_the_day_requests_wait_too_and_the_result_is_logged(self):
+        self.store.configure({"setup_complete": True, "options": {
+            "thesportsdb_sports": ["Soccer"], "thesportsdb_leagues": [], "thesportsdb_rounds": ["4396"]}})
+        waits, refusals = [], [providers.UpstreamHTTPError(429)]
+        self.engine._sleep = waits.append
+
+        def fetch(url, headers=None, max_bytes=0, response_headers=None):
+            if refusals:
+                raise refusals.pop()
+            return json.dumps({"events": self.FULL[:1] if "next" in url else self.FULL if "r=21&" in url else []}).encode()
+        with patch.object(providers, "fetch", side_effect=fetch), self.assertLogs("sportsliveinfo", "INFO") as logs, \
+                patch.object(rounds, "keep", side_effect=lambda events, today: events):
+            self.assertTrue(self.engine._collect_sport("thesportsdb", self.store.config()))
+        self.assertEqual(len(waits), 1)
+        self.assertIn("1 competitions read as full rounds (12 fixtures)", logs.output[-1])
+
     def test_leagues_keep_their_identity_whatever_country_name_the_source_uses(self):
         for league, name, sport, country, expected in (
                 ("4391", "NFL", "American Football", "United States", "american_football.nfl"),

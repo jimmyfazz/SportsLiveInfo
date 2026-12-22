@@ -35,6 +35,9 @@ PACING = {"thesportsdb": 2.1, "football_data": 6.5, "highlightly": 1.0, "openbox
           **{n: 6.1 for n in providers.SPORTS if n.startswith("api_sports")}}
 # TheSportsDB: whole-sport day requests cover today only (the free key returns 3 events per request, so later days
 # added little); the week ahead comes from per-competition requests (providers.THESPORTSDB_LEAGUES).
+# Waits after a per-minute limit (TheSportsDB), and the longest one worth sitting out inside a collection.
+RATE_LIMIT_WAITS = (65, 65)
+RATE_LIMIT_LONGEST = 120
 HISTORY_DAYS = 1                 # London days before today kept for the history asset (contract §4.5)
 SNAPSHOT_RETENTION_DAYS = 3     # source records older than this are dropped (yesterday and the day before stay)
 DAY_HORIZON = {**{n: 7 for n in providers.SPORTS if n.startswith("api_sports")},
@@ -393,6 +396,7 @@ class Engine:
         self._busy = threading.Lock()
         self._scheduler_stop = threading.Event()
         self._last_call = {}
+        self._sleep = time.sleep
         self._pace_lock = threading.Lock()
         self._publish_lock = threading.Lock()
         self._tls = threading.local()
@@ -791,6 +795,26 @@ class Engine:
                     raw = json.dumps(payload).encode()
         return item["decode"](raw)
 
+    def _patient_request(self, name, item, limit):
+        """``_request`` that waits out a short per-minute limit instead of abandoning the whole run (0.3.47).
+
+        TheSportsDB's free key is limited per minute and per home address, which TVs in the same home may share. A 429
+        there clears within a minute or two; giving up lost every full round until the next scheduled collection.
+        """
+        for wait in RATE_LIMIT_WAITS:
+            try:
+                return self._request(name, item, limit)
+            except providers.UpstreamHTTPError as exc:
+                if exc.status != 429:
+                    raise
+                asked = (_retry_time(exc, datetime.now(timezone.utc)) - datetime.now(timezone.utc)).total_seconds()
+                if exc.retry_after and asked > RATE_LIMIT_LONGEST:
+                    raise
+                pause = max(wait, asked) if exc.retry_after else wait
+                LOGGER.info("%s: per-minute limit reached; continuing in %d s", name, pause)
+                self._sleep(pause)
+        return self._request(name, item, limit)
+
     def _check_sport_backoff(self, name):
         retry = self.store._get("sports_backoff:" + name) or ""
         if retry > datetime.now(timezone.utc).isoformat():
@@ -811,7 +835,15 @@ class Engine:
 
     def _collect_sport(self, name, conf):
         with providers.deadline_scope(providers.SOURCE_DEADLINE):
-            return self._collect_sport_run(name, conf)
+            result = self._collect_sport_run(name, conf)
+        self._log_job(name)
+        return result
+
+    def _log_job(self, name):
+        """Repeat a source's own result (already free of keys and addresses) in the App log."""
+        row = next(iter(self.store.recent_jobs(1, provider=name)), None)
+        if row:
+            LOGGER.info("%s: %s - %s", name, row["state"], row["details"])
 
     def _collect_sport_run(self, name, conf):
         _, _, key_name, daily_limit = providers.SPORTS[name]
@@ -858,7 +890,8 @@ class Engine:
                 outside.add(scope)
                 continue
             try:
-                rows = self._request(name, item, daily_limit)
+                request = self._patient_request if name == "thesportsdb" else self._request
+                rows = request(name, item, daily_limit)
                 observed = utcnow()      # contract sli/1.6 §1: when this status was read from the source
                 stamped = []
                 for row in rows:
