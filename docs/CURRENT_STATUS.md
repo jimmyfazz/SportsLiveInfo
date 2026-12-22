@@ -1,6 +1,13 @@
 # Current implementation and verification status
 
-**22 December 2026 · 0.3.44 prepared (branch `release/0.3.44`, not deployed).** Home Assistant runs **0.3.43** (read from Supervisor on 22 Dec: started, no update pending, **auto-update on**), so merging the version bump deploys it; back up the App first. 0.3.44 contains PRs #82 to #86: `head.json`, `broadcast_gap`, `slot_hint` on every event with a confirmed start, and the publish-gate fix. Entries below that say 0.3.38 or 0.3.37 is installed are history.
+**22 December 2026 · 0.3.45 prepared (`claude/sli-football-first`, not deployed). Home Assistant runs 0.3.44**, installed 22 Dec 08:10 UTC after App backup `d71cf3f8`; merging the version bump deploys it. **Owner priority: Premier League and Champions League, then other UK football, then Europe, then other sports.**
+
+- **Measured with the real pipeline on 22 Dec's fixtures and six UK guides:** all 10 upcoming Premier League matches have a ground, both badges and a UK television answer (before: no grounds or badges); Boxing Day rugby and the televised League One and Scottish Premiership matches are present (before: absent).
+- **Verified live:** the TheSportsDB round collector (Premier League, Champions League, EFL Cup, NBA, World Test Championship). **NOT RUN:** the football-data.org season request (needs the owner's key), the 10-minute live cadence, the App image build, TV readers.
+- **After deployment, check:** Scheduler page "Last pass" for season fixtures; TheSportsDB result says "competitions read as full rounds"; `fixtures:football.premier_league` in the next manifest; TheSportsDB calls stay under 200 a day.
+- **Next:** the KIPTV rebuild must read `match_names`, `uk_tv` and `fixtures:*`; the kick-off changes of the festive period should be watched.
+
+**22 December 2026 · 0.3.44 (deployed 22 Dec 08:10 UTC).** Before it Home Assistant ran **0.3.43** (read from Supervisor on 22 Dec: started, no update pending, **auto-update on**), so merging the version bump deploys it; back up the App first. 0.3.44 contains PRs #82 to #86: `head.json`, `broadcast_gap`, `slot_hint` on every event with a confirmed start, and the publish-gate fix. Entries below that say 0.3.38 or 0.3.37 is installed are history.
 
 - **Why it matters:** the regression gate refused every automatic public publish on the evening of 21 Dec (`bindings fell from 41 to 19`, 20:26 to 23:26 UTC in the App log) although no upcoming link was lost. Feed history shows gaps of 7.5 to 21 hours ending just after London midnight on 8, 9, 10, 14, 20 and 21 Dec. Logs exist only for 21 Dec; the earlier cause is inferred. Until 0.3.44 is installed, **Publishing > Publish feed now** clears a refusal.
 - **After deployment, check:** version and `Ingress HTTP ready` in the log; the next manifest and `v1/head.json` carry the same `revision`; `slot_hint` and `broadcast_gap` appear in the day assets; no refusal on the first busy evening.

@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import __version__, coverage, dictionary, feed, health, linking, metadata, providers, standings, taxonomy
+from . import __version__, coverage, dictionary, feed, health, linking, metadata, providers, rounds, standings, taxonomy
 from .storage import utcnow
 
 LOGGER = logging.getLogger(__name__)
@@ -373,6 +373,7 @@ class UI(BaseHTTPRequestHandler):
         if action == "options":
             sports = [s for s in form.get("tsdb", []) if s in providers.THESPORTSDB_SPORTS]
             competitions = [c for c in form.get("tsdbl", []) if c in providers.THESPORTSDB_LEAGUES]
+            full_rounds = [c for c in form.get("tsdbr", []) if c in rounds.COMPETITIONS]
             leagues = [l for l in form.get("old", []) if l in providers.OPENLIGADB_LEAGUES]
             highlightly_sports = [s for s in form.get("highlightly_sports", [])
                                   if s in providers.HIGHLIGHTLY_IMPLEMENTED_SPORTS]
@@ -385,6 +386,7 @@ class UI(BaseHTTPRequestHandler):
             if "football" in highlightly_sports and not highlightly_leagues:
                 raise ValueError("Choose at least one Highlightly football competition")
             self.store.configure({"options": {"thesportsdb_sports": sports, "thesportsdb_leagues": competitions,
+                                              "thesportsdb_rounds": full_rounds,
                                               "openligadb_leagues": leagues,
                                               "highlightly_sports": highlightly_sports,
                                               "highlightly_leagues": highlightly_leagues}})
@@ -508,7 +510,8 @@ class UI(BaseHTTPRequestHandler):
             return "scheduler", "Live status lane %s" % ("switched on" if enabled else "switched off")
         if action == "standings":
             enabled = value("enabled") == "on"
-            self.store.configure({"publish_standings": enabled, "standings_api_sports": value("api_sports") == "on"})
+            self.store.configure({"publish_standings": enabled, "standings_api_sports": value("api_sports") == "on",
+                                  "publish_fixtures": value("fixtures") == "on"})
             return "scheduler", "League tables %s" % ("switched on" if enabled else "switched off")
         if action == "finish":
             self.store.configure({"setup_complete": True})
@@ -736,6 +739,11 @@ class UI(BaseHTTPRequestHandler):
         chosen_competitions = set(options.get("thesportsdb_leagues", providers.THESPORTSDB_DEFAULT_LEAGUES))
         option_form = '<h3>TheSportsDB sports (today, one call per sport)</h3><div class="formrow">'
         option_form += ''.join('<label class="inline"><input type="checkbox" name="tsdb" value="%s" %s> %s</label>' % (e(s), "checked" if s in chosen_sports else "", e(s)) for s in providers.THESPORTSDB_SPORTS)
+        chosen_rounds = set(options.get("thesportsdb_rounds", list(rounds.COMPETITIONS)))
+        option_form += ('</div><h3>TheSportsDB complete rounds (every match of the current and next round, in this order)</h3>'
+                        '<div class="formrow">')
+        option_form += ''.join('<label><input type="checkbox" name="tsdbr" value="%s" %s> %s</label>' % (
+            e(c), "checked" if c in chosen_rounds else "", e(label)) for c, (label, _) in rounds.COMPETITIONS.items())
         option_form += ('</div><h3>TheSportsDB competitions (the next %d days, one call per competition per day, once a day)</h3>'
                         '<div class="formrow">' % providers.THESPORTSDB_LEAGUE_DAYS)
         option_form += ''.join('<label><input type="checkbox" name="tsdbl" value="%s" %s> %s</label>' % (e(c), "checked" if c in chosen_competitions else "", e(label)) for c, (label, _) in providers.THESPORTSDB_LEAGUES.items())
@@ -2462,7 +2470,7 @@ class UI(BaseHTTPRequestHandler):
 
     def _standings_card(self, config):
         """League tables (feed asset ``standings``): kill switch, optional API-Sports source, budgets and last pass."""
-        from . import standings
+        from . import season_fixtures, standings
         on = standings.enabled(config)
         usage = self.store.usage()
         last = (self.store.recent_jobs(1, provider="standings") or [{}])[0]
@@ -2472,6 +2480,12 @@ class UI(BaseHTTPRequestHandler):
                 '<button type="submit">Save</button>' % ("checked" if on else "",
                                                           "checked" if config.get("standings_api_sports") else "",
                                                           standings.AS_DAILY_BUDGET))
+        fixtures_last = (self.store.recent_jobs(1, provider="fixtures") or [{}])[0]
+        form = form.replace('<button type="submit">', '<label><input type="checkbox" name="fixtures" value="on" %s> Publish season '
+                            'fixtures and results (Premier League, Champions League and Championship daily, other leagues every '
+                            '3 days; at most %d football-data.org calls a day). Last pass: %s · %s</label><button type="submit">' % (
+                                "checked" if season_fixtures.enabled(config) else "", season_fixtures.DAILY_BUDGET,
+                                e(when(fixtures_last.get("time"))), e(fixtures_last.get("details") or "not run yet")), 1)
         return ('<section class="card" style="margin-top:16px"><h3>League tables</h3><p>Once a day (first refresh of the '
                 'London day) SportsLiveInfo reads each supported league table from football-data.org (needs its key and '
                 'the source enabled): at most %d calls a day, always leaving %d of its daily calls for fixtures. Tables '

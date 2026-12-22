@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sli.fixtures/1",
+  "title": "Season fixtures and results of one competition (optional asset kind 'fixtures:<competition_id>', capability 'season_fixtures')",
+  "description": "Every fixture to come and every result of the season, ordered by start. Contract 4.8.",
+  "type": "object",
+  "required": [
+    "schema",
+    "competition_id",
+    "competition",
+    "source",
+    "observed_at",
+    "matches"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sli.fixtures/1"
+    },
+    "competition_id": {
+      "type": "string"
+    },
+    "competition": {
+      "type": "string"
+    },
+    "season": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source": {
+      "type": "string"
+    },
+    "observed_at": {
+      "type": "string"
+    },
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "start_utc",
+          "start_precision",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The same id as the event in the day assets when football-data.org is its primary source"
+          },
+          "start_utc": {
+            "type": "string"
+          },
+          "start_precision": {
+            "type": "string",
+            "description": "provisional: the date is known, the kick-off may still move"
+          },
+          "status": {
+            "type": "string"
+          },
+          "matchday": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stage": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "home": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "short": {
+                "type": "string"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "fd:<football-data.org team id>, the same id as standings participant_id"
+              }
+            },
+            "description": "Absent while a knockout side is not known"
+          },
+          "away": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "short": {
+                "type": "string"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "fd:<football-data.org team id>, the same id as standings participant_id"
+              }
+            }
+          },
+          "result": {
+            "enum": [
+              "home",
+              "away",
+              "draw"
+            ],
+            "description": "Who won, extra time and penalties included; only while scores are enabled"
+          },
+          "score": {
+            "type": "object",
+            "required": [
+              "home",
+              "away"
+            ],
+            "properties": {
+              "home": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "away": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "description": "Regular-time results only, only while scores are enabled"
+          }
+        }
+      }
+    }
+  }
+}

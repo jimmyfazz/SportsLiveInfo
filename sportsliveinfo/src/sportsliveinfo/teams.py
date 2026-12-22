@@ -1,0 +1,284 @@
+"""Team names as TV guides write them, and remembered crest references.
+
+``match_names`` lets a thin reader decide whether a guide programme is a given fixture. SportsLiveInfo publishes, per
+event and side, the short list of spellings to look for, already checked for ambiguity against the other events of the
+same slot; the reader only looks for whole words. "Sheff Utd", "Spurs" or "Villa" are decided here, never on the TV.
+
+The nickname table is curated: these are common names of clubs, not taken from any guide. Rules add only mechanical
+variants (affixes dropped, "United" -> "Utd"). Nothing is learned automatically: one wrongly learned name would create
+confident false matches everywhere.
+"""
+import json
+import re
+from datetime import timedelta
+from functools import lru_cache
+from pathlib import Path
+
+from . import linking, metadata, taxonomy
+
+AFFIXES = frozenset({"fc", "afc", "cf", "sc", "ac", "ssc", "as", "fk", "bk", "sv", "vfb", "vfl", "tsg", "rcd", "rc",
+                     "ud", "cd", "ca", "sd", "ogc", "losc", "rfc", "rufc", "rlfc", "cfc", "club", "the", "de", "wfc", "lfc",
+                     "women", "womens", "ladies"})
+# Words that never identify a side by themselves.
+GENERIC = frozenset({"united", "utd", "city", "town", "rovers", "wanderers", "athletic", "county", "albion", "rangers",
+                     "real", "sporting", "racing", "olympique", "borussia", "hotspur", "palace", "forest", "villa",
+                     "women", "ladies", "u21", "u23", "saint", "st", "north", "south", "west", "east", "new", "san",
+                     "los", "las", "bay", "red", "blue", "royal", "union", "dynamo", "inter", "stade"})
+
+# Normalised full name (affixes dropped) -> other spellings guides use. Single generic words are listed only where the
+# word is that club's everyday name ("Villa", "Palace", "Forest", "Rangers"); the slot check removes them when two
+# events could claim them.
+NICKNAMES = {
+    # Premier League and recent members
+    "arsenal": [], "aston villa": ["villa"], "bournemouth": [], "brentford": [],
+    "brighton and hove albion": ["brighton", "brighton and hove", "brighton hove albion"], "burnley": [], "chelsea": [],
+    "crystal palace": ["palace", "c palace"], "everton": [], "fulham": [], "leeds united": ["leeds"],
+    "leicester city": ["leicester"], "liverpool": [], "luton town": ["luton"],
+    "manchester city": ["man city", "man c"], "manchester united": ["man utd", "man united", "man u"],
+    "newcastle united": ["newcastle"], "nottingham forest": ["nottm forest", "nott m forest", "notts forest", "forest", "n forest"],
+    "sheffield united": ["sheff utd", "sheff united", "sheffield utd"], "southampton": ["saints"], "sunderland": [],
+    "tottenham hotspur": ["tottenham", "spurs"], "west ham united": ["west ham"],
+    "wolverhampton wanderers": ["wolves", "wolverhampton"], "ipswich town": ["ipswich"], "hull city": ["hull"],
+    "coventry city": ["coventry"],
+    # EFL
+    "birmingham city": ["birmingham"], "blackburn rovers": ["blackburn"], "bristol city": [], "cardiff city": ["cardiff"],
+    "charlton athletic": ["charlton"], "derby county": ["derby"], "middlesbrough": ["boro"], "millwall": [],
+    "norwich city": ["norwich"], "oxford united": ["oxford", "oxford utd"], "portsmouth": ["pompey"],
+    "preston north end": ["preston", "pne"], "queens park rangers": ["qpr"],
+    "sheffield wednesday": ["sheff wed", "sheff wednesday"], "stoke city": ["stoke"], "swansea city": ["swansea"],
+    "watford": [], "west bromwich albion": ["west brom", "wba"], "wrexham": [], "bolton wanderers": ["bolton"],
+    "barnsley": [], "blackpool": [], "bradford city": ["bradford"], "burton albion": ["burton"], "cambridge united": ["cambridge", "cambridge utd"],
+    "exeter city": ["exeter"], "huddersfield town": ["huddersfield"], "leyton orient": ["orient"], "lincoln city": ["lincoln"],
+    "mansfield town": ["mansfield"], "northampton town": ["northampton"], "peterborough united": ["peterborough", "peterboro"],
+    "plymouth argyle": ["plymouth"], "port vale": [], "reading": [], "rotherham united": ["rotherham"],
+    "stockport county": ["stockport"], "wigan athletic": ["wigan"], "wycombe wanderers": ["wycombe"],
+    "wimbledon": ["afc wimbledon"], "accrington stanley": ["accrington"], "barnet": [], "barrow": [],
+    "bristol rovers": [], "bromley": [], "cheltenham town": ["cheltenham"], "chesterfield": [], "colchester united": ["colchester"],
+    "crawley town": ["crawley"], "crewe alexandra": ["crewe"], "doncaster rovers": ["doncaster"], "fleetwood town": ["fleetwood"],
+    "gillingham": [], "grimsby town": ["grimsby"], "harrogate town": ["harrogate"], "milton keynes dons": ["mk dons"],
+    "mk dons": ["milton keynes dons"], "morecambe": [], "newport county": ["newport"], "notts county": [], "oldham athletic": ["oldham"],
+    "salford city": ["salford"], "shrewsbury town": ["shrewsbury"], "swindon town": ["swindon"], "tranmere rovers": ["tranmere"],
+    "walsall": [], "carlisle united": ["carlisle"], "york city": ["york"], "rochdale": [], "southend united": ["southend"],
+    # Scotland
+    "aberdeen": [], "celtic": [], "dundee": [], "dundee united": ["dundee utd"], "falkirk": [],
+    "heart of midlothian": ["hearts"], "hibernian": ["hibs"], "kilmarnock": ["killie"], "livingston": [], "motherwell": [],
+    "rangers": ["glasgow rangers"], "st johnstone": ["saint johnstone"], "st mirren": ["saint mirren"], "ross county": [],
+    "partick thistle": ["partick"], "inverness caledonian thistle": ["inverness", "inverness ct"],
+    # Europe
+    "real madrid": ["r madrid"], "barcelona": ["barca"], "atletico madrid": ["atletico", "atl madrid", "atletico de madrid"],
+    "club atletico de madrid": ["atletico madrid", "atletico", "atl madrid"], "atletico de madrid": ["atletico madrid", "atletico"],
+    "athletic bilbao": ["athletic club", "bilbao"], "athletic": ["athletic bilbao", "athletic club"], "real sociedad": ["sociedad"],
+    "real betis": ["betis"], "real betis balompie": ["real betis", "betis"], "sevilla": ["seville"], "villarreal": [], "valencia": [],
+    "bayern munchen": ["bayern munich", "bayern"], "bayern munich": ["bayern", "bayern munchen"],
+    "borussia dortmund": ["dortmund", "bvb"], "bayer 04 leverkusen": ["bayer leverkusen", "leverkusen"], "bayer leverkusen": ["leverkusen"],
+    "rb leipzig": ["leipzig"], "eintracht frankfurt": ["frankfurt"], "borussia monchengladbach": ["monchengladbach", "gladbach"],
+    "stuttgart": ["vfb stuttgart"], "inter": ["inter milan", "internazionale"], "internazionale milano": ["inter milan", "inter", "internazionale"],
+    "inter milan": ["inter", "internazionale"], "milan": ["ac milan"], "ac milan": ["milan"], "juventus": ["juve"], "napoli": [], "roma": ["as roma"],
+    "lazio": [], "atalanta": [], "paris saint germain": ["psg", "paris sg", "paris st germain"], "olympique de marseille": ["marseille"],
+    "olympique marseille": ["marseille"], "marseille": [], "olympique lyonnais": ["lyon"], "lyon": [], "monaco": ["as monaco"],
+    "lille": ["losc lille"], "ajax": [], "psv": ["psv eindhoven"], "psv eindhoven": ["psv"], "feyenoord": [], "benfica": [], "porto": [],
+    "sporting clube de portugal": ["sporting lisbon", "sporting cp", "sporting"], "sporting cp": ["sporting lisbon", "sporting"],
+    "brugge": ["club brugge", "bruges"], "galatasaray": [], "fenerbahce": [], "olympiacos": ["olympiakos"], "olympiakos": ["olympiacos"],
+    "kobenhavn": ["copenhagen", "fc copenhagen"], "copenhagen": ["fc kobenhavn"], "bodo glimt": ["bodo"], "slavia praha": ["slavia prague"],
+    "sparta praha": ["sparta prague"], "koln": ["cologne"], "monchengladbach": ["gladbach"], "crvena zvezda": ["red star belgrade"], "qarabag": [], "union saint gilloise": ["union sg"],
+}
+
+# A programme with one of these words is a different match or not live, unless the fixture's own names contain it.
+EXCLUDE = ("women", "womens", "ladies", "wfc", "u18", "u19", "u20", "u21", "u23", "under 21", "under 18", "youth",
+           "academy", "reserves", "legends", "highlights", "replay", "repeat", "classic", "rewind", "preview", "review",
+           "build up", "countdown", "goal rush", "radio", "commentary")
+_WOMEN = re.compile(r"\b(?:women|womens|ladies|wfc|wsl)\b")
+_TWO_WORD_NICKNAMES = ("maple leafs", "red wings", "blue jackets", "golden knights", "trail blazers", "red sox", "white sox",
+                       "blue jays")
+_UTD = (("united", "utd"), ("athletic", "ath"))
+SLOT = timedelta(hours=2)
+MAX_NAMES = 8
+
+
+def norm(text):
+    return taxonomy.norm(text)
+
+
+_LETTERS = str.maketrans({"ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ß": "ss", "æ": "ae", "Æ": "AE",
+                          "œ": "oe", "Œ": "OE", "ı": "i"})
+
+
+def plain(text):
+    """Letters that accent stripping leaves alone, written the way English guides do (Bodø -> Bodo)."""
+    return str(text or "").translate(_LETTERS)
+
+
+def core(name):
+    """Normalised name without club affixes ("AFC Bournemouth" -> "bournemouth"); never empty for a real name."""
+    words = norm(name).split()
+    kept = [w for w in words if w not in AFFIXES and not re.fullmatch(r"1|(?:18|19|20)\d\d", w)]
+    return " ".join(kept or words)
+
+
+def side_names(name, short=None, sport=None):
+    """Spellings of one side, longest first. Never a lone generic word unless it is that club's everyday name."""
+    raw, name, short = norm(name), plain(name), plain(short)
+    full = norm(name)
+    if not full or full in metadata._PLACEHOLDER:
+        return []
+    base = core(name)
+    curated = NICKNAMES.get(base) or NICKNAMES.get(full) or []
+    out = [full, base, raw] + [norm(n) for n in curated]
+    if short:
+        out += [norm(short), core(short)]
+        out += [norm(n) for n in NICKNAMES.get(core(short)) or []]
+    for value in list(out):
+        for word, abbreviation in _UTD:
+            if re.search(r"\b%s$" % word, value):
+                out.append(re.sub(r"\b%s$" % word, abbreviation, value))
+    if sport in metadata._INDIVIDUAL_SPORTS:
+        out.append(norm(metadata._surname(name)))
+    if sport in linking._US_SPORTS and len(full.split()) > 1:
+        # "Toronto at Detroit": North American listings name the city or the nickname alone.
+        cut = 2 if full.endswith(_TWO_WORD_NICKNAMES) and len(full.split()) > 2 else 1
+        out += [" ".join(full.split()[:-cut]), " ".join(full.split()[-cut:])]
+    allowed = {norm(n) for n in curated} | {full, base}
+    seen = []
+    for value in out:
+        value = value.strip()
+        if len(value) < 3 or value in seen or (value in GENERIC and value not in allowed):
+            continue
+        seen.append(value)
+    return sorted(seen, key=lambda v: (-len(v), v))[:MAX_NAMES]
+
+
+def match_names(events):
+    """``{event id: {"sides": [[...], [...]], "exclude": [...]}}`` for two-sided events with a confirmed start.
+
+    A spelling that another event starting within SLOT could also claim is dropped from both, so a reader that finds one
+    spelling of each side inside the slot has at most one candidate event."""
+    rows = []
+    for event in events:
+        names = event.get("participants") or []
+        if len(names) != 2 or event.get("start_precision") in linking.UNCONFIRMED_START_PRECISIONS:
+            continue
+        try:
+            start = linking._dt(event["start_utc"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        short = event.get("participants_short") or [None, None]
+        short = short if len(short) == 2 else [None, None]
+        sides = [side_names(n, s, event.get("sport")) for n, s in zip(names, short)]
+        if all(sides):
+            rows.append((start, event, sides))
+    rows.sort(key=lambda row: (row[0], str(row[1]["id"])))
+    claims = {}
+    for index, (_, event, sides) in enumerate(rows):
+        for side, values in enumerate(sides):
+            for value in values:
+                claims.setdefault((event.get("sport"), value), []).append((index, side))
+    out = {}
+    for index, (start, event, sides) in enumerate(rows):
+        kept = []
+        for side, values in enumerate(sides):
+            fullest = values[0]
+            kept.append([value for value in values if value == fullest or not any(
+                other != index and abs(rows[other][0] - start) <= SLOT
+                and value not in (rows[other][2][s][0],) for other, s in claims[(event.get("sport"), value)])
+                and value not in sides[1 - side]])
+        text = " ".join(norm(n) for n in event["participants"]) + " " + norm(event.get("competition"))
+        if _WOMEN.search(text) or event.get("competition_id") in taxonomy._WOMENS_CATEGORIES:
+            text += " women womens ladies wfc"
+        out[event["id"]] = {"sides": kept,
+                            "exclude": [word for word in EXCLUDE if not re.search(r"\b%s\b" % re.escape(word), text)]}
+    return out
+
+
+def programme_matches(sides, exclude, text):
+    """The reader's rule, kept here so the tests and the coverage report use exactly what the contract states."""
+    haystack = " %s " % norm(text)
+    if any(" %s " % word in haystack for word in exclude):
+        return False
+    return all(any(" %s " % name in haystack for name in side) for side in sides)
+
+
+# ---- remembered crest references ---------------------------------------------------------------------------------
+CREST_KEY = "crest_memory"
+CREST_DAYS = 400
+
+
+def _groups():
+    """Every spelling in NICKNAMES -> one representative, so "Brighton" and "Brighton & Hove Albion FC" are one club."""
+    parent = {}
+
+    def find(value):
+        while parent.setdefault(value, value) != value:
+            value = parent[value]
+        return value
+    for base, others in NICKNAMES.items():
+        for other in others:
+            if norm(other) not in GENERIC:
+                parent[find(core(other))] = find(base)
+    return {value: find(value) for value in list(parent)}
+
+
+_GROUP = _groups()
+
+
+def club_key(name):
+    base = core(plain(name))
+    return None if not base or base in metadata._PLACEHOLDER else _GROUP.get(base, base)
+
+
+def _crest_key(event, name):
+    key = club_key(name)
+    if not key:
+        return None
+    women = _WOMEN.search(norm(name) + " " + norm(event.get("competition")))
+    return "%s|%s%s" % (event.get("sport"), key, "|w" if women else "")
+
+
+@lru_cache(maxsize=1)
+def crest_seed():
+    """References SportsLiveInfo's own feed already published for named competitions (Dec 2026): API-Sports id paths,
+    never images. A starting point, so a badge does not wait until a club has played once; newer sightings replace it."""
+    return json.loads((Path(__file__).with_name("crest_seed.json")).read_text(encoding="utf-8"))
+
+
+def remember_crests(memory, events, now):
+    """Update ``{key: {"src","ref","seen","comp"}}`` from events that carry a reference (an id path, never an image)."""
+    stamp, memory = now.date().isoformat(), dict(memory or {})
+    for event in events:
+        names, refs = event.get("participants") or [], event.get("participant_crests")
+        if not isinstance(refs, list) or len(refs) != len(names) or not event.get("competition_id"):
+            continue
+        for name, ref in zip(names, refs):
+            key = _crest_key(event, name)
+            if key and isinstance(ref, dict) and ref.get("src") and ref.get("ref"):
+                old = memory.get(key)
+                if old and old["ref"] != ref["ref"] and old["seen"] == stamp:
+                    memory[key] = dict(old, ambiguous=True)      # two clubs share the name today: use neither
+                elif not (old or {}).get("ambiguous") or old["seen"] != stamp:
+                    memory[key] = {"src": ref["src"], "ref": ref["ref"], "seen": stamp}
+    oldest = (now - timedelta(days=CREST_DAYS)).date().isoformat()
+    return {key: value for key, value in memory.items() if value["seen"] >= oldest}
+
+
+def recall_crests(memory, events):
+    """Fill missing references on events of a named competition. Returns how many events gained one."""
+    filled = 0
+    for event in events:
+        names = event.get("participants") or []
+        if len(names) != 2 or not event.get("competition_id"):
+            continue
+        refs = event.get("participant_crests")
+        refs = list(refs) if isinstance(refs, list) and len(refs) == 2 else [None, None]
+        before = list(refs)
+        for index, name in enumerate(names):
+            if refs[index] is None:
+                key = _crest_key(event, name) or ""
+                known = (memory or {}).get(key) or ({"src": "apisports", "ref": crest_seed()[key]} if key in crest_seed() else None)
+                if known and not known.get("ambiguous"):
+                    refs[index] = {"src": known["src"], "ref": known["ref"]}
+        if refs != before:
+            event["participant_crests"] = refs
+            filled += 1
+    return filled
+
+
+__all__ = ["match_names", "programme_matches", "recall_crests", "remember_crests", "side_names"]

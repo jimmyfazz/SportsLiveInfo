@@ -227,7 +227,11 @@ class TierTests(StoreCase):
         self.assertEqual(tier(competition="Liga Nacional", competition_country="Honduras"), "extra")
         self.assertEqual(tier(competition="Friendlies", competition_country="World", participants=["England", "Japan"]), "core")
         self.assertEqual(tier(sport="tennis", competition="ITF M15 Example"), "extra")      # CA-17: minor tours
-        self.assertEqual(tier(sport="cricket", competition="Ranji Trophy"), "core")
+        self.assertEqual(tier(sport="cricket", competition="Ranji Trophy"), "extra")   # 22 Dec 2026: minor domestic cricket
+        self.assertEqual(tier(sport="cricket", competition="Big Bash League"), "core")
+        shown = dict(broadcast_candidates=[{"canonical_channel_id": "gb.sky.sports.cricket", "channel_identity_method": "registry"}])
+        self.assertEqual(tier(sport="cricket", competition="Ranji Trophy", **shown), "core")       # on UK TV
+        self.assertEqual(tier(competition="Liga Nacional", competition_country="Honduras", **shown), "core")
         self.assertEqual(tier(sport="horse_racing", competition="Kempton"), "core")
         self.assertEqual(tier(sport="boxing", competition="Fight night", title="Main event PPV"), "core")
         self.assertEqual(tier(sport="basketball", competition="NBA", competition_country="USA"), "core")
@@ -557,7 +561,9 @@ class LiveExpiryAndPublishGateTests(LiveLaneBase):
         manifest, _ = feed.build_feed(self.store, now=NOW)
         refresh = manifest["refresh"]
         self.assertEqual(refresh["live_stale_after_minutes"], 70)
-        self.assertEqual(refresh["live_lane"], {"enabled": True, "interval_minutes": 30,
+        self.assertEqual(refresh["live_lane"], {"enabled": True, "interval_minutes": 30, "priority_interval_minutes": 10,
+                                                "priority_competitions": ["football.premier_league",
+                                                                          "football.champions_league"],
                                                 "active_only_while_events_in_play": True,
                                                 "quiet_slots_guard_minutes": 3, "last_run_utc": "2026-11-14T15:30:00Z"})
         self.assertLessEqual(manifest["compatibility"]["min_reader_minor"], 6)

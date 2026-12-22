@@ -241,6 +241,18 @@ def _blackout(event):   # Saturday BLACKOUT_FROM..BLACKOUT_TO, London time
     return local.weekday() == 5 and BLACKOUT_FROM <= (local.hour, local.minute) <= BLACKOUT_TO
 
 
+IRISH_FEED_CHANNELS = ("gb.premier.sports.",)
+
+
+def uk_blackout(event):
+    """True for a Premier League Saturday 3 pm kick-off (London): not shown live in the United Kingdom.
+
+    A prior, so evidence beats it: a Sky or TNT listing that binds still wins (the blackout is lifted now and then). Only
+    ``IRISH_FEED_CHANNELS`` never bind here: Premier Sports 1 has a UK id but carries these games on its Irish service."""
+    return (event.get("competition_id") in BLACKOUT_COMPETITIONS
+            and event.get("start_precision") not in linking.UNCONFIRMED_START_PRECISIONS and _blackout(event))
+
+
 def rights_holder_prior(event, tables=None):
     """Candidate channel ids that usually hold the rights for ``event``'s competition in the owner's market.
 
