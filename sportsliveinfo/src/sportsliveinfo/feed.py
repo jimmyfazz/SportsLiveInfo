@@ -1364,6 +1364,13 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     if live_doc:
         add("live", live_doc, "sli.live/1", False, records=len(live_doc["events"]))
     standings_docs = standings.documents(store, conf, now)
+    if not private:
+        # Public feed: a competition's table is published only when the source it came from is in
+        # publication_approvals, the same approved-source rule events and scores already follow.
+        # Previously standings rode on the publish_standings kill switch alone, so football-data
+        # tables were published publicly with no source approval recorded (a rights gap). The
+        # owner's private feed is personal use and keeps every collected table.
+        standings_docs = [doc for doc in standings_docs if doc.get("source") in approved]
     for doc in standings_docs:
         add("standings:" + doc["competition_id"], doc, "sli.standings/1", False, competition_id=doc["competition_id"],
             records=doc["teams"])

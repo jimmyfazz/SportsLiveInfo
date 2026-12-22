@@ -321,6 +321,12 @@ class CollectTests(CollectionCase):
 
 class FeedTests(CollectionCase):
     def build(self, now=NOW + timedelta(hours=1)):
+        # Public standings now require the contributing source to be in publication_approvals (the
+        # same approved-source rule events and scores follow); these tests exercise that approved
+        # path. The gate itself (no approval -> withheld publicly, still private) is covered by
+        # test_public_standings_require_source_approval below.
+        current = set(self.store.config().get("publication_approvals", []))
+        self.store.configure({"publication_approvals": sorted(current | {"football_data", "api_sports"})})
         manifest, files = feed.build_feed(self.store, now=now)
         return manifest, files
 
@@ -391,6 +397,23 @@ class FeedTests(CollectionCase):
         self.collect()
         manifest, _ = feed.build_feed(self.store, now=NOW + timedelta(hours=1), private=True)
         self.assertEqual(len(self.assets(manifest)), len(standings.COMPETITIONS))
+
+    def test_public_standings_require_source_approval(self):
+        # Rights gate: with the source NOT in publication_approvals, the public feed withholds the
+        # tables (and the standings capability/rights) even though publish_standings is on and the
+        # tables were collected. The owner's private feed still carries them, and approving the
+        # source restores public publication.
+        self.stub_all()
+        self.collect()
+        public, _ = feed.build_feed(self.store, now=NOW + timedelta(hours=1))   # publication_approvals empty
+        self.assertEqual(self.assets(public), [])
+        self.assertNotIn("standings", public["capabilities"])
+        self.assertNotIn("standings", public["rights"])
+        private, _ = feed.build_feed(self.store, now=NOW + timedelta(hours=1), private=True)
+        self.assertEqual(len(self.assets(private)), len(standings.COMPETITIONS))
+        approved, _ = self.build()   # self.build() approves the source
+        self.assertEqual(len(self.assets(approved)), len(standings.COMPETITIONS))
+        self.assertIn("standings", approved["capabilities"])
 
     def test_stored_garbage_is_ignored(self):
         self.store.save_snapshot("standings", {"competitions": {"football.premier_league": {"schema": "other"},
