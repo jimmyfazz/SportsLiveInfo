@@ -1196,6 +1196,8 @@ def _sport_eligible(sport, channel_name, dictionary_categories):
     for family, terms in _CHANNEL_SPORT_HINTS.items():
         if any(_has_phrase(name, term) for term in terms):
             hints.add(_sport_family(family))
+    if event_sport == "darts" and _has_phrase(name, "sky sports f1"):
+        return True                       # Sky shows the darts majors here, as "Sky Sports Darts", between F1 seasons
     # A non-specific sports network or general broadcaster can carry any sport;
     # an explicitly sport-branded service must agree with the fixture sport.
     return not hints or event_sport in hints
@@ -1748,7 +1750,7 @@ _SPORT_WORDS = [
     ("volleyball", r"\b(volleyball|volley|voleibol|pallavolo)\b"),
     ("football", r"\b(football|soccer|fussball|futbol|calcio|ligue 1|ligue 2|ligue des champions|ligue europa|"
                  r"coupe de france|wsl|swpl|nwsl|mls|premier league|nations league|fa cup|efl|league one|"
-                 r"league two|championship|a league|laliga|la liga|serie a|bundesliga|ligue 1|eredivisie|spfl|"
+                 r"league two|championship|a league|laliga|la liga|serie a|bundesliga|ligue 1|eredivisie|spfl|super ?cup|supercoppa|supercopa|"
                  r"champions league|europa league|conference league|world cup|euro 20\d\d|copa)\b"),
 ]
 _SPORT_WORDS = [(sport, re.compile(pattern)) for sport, pattern in _SPORT_WORDS]
@@ -1934,6 +1936,27 @@ def _guide_live_events(by_start, programme_starts, matched_rows, now, timed=()):
             "broadcast_verified": False, "broadcast_status": "guide_listed", "broadcast_candidates": candidates,
         })
     return events
+
+
+_SESSION_SPORTS = {"darts", "snooker", "golf", "horse_racing", "cycling", "tennis", "athletics"}
+_SESSION_NOISE = _GENERIC_CORE | {"round", "paddy", "power", "tour", "world", "championship", "championships", "open", "meeting"}
+
+
+def replaced_by_sessions(event, listed):
+    """A tournament day known only by its date ("World Darts Championship Round 2 Day 3", no time, no channel) when the
+    guides list that day's live sessions of the same tournament. Private lists show the sessions instead of both."""
+    if event.get("start_precision") != "date_only" or event.get("sport") not in _SESSION_SPORTS or len(event.get("participants") or []) > 1:
+        return False
+    day, words = str(event.get("start_utc") or "")[:10], set(taxonomy.norm(event.get("title")).split())
+    for other in listed:
+        if other["sport"] != event["sport"] or _dt(other["start_utc"]).astimezone(LONDON).date().isoformat() != day:
+            continue
+        shared = words & set(taxonomy.norm(other["title"]).split())
+        # The tournament is the same when every telling word of the listing is in the event's name.
+        telling = {w for w in taxonomy.norm(other["title"]).split() if w not in _SESSION_NOISE and not w.isdigit()}
+        if len(shared) >= 2 and telling <= words and (telling or {"world", "championship"} <= shared):
+            return True
+    return False
 
 
 def build_today(events, now, epg_guides=None, *, use_saved_candidates=False):

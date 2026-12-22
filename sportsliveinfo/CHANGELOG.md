@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.48 — Highlights videos, and gaps repaired by itself
+
+Owner requests of 22 Dec 2026. Everything is automatic.
+
+- **Free official highlights videos on matches** (`highlights`, private feed only; contract §4.10). SportsLiveInfo reads the public listings of 16 official YouTube channels (Sky Sports, TNT Sports, SPFL, ITV Sport, NFL, NBA, NHL, PDC darts, golf tours, Formula 1) and links each highlights video to its match. A video is linked only when its title names both sides, the score agrees and it was posted after the match. Links only: nothing is downloaded or copied. While a match waits for its video the channel is read every 10 minutes, because Sky's listing shows its newest 15 videos only and posts about that many a day.
+- On the listings of 22 Dec: 58 matches linked (Premier League, Championship, League One, Scottish Premiership, WSL, La Liga, Serie A, Bundesliga, NFL, NHL); no wrong link was seen. Re-uploads by unofficial accounts, which TheSportsDB also links to, are refused.
+- **Self-check and repair.** After each collection SportsLiveInfo looks for what is missing (a competition not read, main football matches missing or without a ground, a source or TV guide that failed, old season fixtures), fetches only that part again within the hour, and publishes. Three attempts a day per gap, inside each source's own limits. Home Assistant is told only when main football data is still missing after them.
+- **Grounds and lower leagues, properly this time.** A full collection on 0.3.47 (22 Dec, 14:26-14:44) showed why they stayed missing: at the owner's address TheSportsDB refuses after about 10 calls and then for two minutes, and the 72 day-by-day requests used up the 15 minutes a source may take, so no complete round was read. Complete rounds are now read first, Premier League at the top; after a refusal the calls are spaced wider instead of running into the next one; and a run that is out of time stops without using up the daily allowance.
+- **Darts on Sky Sports F1.** Sky shows the World Championship there; the channel was refused because of its name. The Italian and other super cups are recognised as football. A darts, snooker or golf day known only by its date no longer appears beside the same day's sessions with real times (private feed).
+- **NOT RUN:** a whole match day on Home Assistant, and playback on a TV. Videos posted before the update and no longer in a channel's newest 15 cannot be found.
+
 ## 0.3.47 — Overseas channels confirmed, season pages, scorers and line-ups
 
 Three owner requests of 22 Dec 2026. Everything is automatic: nothing to match, choose or correct by hand.

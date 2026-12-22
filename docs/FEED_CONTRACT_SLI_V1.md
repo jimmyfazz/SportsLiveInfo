@@ -3,7 +3,7 @@
 > **Current documentation context — reviewed 21 November 2026.** SportsLiveInfo 0.3.28 (657 tests pass) implements this contract. Current source/test evidence and open deployment gates are centralized in CURRENT_STATUS; historical version receipts elsewhere are not current pass claims.
 > **Repository roles:** [SportsLiveInfo](https://github.com/jimmyfazz/SportsLiveInfo) is the public App source and installation repository; [LiveSports-EPG](https://github.com/jimmyfazz/LiveSports-EPG) is PUBLIC daily data only. [Current status and evidence](CURRENT_STATUS.md).
 
-**Status:** 0.3.46 (`sli/1.7` with scores; `sli/1.6` without) is the source baseline. The opt-in browse foundation is `sli/1.8`; `publish_sports_browse` defaults false pending receiver compatibility acceptance. KIPTV/B1G device acceptance remains unverified.
+**Status:** 0.3.48 (`sli/1.7` with scores; `sli/1.6` without) is the source baseline. The opt-in browse foundation is `sli/1.8`; `publish_sports_browse` defaults false pending receiver compatibility acceptance. KIPTV/B1G device acceptance remains unverified.
 **Current minor version: `sli/1.8` when browse publication is explicitly enabled; otherwise `sli/1.7` with score sources approved, or `sli/1.6` without scores.** 1.6 added honest live state, an optional `live` asset, tiered day assets and guide-corroborated broadcast links (§4.2); 1.7 adds scores (§4.4); 1.8 adds the optional sports catalogue and all-candidate day browse assets (§4.7). Later additive fields without a minor bump: history and display state (§4.5), standings, channel hints, event metadata and `feature_rank`, asset parts (§2.1), `refresh.collected_at` (§3), and published-window/detail coverage (§3). Browse capabilities/assets and participant/competition IDs appear only when `publish_sports_browse` is enabled.
 **Supersedes** the proposed layout in `FEED_CONTRACTS_AND_PUBLICATION.md` §3 for asset paths and versioning. The rights, state-machine and safety rules there remain in force.
 
@@ -41,6 +41,7 @@ v1/assets/<kind>/<sha256[:24]>.json   immutable, content-addressed assets
 | `today` | `sli.today/1` | yes | Default grouping (sport → competition → event ids), featured ids for today (since 1.6: core events only; now the top 10 by `feature_rank`, §4.3), `ordered_event_ids`, `today_extra_ids` |
 | `standings:<competition_id>` (optional, capability `standings`, §4.6) | `sli.standings/1` | no | The current league table of one competition (six B1G leagues plus Championship, Eredivisie, Primeira Liga): season, groups of rows, `table_complete`, `expected_teams`, `observed_at`, `source`. One small asset per competition (about 4.5 KB for 20 teams). Present only while `publish_standings` is on and a table was read within 7 days |
 | `match_details` (since SportsLiveInfo 0.3.47, capability `match_details_private`, §4.9) | `sli.match-details/1` | no | **Private feed only.** Scorers, cards, line-ups and statistics of Premier League and Champions League matches |
+| `highlights` (since SportsLiveInfo 0.3.48, capability `highlights_private`, §4.10) | `sli.highlights/1` | no | **Private feed only.** Links to free official highlights videos, per match, and the newest ones of sports without two sides |
 | `health` | `sli.health/1` | no | Source states and guide coverage per family, measured on the HA host. Optional `asset_budget` while an asset is at 80% of the size cap (§2.1) |
 | `channel_hints` (S2, capability `channel_hints`) | `sli.channel-hints/1` | no | Channel sports class and tier, per-sport broadcaster order and competition rights-holder prior (§4.3). Replaces B1G's keyword tiers when present |
 | `identity` (since 1.1, capability `channel_identity`) | `sli.identity/1` | no | **Channel identity graph.** Guide channels linked across guides because they show the same programmes at the same times and their names agree apart from decoration. Members `{source_id, channel_id}` per service; `timeshifts` (+1/+2 channels with their base channel); `sources` with guide URLs. Channel ids and names only, never programme data. Generated `<mk>.auto.*` ids are join keys valid within one revision; curated ids are stable |
@@ -343,6 +344,18 @@ Optional asset `match_details` (`sli.match-details/1`, capability `match_details
 - `lineups.home` / `lineups.away`: `formation`, `coach`, `start` (always eleven) and `bench`; players have `name`, `number`, `position` and `grid` (row:column from the goalkeeper).
 - `statistics`: `name`, `home`, `away`; possession is a percentage. Readers ignore names and event types they do not know, and apply the viewer's hide-scores choice to `events` and `statistics`.
 - **Source.** API-Sports football. Goals and cards come with the live board when it carries them; line-ups and statistics from at most 20 further calls a day inside the live budget, never those held for live scores. Without `api_sports` in `score_approvals` only the line-ups are published. Kill switch: config `publish_match_details`.
+
+### 4.10 Highlights videos (since SportsLiveInfo 0.3.48; private feed only)
+
+Optional asset `highlights` (`sli.highlights/1`, capability `highlights_private`). **It never appears in the public feed.** It holds links to free videos on the rights holders' own YouTube channels, never video.
+
+- `matches`, newest first, for the last 14 days: `event_id` (when the match is in this feed), `season_match_id` (its entry in `fixtures:<competition_id>`), `sport`, `competition_id`, `competition`, `home`, `away`, `start_utc`, optional `participant_crests`, and one to three `videos` (six for cricket), best first. Join by `event_id` or `season_match_id`, never by name. A match older than the day assets has only its own fields, enough to draw a card.
+- `latest`: newest highlights that belong to no single match (a darts session, a golf round, a Grand Prix), with `sport`.
+- A video has `video_id`, `url`, `title`, `channel`, `extended`, `embeddable` and, when known, `published_at` and `uk_available` (the channel's videos were seen to be available in the UK; absent means not checked).
+- **Playing.** `embeddable: true`: YouTube's embedded player or the YouTube app. `false`: the YouTube app only. Never extract, download, proxy or cache the video. If it does not play, offer the next one.
+- **Spoilers.** Titles usually show the score. While scores are hidden, show "Highlights" instead of `title` and do not load the thumbnail.
+- **Matching.** The title says highlights and names both sides in one fixture; women's, youth and other seasons' videos are kept apart; the title's score equals the known one; the video was posted after the match can have ended and within four days (seven for cricket). Anything less is left out. A link from TheSportsDB is used only when YouTube's lookup shows a competition's own account and a title with both names.
+- **Source.** Public channel listings and the public oEmbed lookup, no key or account; at most 700 requests a day. Kill switch: config `publish_highlights`.
 
 ## 5. Rights and privacy (unchanged laws)
 

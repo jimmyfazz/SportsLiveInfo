@@ -60,7 +60,7 @@ BROADCASTERS = [
 
 # Specialist channels: the sports a channel is the natural home of (reader sorts these first for that sport).
 SPORT_AFFINITY = {
-    "gb.sky.sports.f1": ["motorsport"], "gb.sky.sports.cricket": ["cricket"], "gb.sky.sports.tennis": ["tennis"],
+    "gb.sky.sports.f1": ["motorsport", "darts"], "gb.sky.sports.cricket": ["cricket"], "gb.sky.sports.tennis": ["tennis"],
     "gb.sky.sports.golf": ["golf"], "gb.sky.sports.racing": ["horse_racing"], "gb.racing.tv": ["horse_racing"],
     "gb.sky.sports.premier_league": ["football"], "gb.sky.sports.football": ["football"],
     "gb.premier.sports.rugby": ["rugby", "rugby_union", "rugby_league"], "gb.laliga.tv": ["football"],

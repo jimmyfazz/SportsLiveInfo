@@ -512,7 +512,9 @@ class UI(BaseHTTPRequestHandler):
             enabled = value("enabled") == "on"
             self.store.configure({"publish_standings": enabled, "standings_api_sports": value("api_sports") == "on",
                                   "publish_fixtures": value("fixtures") == "on",
-                                  "publish_match_details": value("match_details") == "on"})
+                                  "publish_match_details": value("match_details") == "on",
+                                  "publish_highlights": value("highlights") == "on",
+                                  "self_repair": value("self_repair") == "on"})
             return "scheduler", "League tables %s" % ("switched on" if enabled else "switched off")
         if action == "finish":
             self.store.configure({"setup_complete": True})
@@ -2471,7 +2473,7 @@ class UI(BaseHTTPRequestHandler):
 
     def _standings_card(self, config):
         """League tables (feed asset ``standings``): kill switch, optional API-Sports source, budgets and last pass."""
-        from . import match_details, season_fixtures, standings
+        from . import highlights, match_details, season_fixtures, selfcheck, standings
         on = standings.enabled(config)
         usage = self.store.usage()
         last = (self.store.recent_jobs(1, provider="standings") or [{}])[0]
@@ -2494,6 +2496,18 @@ class UI(BaseHTTPRequestHandler):
                             '</label><button type="submit">' % (
                                 "checked" if match_details.enabled(config) else "", match_details.DAILY_BUDGET,
                                 e(when(details_last.get("time"))), e(details_last.get("details") or "not run yet")), 1)
+        videos_last = (self.store.recent_jobs(1, provider="highlights") or [{}])[0]
+        repair_last = (self.store.recent_jobs(1, provider="selfcheck") or [{}])[0]
+        form = form.replace('<button type="submit">', '<label><input type="checkbox" name="highlights" value="on" %s> Link free '
+                            'official highlights videos to matches (private feed only; links, never copies; at most %d requests a '
+                            'day to YouTube\'s public listings). Last pass: %s · %s</label><label><input type="checkbox" '
+                            'name="self_repair" value="on" %s> Check after each collection what is missing and fetch it again. '
+                            'Last repair: %s · %s. Missing now: %s</label><button type="submit">' % (
+                                "checked" if highlights.enabled(config) else "", highlights.DAILY_BUDGET,
+                                e(when(videos_last.get("time"))), e(videos_last.get("details") or "not run yet"),
+                                "checked" if config.get("self_repair", True) else "",
+                                e(when(repair_last.get("time"))), e(repair_last.get("details") or "nothing needed yet"),
+                                e(selfcheck.summary(self.store))), 1)
         return ('<section class="card" style="margin-top:16px"><h3>League tables</h3><p>Once a day (first refresh of the '
                 'London day) SportsLiveInfo reads each supported league table from football-data.org (needs its key and '
                 'the source enabled): at most %d calls a day, always leaving %d of its daily calls for fixtures. Tables '

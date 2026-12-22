@@ -319,6 +319,7 @@ OPENLIGADB_LEAGUES = {
 }
 
 ALLOW_HOSTS = {urllib.parse.urlparse(item[1]).hostname for item in list(EPG.values()) + list(SPORTS.values())}
+ALLOW_HOSTS |= {"www.youtube.com"}       # public channel listings and the video lookup only (highlights.py)
 
 
 class RedirectGuard(urllib.request.HTTPRedirectHandler):
@@ -445,6 +446,12 @@ class deadline_scope:
 
 def current_deadline():
     return getattr(_deadline_scope, "deadline", None)
+
+
+def out_of_time():
+    """True when the enclosing source collection has used up its time (not merely one slow request)."""
+    outer = current_deadline()
+    return outer is not None and outer.expired()
 
 
 def _request_deadline():
