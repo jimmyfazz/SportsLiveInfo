@@ -12,7 +12,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import linking, providers, rounds, season_fixtures
+from . import linking, providers, rounds, season_fixtures, season_rounds
 
 LOGGER = logging.getLogger("sportsliveinfo")
 STORE_KEY = "selfcheck"
@@ -62,7 +62,7 @@ def findings(store, conf, now):
         state = store._get(rounds.STATE_KEY) or {}
         for league in rounds.selected(conf.get("options") or {}):
             entry = state.get(league) or {}
-            if entry.get("failed_at") or rounds.due(entry, collected):
+            if (entry.get("failed_at") or rounds.due(entry, collected)) and not season_rounds.fresh(store, league, now):
                 unread.add(league)
                 add("round:" + league, "%s fixtures not read" % rounds.COMPETITIONS[league][0].split(" · ")[-1], ("rounds", league))
 

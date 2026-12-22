@@ -2473,7 +2473,7 @@ class UI(BaseHTTPRequestHandler):
 
     def _standings_card(self, config):
         """League tables (feed asset ``standings``): kill switch, optional API-Sports source, budgets and last pass."""
-        from . import highlights, match_details, season_fixtures, selfcheck, standings
+        from . import highlights, match_details, season_fixtures, season_rounds, selfcheck, standings
         on = standings.enabled(config)
         usage = self.store.usage()
         last = (self.store.recent_jobs(1, provider="standings") or [{}])[0]
@@ -2483,12 +2483,17 @@ class UI(BaseHTTPRequestHandler):
                 '<button type="submit">Save</button>' % ("checked" if on else "",
                                                           "checked" if config.get("standings_api_sports") else "",
                                                           standings.AS_DAILY_BUDGET))
+        rounds_last = (self.store.recent_jobs(1, provider=season_rounds.COUNTER) or [{}])[0]
         fixtures_last = (self.store.recent_jobs(1, provider="fixtures") or [{}])[0]
         form = form.replace('<button type="submit">', '<label><input type="checkbox" name="fixtures" value="on" %s> Publish season '
                             'fixtures and results (Premier League, Champions League and Championship daily, other leagues every '
-                            '3 days; at most %d football-data.org calls a day). Last pass: %s · %s</label><button type="submit">' % (
+                            '3 days; at most %d football-data.org calls a day), and of League One, League Two, the National League, the Scottish '
+                            'Premiership and Championship and the WSL (a few TheSportsDB calls every ten minutes, at most %d a day). '
+                            'Last passes: %s · %s; %s · %s</label><button type="submit">' % (
                                 "checked" if season_fixtures.enabled(config) else "", season_fixtures.DAILY_BUDGET,
-                                e(when(fixtures_last.get("time"))), e(fixtures_last.get("details") or "not run yet")), 1)
+                                season_rounds.DAILY_BUDGET,
+                                e(when(fixtures_last.get("time"))), e(fixtures_last.get("details") or "not run yet"),
+                                e(when(rounds_last.get("time"))), e(rounds_last.get("details") or "not run yet")), 1)
         details_last = (self.store.recent_jobs(1, provider="match_details") or [{}])[0]
         form = form.replace('<button type="submit">', '<label><input type="checkbox" name="match_details" value="on" %s> Collect '
                             'scorers, line-ups and statistics for Premier League and Champions League matches (private feed '

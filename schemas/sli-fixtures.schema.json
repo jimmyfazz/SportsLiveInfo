@@ -86,7 +86,7 @@
                   "string",
                   "null"
                 ],
-                "description": "fd:<football-data.org team id>, the same id as standings participant_id"
+                "description": "fd:<football-data.org team id>, the same id as standings participant_id, or tsdb:<TheSportsDB team id> in a document from that source"
               }
             },
             "description": "Absent while a knockout side is not known"
@@ -108,7 +108,7 @@
                   "string",
                   "null"
                 ],
-                "description": "fd:<football-data.org team id>, the same id as standings participant_id"
+                "description": "fd:<football-data.org team id>, the same id as standings participant_id, or tsdb:<TheSportsDB team id> in a document from that source"
               }
             }
           },
@@ -240,6 +240,10 @@
           }
         }
       }
+    },
+    "complete": {
+      "type": "boolean",
+      "description": "0.3.50, rounds read one by one (source thesportsdb): false while some of the season has not been read. Absent: the source gave the whole season at once"
     }
   }
 }

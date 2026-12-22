@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, providers, season_fixtures, standings, taxonomy, teams, venue_art
+from . import __version__, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, providers, season_fixtures, season_rounds, standings, taxonomy, teams, venue_art
 from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -206,7 +206,9 @@ SEASON_FIXTURES_RULE = ("fixtures:<competition_id> is a competition's whole seas
                         "state, channels and live scores. home or away is absent while a knockout side is not known. score "
                         "is home/away after 90 minutes; result may be present without it (extra time, penalties). Join to "
                         "events by season_ref, to tables by team id. clubs holds each club's form, home and away league "
-                        "record and nearest last and next match ids.")
+                        "record and nearest last and next match ids. complete "
+                        "false: rounds of this season are still being collected, so a missing match is not a cancelled one; "
+                        "clubs is absent until every round played so far is held.")
 MATCH_NAMES_RULE = ("To decide whether a guide programme is this event: join its title, subtitle and description; lower-case, "
                     "strip accents, write & as 'and', turn every other character that is not a letter or digit into a space. "
                     "It matches when the programme starts inside slot_hint and ends after start_utc, no match_names.exclude word is present, and at "
@@ -1337,6 +1339,7 @@ def build_feed(store, now=None, previous_revision=None, private=False):
         if event["id"] in names:
             event["match_names"] = names[event["id"]]
     fixture_docs = season_fixtures.documents(store, conf, now, public=not private, approved=approved, scores=score_sources)
+    fixture_docs += season_rounds.documents(store, conf, now, public=not private, approved=approved)
     refs = season_fixtures.season_refs(fixture_docs)
     for source, event in zip(selected, events):
         ref = season_fixtures.season_ref(source, refs) if refs else None
