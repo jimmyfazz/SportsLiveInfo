@@ -351,6 +351,38 @@ class SlotHintTests(unittest.TestCase):
         self.assertNotIn("slot_hint", feed._event_public(event()))
 
 
+class BroadcastGapTests(unittest.TestCase):
+    """S5: the broadcast_gap reason is published on a public event that carries no broadcast_links."""
+
+    def test_published_when_there_is_no_link(self):
+        row = feed._event_public(event(broadcast_candidates=[], broadcast_gap="no_guide_data"))
+        self.assertNotIn("broadcast_links", row)
+        self.assertEqual(row["broadcast_gap"], "no_guide_data")
+
+    def test_suppressed_once_finished(self):
+        row = feed._event_public(event(broadcast_candidates=[], broadcast_gap="no_guide_data",
+                                       status_normalized="finished"))
+        self.assertNotIn("broadcast_gap", row)
+
+    def test_never_alongside_links(self):
+        row = feed._event_public(event(broadcast_candidates=[candidate("gb.itv.one", ["farleyflex"])],
+                                       broadcast_gap="no_guide_data"))
+        self.assertIn("broadcast_links", row)
+        self.assertNotIn("broadcast_gap", row)
+
+    def test_publicly_suppressed_loose_listing_is_labelled_unverified(self):
+        # A loose guide listing is dropped from the public feed (D8) and linking cleared its gap, so
+        # the public row gets the honest guide_listed_unverified code; the private feed keeps the link.
+        kw = dict(broadcast_status="guide_listing_match",
+                  broadcast_candidates=[candidate("gb.sky.sports.main_event", ["farleyflex"])])
+        public = feed._event_public(event(**kw))
+        self.assertNotIn("broadcast_links", public)
+        self.assertEqual(public["broadcast_gap"], "guide_listed_unverified")
+        private = feed._event_public(event(**kw), private=True)
+        self.assertIn("broadcast_links", private)
+        self.assertNotIn("broadcast_gap", private)
+
+
 class RightsHolderPriorTests(unittest.TestCase):
     PL = dict(competition_id="football.premier_league", category_id="football.premier_league",
               competition="Premier League", competition_country="England",

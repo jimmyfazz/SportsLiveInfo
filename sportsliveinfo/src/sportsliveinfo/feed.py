@@ -752,6 +752,10 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
         hint = hints.slot_hint(event)
         if hint:
             row["slot_hint"] = hint
+    else:
+        gap = _event_broadcast_gap(event, private, row["status_normalized"])
+        if gap:
+            row["broadcast_gap"] = gap
     if private and event.get("origin") == "guide_listing":
         row["origin"] = "guide_listing"     # live sport listed in the guides, no event-source fixture
     row["b1g_priority_group"] = _priority_group(event.get("sport"), event.get("competition_id"))
@@ -765,6 +769,25 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
     if at is not None:
         row.update(display_state(row, at) or {})
     return row
+
+
+def _event_broadcast_gap(event, private, status_normalized):
+    """S5: the reason an event carries no ``broadcast_links``, published as data so a reader can show
+    an honest "no channel information" state instead of silence. Each reason describes the **host's
+    guide coverage** of this fixture, not the viewer's own channel line-up — a reader must not word,
+    e.g., ``fixture_title_unmatched`` as "not on your channels". The reasons are computed in
+    ``linking.broadcast_candidates`` and stored on the event; this only decides what to publish.
+    Suppressed once a fixture is finished (the question "why isn't it on?" no longer applies)."""
+    if status_normalized == "finished":
+        return None
+    gap = event.get("broadcast_gap")
+    if not gap and not private and event.get("broadcast_status") == "guide_listing_match":
+        # A loose guide listing is withheld from the public feed (D8, see _broadcast_links), and
+        # linking cleared this event's gap when it found that candidate — so the public row would
+        # otherwise have neither a link nor a reason. Name it honestly: a listing exists but is not
+        # verified enough to publish a channel.
+        return "guide_listed_unverified"
+    return gap
 
 
 def _broadcast_links(event, private=False, policy=None):
