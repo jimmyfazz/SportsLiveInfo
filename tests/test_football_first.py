@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from sportsliveinfo import engine as engine_module
 from sportsliveinfo import feed, hints, linking, providers, rounds, season_fixtures, taxonomy, teams
@@ -21,6 +21,9 @@ def raw(number, day, home, away, rnd="21", league="4396", name="English League 1
             "strEvent": "%s vs %s" % (home, away), "strHomeTeam": home, "strAwayTeam": away, "intRound": rnd,
             "dateEvent": day, "strTime": clock, "strTimestamp": "%sT%s" % (day, clock), "strVenue": home + " Park",
             "strStatus": "Not Started"}
+
+
+REAL_PACE = Engine._pace
 
 
 class Case(unittest.TestCase):
@@ -143,6 +146,55 @@ class RoundTests(Case):
             self.assertTrue(self.engine._collect_sport("thesportsdb", self.store.config()))
         self.assertEqual(len(waits), 1)
         self.assertIn("1 competitions read as full rounds (12 fixtures)", logs.output[-1])
+
+    def strict_source(self, window, limit=10, penalty=120, leagues=None):
+        """A collection against a source that refuses after ``limit`` calls in ``window`` seconds (22 Dec 2026), on a
+        simulated clock. Returns (urls answered, refusals, seconds taken)."""
+        clock, answered, state = [1000.0], [], {"blocked": 0.0, "refused": 0, "calls": []}
+
+        def advance(seconds):
+            clock[0] += seconds
+
+        def fetch(url, headers=None, max_bytes=0, response_headers=None):
+            state["calls"] = [at for at in state["calls"] if at > clock[0] - window]
+            if clock[0] < state["blocked"] or len(state["calls"]) >= limit:
+                state["blocked"] = max(state["blocked"], clock[0] + penalty) if clock[0] >= state["blocked"] else state["blocked"]
+                state["refused"] += 1
+                raise providers.UpstreamHTTPError(429, "%d" % (state["blocked"] - clock[0]))
+            state["calls"].append(clock[0])
+            answered.append(url)
+            return json.dumps({"events": self.FULL[:1] if "next" in url else self.FULL if "round" in url else []}).encode()
+        conf = {"setup_complete": True, "options": {} if leagues is None else {"thesportsdb_rounds": leagues}}
+        self.store.configure(conf)
+        self.engine._sleep = advance
+        timer = Mock(monotonic=lambda: clock[0], sleep=advance)
+        with patch.object(Engine, "_pace", REAL_PACE), patch("sportsliveinfo.engine.time", timer), \
+                patch.object(providers, "_clock", lambda: clock[0]), patch.object(providers, "fetch", side_effect=fetch), \
+                patch.object(rounds, "keep", side_effect=lambda events, today: events):
+            self.engine._collect_sport("thesportsdb", self.store.config())
+        return answered, state["refused"], clock[0] - 1000.0
+
+    def test_a_strict_source_still_gives_the_main_football_rounds_first(self):
+        for window in (60, 120):
+            with self.subTest(window=window):
+                self.setUp()
+                answered, refused, seconds = self.strict_source(window)
+                self.assertIn("id=4328", answered[0])                        # Premier League before anything else
+                read = [league for league in rounds.COMPETITIONS if (self.store._get(rounds.STATE_KEY) or {}).get(league, {}).get("read_at")]
+                self.assertEqual(read[:14], list(rounds.COMPETITIONS)[:14])    # all UK football in one run
+                self.assertLessEqual(refused, 3)
+                self.assertLessEqual(seconds, providers.SOURCE_DEADLINE + 30)
+
+    def test_a_run_out_of_time_uses_no_more_of_the_daily_budget(self):
+        clock = [0.0]
+        with patch.object(providers, "_clock", lambda: clock[0]), patch.object(providers, "fetch") as fetch, \
+                providers.deadline_scope(10):
+            clock[0] = 11.0
+            with self.assertRaises(providers.DeadlineExceeded):
+                self.engine._request("thesportsdb", {"url": "https://www.thesportsdb.com/x", "headers": {}, "decode": json.loads,
+                                                     "max_bytes": 1}, 1)
+        fetch.assert_not_called()
+        self.store.increment("thesportsdb", 1)                                 # nothing was counted
 
     def test_leagues_keep_their_identity_whatever_country_name_the_source_uses(self):
         for league, name, sport, country, expected in (

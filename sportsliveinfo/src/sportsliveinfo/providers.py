@@ -448,6 +448,12 @@ def current_deadline():
     return getattr(_deadline_scope, "deadline", None)
 
 
+def out_of_time():
+    """True when the enclosing source collection has used up its time (not merely one slow request)."""
+    outer = current_deadline()
+    return outer is not None and outer.expired()
+
+
 def _request_deadline():
     """The tighter of one request's own limit and the enclosing source collection's remaining time."""
     own = Deadline(REQUEST_DEADLINE)

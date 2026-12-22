@@ -358,7 +358,8 @@ class EngineExpansionTests(unittest.TestCase):
     def test_quota_exhaustion_mid_plan_saves_completed_scopes(self):
         # Two sports today plus two competitions over the next 7 days = 16 scopes; only 2 requests left in the budget.
         self.store.configure({"setup_complete": True, "sports": {"jolpica": False, "thesportsdb": True},
-                              "options": {"thesportsdb_sports": ["Soccer", "Darts"], "thesportsdb_leagues": ["5852", "4714"]}})
+                              "options": {"thesportsdb_sports": ["Soccer", "Darts"], "thesportsdb_leagues": ["5852", "4714"],
+                                          "thesportsdb_rounds": []}})
         limit = providers.SPORTS["thesportsdb"][3]
         for _ in range(limit - 2):
             self.store.increment("thesportsdb", limit)

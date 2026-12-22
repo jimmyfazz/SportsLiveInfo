@@ -38,6 +38,10 @@ PACING = {"thesportsdb": 2.1, "football_data": 6.5, "highlightly": 1.0, "openbox
 # Waits after a per-minute limit (TheSportsDB), and the longest one worth sitting out inside a collection.
 RATE_LIMIT_WAITS = (65, 65)
 RATE_LIMIT_LONGEST = 120
+# TheSportsDB says 30 calls a minute, but at the owner's address it refused after about 10 and then for two minutes
+# (22 Dec 2026). After each refusal the calls are spaced wider, for a day.
+RATE_LIMIT_PACES = (6.5, 13.0)
+RATE_LIMIT_MEMORY = 86_400
 HISTORY_DAYS = 1                 # London days before today kept for the history asset (contract §4.5)
 SNAPSHOT_RETENTION_DAYS = 3     # source records older than this are dropped (yesterday and the day before stay)
 DAY_HORIZON = {**{n: 7 for n in providers.SPORTS if n.startswith("api_sports")},
@@ -396,6 +400,7 @@ class Engine:
         self._busy = threading.Lock()
         self._scheduler_stop = threading.Event()
         self._last_call = {}
+        self._slower = {}               # source -> (seconds between calls, until) after a per-minute refusal
         self._sleep = time.sleep
         self._pace_lock = threading.Lock()
         self._publish_lock = threading.Lock()
@@ -684,11 +689,19 @@ class Engine:
             item.setdefault("headers", {})
         return plan
 
+    def _slower_gap(self, name):
+        gap, until = self._slower.get(name, (0, 0))
+        return gap if time.monotonic() < until else 0
+
+    def _slow_down(self, name):
+        gap = next((g for g in RATE_LIMIT_PACES if g > self._slower_gap(name)), RATE_LIMIT_PACES[-1])
+        self._slower[name] = (gap, time.monotonic() + RATE_LIMIT_MEMORY)
+
     def _pace(self, name):
         # Protect rate pacing across parallel provider lanes, including those
         # using the same API-Sports key under different product endpoints.
         family = providers.SPORT_FAMILY.get(name, name)
-        gap = PACING.get(name) or 0
+        gap = max(PACING.get(name) or 0, self._slower_gap(name))
         with self._pace_lock:  # reserve a slot, then sleep without blocking other lanes
             now = time.monotonic()
             slot = max(now, self._last_call.get(family, 0) + gap)
@@ -698,6 +711,9 @@ class Engine:
 
     def _request(self, name, item, limit):
         self._check_sport_backoff(name)
+        deadline = providers.current_deadline()
+        if deadline is not None:
+            deadline.check()             # a run that is out of time must not use up the daily budget
         try:
             self.store.increment(name, limit)
         except RuntimeError as exc:
@@ -811,6 +827,10 @@ class Engine:
                 if exc.retry_after and asked > RATE_LIMIT_LONGEST:
                     raise
                 pause = max(wait, asked) if exc.retry_after else wait
+                self._slow_down(name)
+                deadline = providers.current_deadline()
+                if deadline is not None and deadline.remaining() <= pause:
+                    raise                # no time left in this run: the rest is asked next time
                 LOGGER.info("%s: per-minute limit reached; continuing in %d s", name, pause)
                 self._sleep(pause)
         return self._request(name, item, limit)
@@ -882,6 +902,12 @@ class Engine:
         outside = set()     # dates the provider plan does not cover: not failures, not requested again
         window = None
         deferred = False
+        extra, read, notes = [], 0, []
+        if name == "thesportsdb":
+            # Complete rounds first (Premier League at the top of the list): the day-by-day requests below would
+            # otherwise use up the source's allowance, as they did on 22 Dec 2026.
+            extra, read, notes = rounds.collect(self, conf, now, daily_limit)
+            extra_observed = utcnow()
         for item in plan:
             scope = item["scope"]
             if scope in failed or scope in cached:
@@ -913,6 +939,9 @@ class Engine:
                 errors[scope] = _sports_failure(exc)
                 failed.add(scope)
                 scopes.pop(scope, None)
+                if providers.out_of_time():
+                    deferred = True
+                    break
                 if (getattr(exc, "status", None) == 429 or errors[scope] == "Provider quota or rate limit"):
                     self._defer_sport(name, exc)
                     deferred = True
@@ -926,7 +955,7 @@ class Engine:
         detail = "; ".join(f"{scope}: {errors[scope]}" for scope in sorted(errors)[:3])
         if len(errors) > 3:
             detail += f"; +{len(errors) - 3} more"
-        if not succeeded:
+        if not succeeded and not extra:
             if not missing and cached:
                 self.store.job(name, "unchanged", "Using recently collected schedule")
                 return True
@@ -976,11 +1005,9 @@ class Engine:
                         event["boxing_profile_checks"] = old_checks
                 by_id[event["id"]] = event
         round_note = ""
-        if name == "thesportsdb" and not deferred:
-            extra, read, notes = rounds.collect(self, conf, now, daily_limit)
-            observed = utcnow()
+        if name == "thesportsdb":
             for event in extra:
-                by_id[event["id"]] = dict(event, fetch_scope="round", status_observed_at=observed)
+                by_id[event["id"]] = dict(event, fetch_scope="round", status_observed_at=extra_observed)
             if read or notes:
                 round_note = "; %d competitions read as full rounds (%d fixtures)" % (read, len(extra))
                 round_note += "; rounds: " + "; ".join(notes[:2]) if notes else ""

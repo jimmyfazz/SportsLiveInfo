@@ -25,6 +25,7 @@ NEAR_DAYS = 8                       # a competition with a match this close is r
 NEAR_REFRESH = timedelta(hours=20)
 FAR_REFRESH = timedelta(days=3)
 DAYS_AHEAD = 5
+TIME_RESERVE = 200                  # seconds of a run left for the day-by-day requests that follow
 MAX_BYTES = 3_000_000
 
 # TheSportsDB league id -> (label, kind). Order is the owner's priority (22 Dec 2026): Premier League and Champions
@@ -154,6 +155,10 @@ def collect(engine, conf, now, daily_limit):
         if not due(state.get(league) or {}, now):
             continue
         label, kind = COMPETITIONS[league]
+        deadline = providers.current_deadline()
+        if deadline is not None and deadline.remaining() < TIME_RESERVE:
+            notes.append("out of time; the rest is read next time")
+            break
         try:
             rows, current = [], None
             if kind == "days":
@@ -182,6 +187,9 @@ def collect(engine, conf, now, daily_limit):
             notes.append(str(exc))
             break
         except SAFE_ERRORS as exc:
+            if providers.out_of_time():
+                notes.append("out of time; the rest is read next time")
+                break
             notes.append("%s: %s" % (label, _sports_failure(exc)))
             if getattr(exc, "status", None) == 429:
                 engine._defer_sport("thesportsdb", exc)
