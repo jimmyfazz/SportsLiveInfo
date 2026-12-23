@@ -401,12 +401,15 @@ class LivePriorityTests(Case):
 
     def test_tick_runs_every_ten_minutes_only_while_a_priority_match_is_on(self):
         self.assertEqual(engine_module.LIVE_PRIORITY_INTERVAL, timedelta(minutes=feed.LIVE_PRIORITY_INTERVAL_MINUTES))
-        conf = dict(self.configure([]), schedule=[])
-        self.store._put("live_lane", {"last_run": (datetime.now(timezone.utc) - timedelta(minutes=12)).isoformat()})
-        for playing, expected in ((False, 0), (True, 1)):
-            with patch.object(Engine, "_live_priority", return_value=(playing, 0)), patch.object(engine_module.threading, "Thread") as thread:
-                self.engine._live_tick(conf, datetime.now(timezone.utc))
-                self.assertEqual(thread.call_count, expected)
+        # Times relative to a fixed afternoon: the pace depends on what is left of the UTC day.
+        start, now = datetime(2026, 12, 26, 15, tzinfo=timezone.utc), datetime(2026, 12, 26, 15, 40, tzinfo=timezone.utc)
+        self.store._put("live_lane", {"last_run": (now - timedelta(minutes=12)).isoformat()})
+        self.store._put("live_last_call:api_sports", (now - timedelta(minutes=12)).isoformat())
+        for kickoff, expected in ((start + timedelta(hours=3), False), (start, True)):
+            conf = self.configure([ev(1, "A", "B", kickoff.isoformat())])
+            self.assertEqual(self.engine._live_pass_due(conf, now), expected)
+        self.store._put("live_lane", {"last_run": (now - timedelta(minutes=4)).isoformat()})
+        self.assertFalse(self.engine._live_pass_due(conf, now))
 
 
 class GuideListingTests(unittest.TestCase):

@@ -493,7 +493,8 @@ def fetch(url, headers=None, max_bytes=14_000_000, *, response_headers=None):
             if len(data) > max_bytes:
                 raise ValueError("Provider response exceeded configured size limit")
             if response_headers is not None:
-                for field in ("ETag", "Last-Modified", "Retry-After", "x-ratelimit-requests-remaining"):
+                for field in ("ETag", "Last-Modified", "Retry-After", "x-ratelimit-requests-remaining",
+                              "x-ratelimit-requests-reset"):
                     value = response.headers.get(field)
                     if value and len(value) <= 256 and "\r" not in value and "\n" not in value:
                         response_headers[field] = value

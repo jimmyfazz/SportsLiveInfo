@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.52 — Match statistics during play, shared fairly over the day
+
+Owner request of 23 Dec 2026 ("build it on claude/feed-request-budget with all the tests and then merge and install"). Premier League and Champions League, private feed only.
+
+- **Two services share the work.** API-Sports: live scores, scorers, line-ups and the full-time record. Highlightly: statistics during play, at half-time and at full time (contract §4.9, new optional field `statistics_source`).
+- **The pace follows the day** (`live_pace.py`). Line-ups, half-time and full time are set aside for every match first; the rest is spread over the minutes still to be played. In replayed days: about every 5 minutes for one evening match, 12 to 24 on Boxing Day. Before, the 17:30 and 20:00 matches got no line-ups or statistics on such a day.
+- **Fallback:** a match Highlightly does not serve gets its statistics from API-Sports at half-time and full time.
+- **Full time** is now read when a match leaves the live board, with its final score. Before, such a match was often never read.
+- **Fewer wasted requests:** Highlightly's football lists are read once a day for today only, and scheduled collections leave the day's matches their requests. Its own "requests left" figure is followed.
+- **TVs refresh every 5 minutes around these matches** (`refresh.reader_poll_minutes`, private feed only).
+- **NOT RUN:** a Premier League match in play, Home Assistant, and a TV.
+
 ## 0.3.51 — Club channels, SuperSport, and fewer wasted requests
 
 Owner request of 22 Dec 2026 ("yes, build 0.3.51 and provide the KIPTV prompt"). Matching against a playlist happens on the TV; nothing from a playlist is stored here.

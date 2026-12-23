@@ -27,6 +27,7 @@
           "observed_at": {
             "type": "string"
           },
+          "statistics_source": {"type": "string", "description": "Who supplied the statistics when it is not source (since 0.3.52)"},
           "events": {
             "type": "array",
             "items": {

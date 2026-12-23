@@ -133,11 +133,12 @@ class CollectTests(Case):
         teams = [lineup(HOME, 100), lineup(AWAY, 200)]
         self.assertEqual(self.collect(KICKOFF - timedelta(hours=2), []), 0)
         self.assertEqual(self.urls, [])                                                     # not due yet
-        self.assertEqual(self.collect(KICKOFF - timedelta(minutes=40), [fixture(short="NS", goals=(None, None), lineups=[])]), 0)
+        self.assertEqual(self.collect(KICKOFF - timedelta(minutes=30), [fixture(short="NS", goals=(None, None), lineups=[])]), 0)
         self.assertIsNone(self.document())
-        self.assertEqual(self.collect(KICKOFF - timedelta(minutes=20), [fixture(short="NS", goals=(None, None), lineups=teams)]), 1)
+        self.assertEqual(self.collect(KICKOFF - timedelta(minutes=15), [fixture(short="NS", goals=(None, None), lineups=teams)]), 1)
         self.assertEqual(self.collect(KICKOFF - timedelta(minutes=5), []), 0)               # held: no further call
         self.assertEqual(self.urls, ["ids=77", "ids=77"])
+        self.snapshot(status_normalized="live", status="2H")
         self.assertEqual(self.collect(KICKOFF + timedelta(minutes=50), [fixture(events=[GOAL], lineups=teams)]), 1)
         self.snapshot(status_normalized="finished")
         final = [fixture(short="FT", events=[GOAL], lineups=teams, statistics=STATISTICS)]
@@ -151,17 +152,28 @@ class CollectTests(Case):
         self.assertEqual(sorted(row), ["events", "lineups", "observed_at", "source", "statistics"])
         self.assertEqual(self.store.usage()["live:api_sports"], 4)                          # inside the live budget
 
-    def test_calls_held_for_live_scores_are_never_used(self):
-        for _ in range(40):
-            self.store.increment("live:api_sports", 60)
-            self.store.increment("api_sports", 80)
-        with patch.object(Engine, "_live_priority", return_value=(False, 20)):
-            self.assertEqual(self.collect(KICKOFF - timedelta(minutes=20), []), 0)
-        self.assertEqual(self.urls, [])
+    def test_statistics_never_take_the_last_calls_and_nothing_passes_the_daily_limit(self):
+        def spend(number):
+            for _ in range(number):
+                self.store.increment("live:api_sports", 60)
+                self.store.increment("api_sports", 80)
+        spend(58)
+        self.snapshot(status_normalized="live", status="2H")
+        self.store._put(match_details.STORE_KEY, {"matches": {"api-sports:77": {
+            "start": KICKOFF.isoformat(), "lineups": {"home": {}, "away": {}}, "half": True}}})
+        self.collect(KICKOFF + timedelta(minutes=70), [])
+        self.assertEqual(self.urls, [])                                # what is left is for the board and full time
+        self.snapshot(status_normalized="finished")
+        self.collect(KICKOFF + timedelta(minutes=115), [])
+        self.assertEqual(self.urls, ["ids=77"])
+        spend(1)
+        self.collect(KICKOFF + timedelta(minutes=130), [])
+        self.assertEqual(self.urls, ["ids=77"])
+        self.assertEqual(self.store.usage()["live:api_sports"], 60)
 
     def test_a_plan_without_ids_is_asked_one_match_at_a_time_then_left_alone(self):
         refused = {"errors": {"plan": "Free plans do not have access to this parameter."}, "response": []}
-        now = KICKOFF - timedelta(minutes=40)
+        now = KICKOFF - timedelta(minutes=30)
         self.collect(now, refused)
         self.collect(now + timedelta(minutes=10), refused)
         self.collect(now + timedelta(minutes=20), refused)

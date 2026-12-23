@@ -2497,9 +2497,9 @@ class UI(BaseHTTPRequestHandler):
         details_last = (self.store.recent_jobs(1, provider="match_details") or [{}])[0]
         form = form.replace('<button type="submit">', '<label><input type="checkbox" name="match_details" value="on" %s> Collect '
                             'scorers, line-ups and statistics for Premier League and Champions League matches (private feed '
-                            'only; at most %d API-Sports calls a day, never the ones kept for live scores). Last pass: %s · %s'
+                            'only; paced by the requests left today, on match days with Highlightly when it is on). Last pass: %s · %s'
                             '</label><button type="submit">' % (
-                                "checked" if match_details.enabled(config) else "", match_details.DAILY_BUDGET,
+                                "checked" if match_details.enabled(config) else "",
                                 e(when(details_last.get("time"))), e(details_last.get("details") or "not run yet")), 1)
         videos_last = (self.store.recent_jobs(1, provider="highlights") or [{}])[0]
         repair_last = (self.store.recent_jobs(1, provider="selfcheck") or [{}])[0]
