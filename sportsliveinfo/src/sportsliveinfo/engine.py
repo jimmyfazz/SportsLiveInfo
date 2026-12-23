@@ -1613,9 +1613,11 @@ class Engine:
         # before. References read earlier (id paths, never images) are remembered per club and filled in.
         memory = teams.remember_crests(self.store._get(teams.CREST_KEY), merged, now)
         self.store._put(teams.CREST_KEY, memory)
-        if "api_sports" in approved:
-            teams.recall_crests(memory, merged_public)
-        teams.recall_crests(memory, merged)
+        logos = teams.remember_logos(self.store._get(teams.LOGO_KEY), merged)
+        self.store._put(teams.LOGO_KEY, logos)
+        for rows in ([merged_public] if "api_sports" in approved else []) + [merged]:
+            teams.recall_crests(memory, rows)
+            teams.recall_logos(logos, rows)
         # A rolling window prevents stale earlier-season races appearing on a TV's 'today' rail.
         london_today = now.astimezone(LONDON).date()
 

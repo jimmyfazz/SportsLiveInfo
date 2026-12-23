@@ -244,6 +244,49 @@
     "complete": {
       "type": "boolean",
       "description": "0.3.50, rounds read one by one (source thesportsdb): false while some of the season has not been read. Absent: the source gave the whole season at once"
+    },
+    "competition_logo": {
+      "type": "object",
+      "description": "Optional (0.3.53): competition logo reference, same rules as an event's competition_logo",
+      "required": [
+        "src",
+        "ref"
+      ],
+      "properties": {
+        "src": {
+          "const": "apisports"
+        },
+        "ref": {
+          "type": "string"
+        }
+      }
+    },
+    "crests": {
+      "type": "object",
+      "description": "Optional (0.3.53): crest reference per team id used in matches; a team without one is absent (draw a monogram). Same switch and url_template as participant_crests",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "src",
+          "ref"
+        ],
+        "properties": {
+          "src": {
+            "const": "apisports"
+          },
+          "ref": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "countries": {
+      "type": "object",
+      "description": "Optional (0.3.53): country code per team id, for national sides only",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(?:[a-z]{2}|gb-(?:eng|sct|wls|nir))$"
+      }
     }
   }
 }

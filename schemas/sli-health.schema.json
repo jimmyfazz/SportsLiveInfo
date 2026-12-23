@@ -97,6 +97,19 @@
         }
       }
     },
+    "badges": {
+      "type": "object",
+      "description": "Optional (0.3.53). Sides of two-sided team matches with a crest or a country, by competition, and the names still without either (at most 150, football first)",
+      "required": ["sides", "identified", "by_competition", "missing", "missing_total", "competitions_without_logo"],
+      "properties": {
+        "sides": {"type": "integer"},
+        "identified": {"type": "integer"},
+        "by_competition": {"type": "array", "items": {"type": "object", "required": ["sport", "competition", "sides", "crest", "country"]}},
+        "missing": {"type": "array", "items": {"type": "object", "required": ["competition", "name"]}},
+        "missing_total": {"type": "integer"},
+        "competitions_without_logo": {"type": "array", "items": {"type": "string"}}
+      }
+    },
     "asset_budget": {
       "type": "object",
       "description": "Optional. Present only while an asset is at or above 80% of the reader cap or an optional asset was skipped.",
