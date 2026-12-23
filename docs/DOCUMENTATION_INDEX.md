@@ -46,6 +46,7 @@ SportsLiveInfo is the public App source repository. LiveSports-EPG is the separa
 | [docs/IMPLEMENTATION_PROGRESS.md](IMPLEMENTATION_PROGRESS.md) | Current handover + labeled historical receipts |
 | [docs/INTERNATIONAL_EPG_AND_SPORTS_SOURCE_EXPANSION.md](INTERNATIONAL_EPG_AND_SPORTS_SOURCE_EXPANSION.md) | Current specification / guide |
 | [docs/KIPTV_SPORTS_FEED_READINESS.md](KIPTV_SPORTS_FEED_READINESS.md) | Recovered KIPTV 4.1 Sports consumer mapping and SLI readiness plan |
+| [docs/LIVE_DETAIL_PACE_PLAN.md](LIVE_DETAIL_PACE_PLAN.md) | Plan, not built: match statistics as often as the free requests allow (23 Dec 2026) |
 | [docs/LICENSING_AND_HOSTING.md](LICENSING_AND_HOSTING.md) | Current specification / guide |
 | [docs/MASTER_IMPLEMENTATION_ROADMAP.md](MASTER_IMPLEMENTATION_ROADMAP.md) | Current specification / guide |
 | [docs/OPERATIONS_HARDENING.md](OPERATIONS_HARDENING.md) | Current specification / guide |
