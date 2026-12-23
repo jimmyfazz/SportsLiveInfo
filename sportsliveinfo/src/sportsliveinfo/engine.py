@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import coverage, dictionary, feed, health, highlights, identity, linking, match_details, providers, rounds, season_fixtures, season_rounds, selfcheck, standings, taxonomy, teams
+from . import coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, providers, rounds, season_fixtures, season_rounds, selfcheck, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -57,11 +57,12 @@ FEED_RETAIN = 10  # published manifests (and the assets they reference) kept for
 # counts against the product's own daily quota (and always leaves calls for the scheduled refreshes).
 LIVE_INTERVAL = timedelta(minutes=30)
 # Owner priority (22 Dec 2026): while a Premier League or Champions League match is in play the football board is read this
-# often. One call returns every live match. Calls these matches still need today are kept back from everything else.
-LIVE_PRIORITY_COMPETITIONS = ("football.premier_league", "football.champions_league")
+# often on average. One call returns every live match. The calls these matches still need today (boards, line-ups, full
+# time) are kept back from everything else, and the real pace, 5 to 30 minutes, follows from what is left (live_pace.py).
 LIVE_PRIORITY_INTERVAL = timedelta(minutes=10)
-LIVE_PRIORITY_MATCH = timedelta(hours=2)
-LIVE_PRIORITY_MAX_HELD = 45
+LIVE_PRIORITY_MAX_HELD = 55
+LIVE_PASS_FLOOR = timedelta(minutes=live_pace.BOARD_FLOOR)      # never two passes closer than this
+SUPPLIER_MARGIN = 3             # requests left at the supplier that are never used
 LIVE_RESERVE = 20               # product calls kept back for the scheduled refreshes
 
 
@@ -277,6 +278,15 @@ def _sports_failure(exc):
     if str(exc) == "Upstream network request failed" or isinstance(exc, TimeoutError):
         return "Upstream connection failed or timed out"
     return "Invalid or unsupported provider response"
+
+
+def _within(plan, today, last_ok, room):
+    """The requests of ``plan`` that fit in ``room``: today's first (football before the rest), then the days longest
+    unread, which get at most half of what remains."""
+    first = sorted((i for i in plan if i["scope"].startswith(today)), key=lambda i: "|football" not in i["scope"])
+    first = first[:max(0, room)]
+    later = sorted((i for i in plan if not i["scope"].startswith(today)), key=lambda i: last_ok.get(i["scope"], ""))
+    return first + (later if len(plan) <= room // 2 else later[:max(0, room - len(first)) // 2])
 
 
 def _retry_time(exc, now):
@@ -631,7 +641,10 @@ class Engine:
                        if isinstance(l, str) and l.strip()][:4]
             for day in self._days(name, previous, today):
                 for sport_prefix in selected:
-                    sport_leagues = leagues if sport_prefix == "football" else [None]
+                    # Whole seasons and rounds of these come from other sources; today's lists give the match numbers.
+                    sport_leagues = [league for league in leagues if day == today
+                                     or league not in providers.HIGHLIGHTLY_DEFAULT_LEAGUES] \
+                        if sport_prefix == "football" else [None]
                     for league in sport_leagues:
                         params = {"date": day.isoformat(), "timezone": "Europe/London", "limit": 100, "offset": 0}
                         if league:
@@ -846,12 +859,19 @@ class Engine:
         self.store._put("sports_backoff:" + name, retry.isoformat())
 
     def _fetch_sport(self, name, item, url):
-        if not name.startswith("api_sports"):
+        if not name.startswith("api_sports") and name != "highlightly":
             return providers.fetch(url, item["headers"], max_bytes=item["max_bytes"])
         headers = {}
         raw = providers.fetch(url, item["headers"], max_bytes=item["max_bytes"], response_headers=headers)
-        if headers.get("x-ratelimit-requests-remaining") == "0":
-            self._defer_sport(name, providers.UpstreamHTTPError(429, headers.get("Retry-After")))
+        left, reset = headers.get("x-ratelimit-requests-remaining", ""), headers.get("x-ratelimit-requests-reset", "")
+        reset = min(int(reset), 86_400) if reset.isdecimal() else None
+        if name == "highlightly" and left.isdecimal():
+            # Without a stated end of its day the count is trusted for two hours only.
+            until = datetime.now(timezone.utc) + timedelta(seconds=7200 if reset is None else reset)
+            self.store._put("supplier_left:" + name, {"left": int(left), "until": until.isoformat(timespec="seconds")})
+        if left == "0":
+            retry = headers.get("Retry-After") or (str(reset) if name == "highlightly" and reset is not None else None)
+            self._defer_sport(name, providers.UpstreamHTTPError(429, retry))
         return raw
 
     def _collect_sport(self, name, conf):
@@ -892,6 +912,13 @@ class Engine:
             # What the steady lower-league lane may still ask for today is not spent on the day-by-day requests.
             daily_limit = max(1, daily_limit - season_rounds.reserve(self.store, conf))
             plan = rounds.trim_days(self, plan, now, daily_limit)
+        if name == "highlightly":
+            # Today's Premier League and Champions League statistics come first; the lists get what they leave.
+            daily_limit = max(1, daily_limit - match_details.held_for_statistics(self, conf, now))
+            plan = _within(plan, today.isoformat(), last_ok, daily_limit - self.store.usage().get(name, 0))
+            if not plan:
+                self.store.job(name, "unchanged", "Requests kept for today's match statistics")
+                return True
         planned = {item["scope"] for item in plan}
         cached = set()
         for scope in planned:
@@ -903,6 +930,8 @@ class Engine:
             elif name.startswith(("api_sports", "thesportsdb")) and scope.split("|")[0] != today.isoformat():
                 interval = timedelta(hours=20)
             elif name == "highlightly" and scope.split("|")[0] != today.isoformat():
+                interval = timedelta(hours=20)
+            elif name == "highlightly" and "|football" in scope:
                 interval = timedelta(hours=20)
             else:
                 continue
@@ -1026,6 +1055,8 @@ class Engine:
         previous_full = previous_data.get("full_discovery_at")
         stamp = now.isoformat()
         scope_success = {scope: last_ok[scope] for scope in planned if scope in last_ok}
+        if name == "highlightly":          # days left out of this run keep their place in the order
+            scope_success = {scope: seen for scope, seen in last_ok.items() if scope >= today.isoformat()}
         scope_success.update({scope: stamp for scope in succeeded})
         result_cap = {"thesportsdb": 3, "pandascore": 100}.get(name)
         possible_truncation = bool(
@@ -1930,19 +1961,44 @@ class Engine:
         return bool(conf.get("live_status", True) and conf["keys"].get("api_sports")
                     and any(conf["sports"].get(name) for name in LIVE_PRODUCTS))
 
-    def _live_tick(self, conf, local):
-        if not self.live_lane_enabled(conf):
-            return
-        state = self.store._get("live_lane") or {}
+    def _live_pass_due(self, conf, now):
+        """The lane should run now: its normal interval has passed, a priority match's board is due at the pace the
+        remaining calls allow, or a line-up or full-time read should not wait. Never within LIVE_PASS_FLOOR."""
         try:
-            now = datetime.now(timezone.utc)
-            if now - datetime.fromisoformat(state["last_run"]) < LIVE_PRIORITY_INTERVAL:
-                return
-            if (now - datetime.fromisoformat(state["last_run"]) < LIVE_INTERVAL
-                    and not self._live_priority(conf, now)[0]):
-                return
+            gap = now - datetime.fromisoformat((self.store._get("live_lane") or {})["last_run"])
         except (KeyError, TypeError, ValueError):
-            pass
+            return True
+        if gap < LIVE_PASS_FLOOR or gap >= LIVE_INTERVAL:
+            return gap >= LIVE_INTERVAL
+        pace, matches = match_details.pace(self, conf, now)
+        board = self._live_last_call("api_sports")           # a pass for line-ups does not put the next board off
+        return bool(pace.playing and conf["sports"].get("api_sports")
+                    and (board is None or now - board >= timedelta(minutes=pace.board))
+                    or match_details.waiting(self, conf, now, pace, matches))
+
+    def _live_pass(self, now=None):
+        """Live boards, then final results, then match details. The number of changes worth publishing."""
+        self._tls.live_tick = True
+        when, changed = () if now is None else (now,), 0
+        try:
+            changed = self.live_lane(*when)
+        except Exception:
+            LOGGER.exception("Live status lane failed")
+            self.store.job("live_status", "failed", "Unexpected error; previous statuses kept")
+        try:
+            changed += self.settle_pass(*when)
+        except Exception:
+            LOGGER.exception("Settle pass failed")
+        try:
+            changed += match_details.collect(self, *when)
+        except Exception:
+            LOGGER.exception("Match detail pass failed")
+        self._tls.live_tick = False
+        return changed
+
+    def _live_tick(self, conf, local):
+        if not self.live_lane_enabled(conf) or not self._live_pass_due(conf, datetime.now(timezone.utc)):
+            return
         minute = local.hour * 60 + local.minute
         for slot in conf.get("schedule", []):
             gap = abs(minute - (int(slot[:2]) * 60 + int(slot[3:])))
@@ -1953,19 +2009,7 @@ class Engine:
 
         def worker():
             try:
-                changed = self.live_lane()
-            except Exception:
-                LOGGER.exception("Live status lane failed")
-                self.store.job("live_status", "failed", "Unexpected error; previous statuses kept")
-                changed = 0
-            try:
-                changed += self.settle_pass()
-            except Exception:
-                LOGGER.exception("Settle pass failed")
-            try:
-                changed += match_details.collect(self)
-            except Exception:
-                LOGGER.exception("Match detail pass failed")
+                changed = self._live_pass()
             finally:
                 self._busy.release()
             if changed:
@@ -1987,27 +2031,33 @@ class Engine:
         """(a priority match is in play now, football live calls priority matches still need today)."""
         if not conf["sports"].get("api_sports"):
             return False, 0
-        spans, playing = [], False
-        midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-        for event in ((self.store.snapshot("sports") or {}).get("data") or {}).get("events") or []:
-            if (event.get("competition_id") not in LIVE_PRIORITY_COMPETITIONS
-                    or event.get("start_precision") in linking.UNCONFIRMED_START_PRECISIONS
-                    or event.get("status_normalized") in ("finished", "postponed", "cancelled")):
-                continue
-            try:
-                start = datetime.fromisoformat(event["start_utc"].replace("Z", "+00:00"))
-            except (KeyError, TypeError, ValueError):
-                continue
-            end = min(start + LIVE_PRIORITY_MATCH, midnight)
-            playing = playing or start <= now <= end
-            if end > now and start < midnight:
-                spans.append((max(start, now), end))
-        needed, reach = timedelta(0), now
-        for start, end in sorted(spans):              # matches in the same slot share their calls
-            if end > reach:
-                needed += end - max(start, reach)
-                reach = end
-        return playing, min(LIVE_PRIORITY_MAX_HELD, math.ceil(needed / LIVE_PRIORITY_INTERVAL))
+        pace, _ = match_details.pace(self, conf, now)
+        boards = math.ceil(timedelta(minutes=pace.board_minutes) / LIVE_PRIORITY_INTERVAL)
+        return pace.playing, min(LIVE_PRIORITY_MAX_HELD, boards + pace.owed_api)
+
+    def supplier_room(self, name, now):
+        """Requests a supplier still allows today: this app's own daily limit, and the count the supplier last sent when
+        its day has not ended since. RapidAPI's day starts when the subscription did, not at midnight."""
+        room = providers.SPORTS[name][3] - self.store.usage().get(name, 0)
+        seen = self.store._get("supplier_left:" + name) or {}
+        if str(seen.get("until") or "") > now.isoformat(timespec="seconds"):
+            room = min(room, seen.get("left", 0) - SUPPLIER_MARGIN)
+        return max(0, room)
+
+    def highlightly_match(self, match_id, counter):
+        """One football match from Highlightly, counted against its daily limit and ``counter``. Raw answer."""
+        name = "highlightly"
+        limit = providers.SPORTS[name][3]
+        self._check_sport_backoff(name)
+        try:
+            self.store.increment(name, limit)
+        except RuntimeError as exc:
+            raise QuotaExhausted(str(exc)) from None
+        self.store.increment(counter, limit)
+        self._pace(name)
+        item = {"headers": {"x-rapidapi-key": self.store.config()["keys"].get(name, ""),
+                            "x-rapidapi-host": providers.HIGHLIGHTLY_RAPIDAPI_HOST}, "max_bytes": 1_000_000}
+        return self._fetch_sport(name, item, "%s/football/matches/%s" % (providers.HIGHLIGHTLY_BASE_URL, match_id))
 
     def _live_candidates(self, conf, now, observations):
         """{product: [(event, [source event ids])]} for collected events between start and expected end.
@@ -2080,6 +2130,7 @@ class Engine:
         candidates = self._live_candidates(conf, now, observations)
         calls, changed, notes, info, counters = 0, 0, [], [], {}
         priority, held = self._live_priority(conf, now)
+        board_every = timedelta(minutes=match_details.pace(self, conf, now)[0].board)
         score_sources = feed.score_approvals(conf)      # empty (kill switch): scores are neither read nor stored
         for name, rows in sorted(candidates.items()):
             _, base, key_name, daily_limit = providers.SPORTS[name]
@@ -2101,11 +2152,17 @@ class Engine:
                                   limit=detail["budget"], core=tiers["core"], extra=tiers["extra"],
                                   last_call=last_call.isoformat(timespec="seconds") if last_call else None,
                                   exhausted=reason == "exhausted" and bool(core), reason=reason)
-            if priority and name != "api_sports" and last_call and now - last_call < LIVE_INTERVAL - LIVE_BACKOFF_SLACK:
+            # The faster cadence is for football only. A scheduled pass may also run early, for a line-up or a full-time
+            # read; then every board keeps its own interval.
+            early = getattr(self._tls, "live_tick", False)
+            every = board_every if priority and name == "api_sports" else LIVE_INTERVAL
+            if (last_call and now - last_call < every - LIVE_BACKOFF_SLACK
+                    and (early or priority and name != "api_sports")):
                 info.append("%s: next read at its normal interval" % name)
-                continue                       # the faster cadence is for football only
-            if priority and name == "api_sports" and not ok and str(reason).startswith("backoff"):
-                ok = True                      # a priority match is what the remaining calls were kept for
+                continue
+            if (priority and name == "api_sports" and not ok
+                    and (str(reason).startswith("backoff") or reason == "evening_reserve")):
+                ok = True                      # the pace already leaves the evening's matches their calls
             if (not priority and name == "api_sports" and ok and core
                     and detail["budget"] - usage.get("live:" + name, 0) <= held):
                 notes.append("%s: %d live calls kept for today's Premier League and Champions League matches" % (name, held))

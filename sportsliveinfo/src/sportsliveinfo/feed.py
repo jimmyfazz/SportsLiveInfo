@@ -1669,6 +1669,9 @@ def build_feed(store, now=None, previous_revision=None, private=False):
         manifest["rights"]["scores"] = {"approved_sources": sorted(score_sources)}
     if private:
         manifest["visibility"] = "private"
+        # Around Premier League and Champions League matches the owner's TVs look for news more often (contract 4.9).
+        manifest["refresh"]["reader_poll_minutes"] = match_details.poll_minutes(
+            store, conf, now, manifest["refresh"]["reader_poll_minutes"])
         manifest["rights"]["events"]["scope"] = "personal_use_private_repository"
         manifest["rights"]["guide_listed_events"] = "included_private"
         manifest["rights"]["broadcast_candidates"] = "channel_links_with_guide_names_and_times_private"
