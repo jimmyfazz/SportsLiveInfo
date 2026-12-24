@@ -1,7 +1,6 @@
 {
   "schema": "sli.venue-art-roster/1",
   "source": {
-    "repository": "B1G-VenueArt",
     "commit": "2b60e8d88343ba20a6ae5c6938c1cad22a15f23e",
     "art_files_mapped": 488,
     "venue_count": 407,

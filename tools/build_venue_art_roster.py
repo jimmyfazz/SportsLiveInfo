@@ -4,8 +4,8 @@
 The roster file is the curated list of grounds: identities, names and sport limits are edited there by hand. This tool only
 fills in each ground's pictures (path, SHA-256, size), and stops if a picture belongs to no ground or a name is used twice.
 
-  git clone --no-checkout <picture repository> ../b1g-venueart
-  python3 tools/build_venue_art_roster.py --art-repo ../b1g-venueart
+  git clone --no-checkout <picture repository> ../venue-pictures
+  python3 tools/build_venue_art_roster.py --art-repo ../venue-pictures
 """
 import argparse
 import hashlib
@@ -106,7 +106,7 @@ def build(venues, commit, rows):
     if len({venue["venue_id"] for venue in venues}) != len(venues):
         raise ValueError("Two grounds share an ID")
     return {"schema": SCHEMA,
-            "source": {"repository": "B1G-VenueArt", "commit": commit, "art_files_mapped": len(rows),
+            "source": {"commit": commit, "art_files_mapped": len(rows),
                        "venue_count": len(venues), "no_art_count": sum(not venue["images"] for venue in venues),
                        "identity_rule": "exact normalized name; a name shared by several grounds needs sport and home side"},
             "venues": venues}

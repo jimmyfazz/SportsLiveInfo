@@ -1,6 +1,6 @@
 # Venue CGI and circuit-map intake review
 
-> **History.** This describes the first archive. Since 0.3.55 the pictures come from the private `B1G-VenueArt` repository: see [the contract](VENUE_ART_PRIVATE_CONTRACT.md).
+> **History.** This describes the first archive. Since 0.3.55 the pictures come from the owner's private picture repository: see [the contract](VENUE_ART_PRIVATE_CONTRACT.md).
 
 **Reviewed:** 11 December 2026
 

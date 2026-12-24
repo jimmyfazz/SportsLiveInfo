@@ -4,7 +4,7 @@
 
 ## Stable roster
 
-`sportsliveinfo/src/sportsliveinfo/venue_art_roster.json` is the curated list of grounds: stable ID `venue.<slug>`, display name, sport group, exact names and ordered picture records. It is edited by hand; `tools/build_venue_art_roster.py --art-repo <clone>` fills in the pictures from the owner's private `B1G-VenueArt` repository (`source.commit` says which commit) and stops if a picture has no ground or a name has two. IDs do not change while the slug does not.
+`sportsliveinfo/src/sportsliveinfo/venue_art_roster.json` is the curated list of grounds: stable ID `venue.<slug>`, display name, sport group, exact names and ordered picture records. It is edited by hand; `tools/build_venue_art_roster.py --art-repo <clone>` fills in the pictures from the owner's private picture repository (`source.commit` says which commit) and stops if a picture has no ground or a name has two. IDs do not change while the slug does not.
 
 At commit `2b60e8d` it has 407 grounds and 488 pictures. Twickenham is the one ground without a picture. `path` is the file's path under `incoming/` in that repository; `sha256`, `bytes`, `width` and `height` describe that original PNG, not a copy a reader has converted.
 
