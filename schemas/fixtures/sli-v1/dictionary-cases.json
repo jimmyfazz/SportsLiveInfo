@@ -620,6 +620,104 @@
      "replacement": "arena bola\\1"
     }
    ],
+   "BE": [
+    {
+     "pattern": "^(?:dazn|eleven) pro league (\\d)(?: \\(?(?:nl|fr)\\)?)?$",
+     "replacement": "dazn pro league \\1"
+    },
+    {
+     "pattern": "^(?:dazn|eleven) sports (\\d)$",
+     "replacement": "dazn \\1"
+    },
+    {
+     "pattern": "^voo ?sport world (\\d)\\b.*$",
+     "replacement": "voosport world \\1"
+    }
+   ],
+   "GR": [
+    {
+     "pattern": "^magenta sport (\\d|highlights)$",
+     "replacement": "cosmote sport \\1"
+    }
+   ],
+   "NO": [
+    {
+     "pattern": "^(v sport \\w+)(?: f?hd)? \\(t\\)$",
+     "replacement": "\\1"
+    },
+    {
+     "pattern": "^eurosport n(?:orge)?(?: hd\\+?)?$",
+     "replacement": "eurosport"
+    }
+   ],
+   "IN": [
+    {
+     "pattern": "^sony ten (\\d)\\b",
+     "replacement": "sony sports ten \\1"
+    },
+    {
+     "pattern": "\\btamill$",
+     "replacement": "tamil"
+    }
+   ],
+   "PK": [
+    {
+     "pattern": "^ten sports$",
+     "replacement": "ten sports pakistan"
+    }
+   ],
+   "US": [
+    {
+     "pattern": "^(?:us )?altitude sports 2$",
+     "replacement": "altitude 2"
+    },
+    {
+     "pattern": "^nfl network usa(?: \\(dz\\))?$",
+     "replacement": "nfl network"
+    },
+    {
+     "pattern": "^nfl red zone(?: \\(lower bw hd\\))?$",
+     "replacement": "nfl redzone"
+    },
+    {
+     "pattern": "^espn (sec|acc) network$",
+     "replacement": "\\1 network"
+    },
+    {
+     "pattern": "^(?:espn espnu|espnu college sports)$",
+     "replacement": "espnu"
+    },
+    {
+     "pattern": "^willow cricket$",
+     "replacement": "willow"
+    },
+    {
+     "pattern": "^willow (?:cricket extra|2 xtra)$",
+     "replacement": "willow xtra"
+    },
+    {
+     "pattern": "^spectrum sportsnet la dodgers$",
+     "replacement": "spectrum sportsnet la"
+    },
+    {
+     "pattern": "^spectrum sportsnet lakers$",
+     "replacement": "spectrum sportsnet"
+    },
+    {
+     "pattern": "^(?:sny )?sportsnet new york(?: \\(sny\\))?$",
+     "replacement": "sportsnet new york"
+    }
+   ],
+   "CA": [
+    {
+     "pattern": "^rds ?1$",
+     "replacement": "rds"
+    },
+    {
+     "pattern": "^fox racing$",
+     "replacement": "fox sports racing"
+    }
+   ],
    "AFRICA": [
     {
      "pattern": "^super ?sport ",
@@ -640,6 +738,14 @@
     {
      "pattern": "^(?:super ?sport|ss) maximo 1$",
      "replacement": "ss maximo"
+    },
+    {
+     "pattern": "^(?:super ?sports?|ss) (variety|ott) (\\d)$",
+     "replacement": "supersport \\1 \\2"
+    },
+    {
+     "pattern": "^super ?sports? schools?$",
+     "replacement": "ss schools"
     }
    ],
    "GB": [

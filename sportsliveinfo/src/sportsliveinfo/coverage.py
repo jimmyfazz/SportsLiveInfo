@@ -140,7 +140,7 @@ _CODES = {"UK": "GB", "GB": "GB", "IE": "IE", "FR": "FR", "DE": "DE", "AT": "AT"
           "FI": "FI", "RU": "RU", "UA": "UA", "UKR": "UA", "TR": "TR", "TRK": "TR", "AL": "AL", "RO": "RO", "BG": "BG",
           "HU": "HU", "CZ": "CZ", "SK": "SK", "HR": "HR", "RS": "RS", "SI": "SI", "BA": "BA", "MK": "MK", "US": "US",
           "USA": "US", "CA": "CA", "MX": "LATAM", "AR": "MENA", "IN": "IN", "INR": "IN", "PK": "PK", "NP": "NP", "NPL": "NP",
-          "VN": "VN", "PH": "PH", "AU": "AU", "NZ": "NZ", "HK": "HK", "HKG": "HK", "MY": "MY", "MYS": "MY", "SG": "SG", "SGP": "SG", "UAE": "MENA", "IR": "IR", "KU": "KU", "AF": "AFRICA", "CARIB": "CARIB"}
+          "VN": "VN", "PH": "PH", "AU": "AU", "NZ": "NZ", "HK": "HK", "HKG": "HK", "MY": "MY", "MYS": "MY", "SG": "SG", "SGP": "SG", "UAE": "MENA", "IR": "IR", "KU": "KU", "IS": "IS", "BD": "BD", "AF": "AFRICA", "CARIB": "CARIB"}
 _LEADING_CODE = re.compile(r"^\s*(?:\|\s*)?([A-Za-z]{2,5})\s*(?:\||:|-\s|\s\|)")
 
 

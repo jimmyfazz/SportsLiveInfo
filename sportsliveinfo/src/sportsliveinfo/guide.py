@@ -67,6 +67,8 @@ SERVICES = {
         "tnt sports ultimate": "gb.tnt.sports.ultimate",
         "premier sports 1": "gb.premier.sports.1", "premier sports 2": "gb.premier.sports.2",
         "eurosport 1": "gb.eurosport.1", "eurosport 2": "gb.eurosport.2",
+        # Named so a viewer can tell what they are; they show old matches, never a live one (NEVER_LIVE).
+        "sky sports classics": "gb.sky.sports.classics", "sky sports stories": "gb.sky.sports.stories",
         "laliga tv": "gb.laliga.tv", "racing tv": "gb.racing.tv", "mutv": "gb.club.mutv", "lfc tv": "gb.club.lfctv",
     },
     "IE": {
@@ -88,7 +90,20 @@ SERVICES = {
         "nba tv": "us.nba.tv", "golf channel": "us.golf.channel",
         "fs2": "us.fox.fs2", "tennis channel": "us.tennis.channel",
         "espnu": "us.espnu", "espnews": "us.espnews", "espn deportes": "us.espn.deportes",
+        "cbs sports network": "us.cbs.sports.network", "cbs sports network usa": "us.cbs.sports.network",
+        "cbs sports golazo network": "us.cbs.sports.golazo", "golazo network": "us.cbs.sports.golazo",
+        "nbc universo": "us.nbc.universo", "universo": "us.nbc.universo",
+        "willow": "us.willow", "willow tv": "us.willow", "willow cricket": "us.willow",
+        "willow xtra": "us.willow.xtra", "willow 2": "us.willow.xtra", "willow 2 xtra": "us.willow.xtra",
+        "willow cricket extra": "us.willow.xtra",
+        "sec network": "us.sec.network", "acc network": "us.acc.network", "nfl redzone": "us.nfl.redzone",
+        "sportsnet new york": "us.sny", "sny": "us.sny", "sny sportsnet new york": "us.sny",
     },
+    # A TV reader names only channels of the markets listed here, so a spelling in dictionary.ALIASES is not enough for it.
+    "BE": {**{f"dazn {number}": f"be.dazn.{number}" for number in range(1, 4)},
+           **{f"dazn pro league {number}": f"be.dazn.pro.league.{number}" for number in range(1, 4)}},
+    "GR": {f"{brand} sport {number}": f"gr.cosmote.sport.{number}"
+           for brand in ("cosmote", "magenta") for number in (*range(1, 10), "highlights")},
     "CA": {
         **{f"tsn {number}": f"ca.tsn.{number}" for number in range(1, 6)},
         **{f"sportsnet {region.lower()}": f"ca.sportsnet.{region.lower()}"
@@ -96,7 +111,8 @@ SERVICES = {
     },
     "AU": {"fox footy": "au.fox.footy", "fox cricket": "au.fox.cricket", "fox league": "au.fox.league",
            **{f"fox sports {number}": f"au.fox.sports.{number}" for number in (503, 505, 506, 507)},
-           "fox sports more": "au.fox.sports.more", "fox sports news": "au.fox.sports.news"},
+           "fox sports more": "au.fox.sports.more", "fox sports news": "au.fox.sports.news",
+           **{f"bein sports {number}": f"au.bein.sports.{number}" for number in range(1, 4)}},
     # Sky Sport NZ (Sky Sport Now lineup, Nov 2026). "Sky Sport 1" alone is NZ only in an NZ guide.
     "NZ": {**{f"sky sport {number}": f"nz.sky.sport.{number}" for number in range(1, 10)},
            "sky sport premier league": "nz.sky.sport.premier_league", "sky sport select": "nz.sky.sport.select",
@@ -125,9 +141,11 @@ SERVICES = {
            "astro badminton 2": "my.astro.badminton.2", "astro sports uhd": "my.astro.sports.uhd",
            "astro sports plus": "my.astro.sports.plus", "astro arena": "my.astro.arena", "astro arena 2": "my.astro.arena.2",
            "arena bola": "my.astro.arena_bola", "arena bola 2": "my.astro.arena_bola.2",
+           "spotv": "my.spotv", "spotv 2": "my.spotv.2",
            **{f"bein sports {number}": f"my.bein.sports.{number}" for number in range(1, 4)}},
     "SG": {**{f"hub premier {number}": f"sg.hub.premier.{number}" for number in range(1, 12)},
            **{f"hub sports {number}": f"sg.hub.sports.{number}" for number in range(1, 9)},
+           "spotv": "sg.spotv", "spotv 2": "sg.spotv.2",
            "bein sports": "sg.bein.sports.1",
            **{f"bein sports {number}": f"sg.bein.sports.{number}" for number in range(1, 6)}},
     # DStv (South Africa and most of the continent), December 2026. Playlists file these under Africa.
@@ -137,6 +155,9 @@ SERVICES = {
                "espn": "za.espn", "espn 2": "za.espn.2", "wwe channel": "za.wwe"},
     "GE": {"setanta sports 1": "ge.setanta.sports.1", "setanta sports 2": "ge.setanta.sports.2"},
 }
+# Channels of old matches, highlights and documentaries. "Arsenal v Leeds" there is a recording, so their listings never become a
+# channel for an event.
+NEVER_LIVE = frozenset({"gb.sky.sports.classics", "gb.sky.sports.stories", "gr.cosmote.sport.highlights"})
 # Regional versions of UK network channels. The nations (Scotland, Wales,
 # Northern Ireland) regularly opt out for sport, so each is its own service with
 # a parent; the English regions carry network sport and map to the network id.

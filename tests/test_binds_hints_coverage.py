@@ -320,7 +320,7 @@ class ChannelHintsTests(unittest.TestCase):
 
     def test_document_is_deterministic_and_compact(self):
         self.assertEqual(feed._json(hints.channel_hints_document()), feed._json(self.doc))
-        self.assertLess(len(feed._json(self.doc)), 24_000)
+        self.assertLess(len(feed._json(self.doc)), 30_000)
 
     def test_asset_is_published_and_optional(self):
         with tempfile.TemporaryDirectory() as tmp:
