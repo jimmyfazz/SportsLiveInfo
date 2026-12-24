@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, providers, rounds, season_fixtures, season_rounds, selfcheck, standings, taxonomy, teams
+from . import coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, rounds, season_fixtures, season_rounds, selfcheck, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -416,6 +416,7 @@ class Engine:
         self._publish_lock = threading.Lock()
         self._tls = threading.local()
         self._publish_start = threading.Lock()
+        self._picture_lock = threading.Lock()
         self._publish_thread = None
         self._publish_outcome = None
         self._test_threads = {}
@@ -526,6 +527,9 @@ class Engine:
         else:
             self.store.job("collector", state, "%s: %d of %d sources refreshed; older last-good retained as needed" %
                            (label, successes, attempted))
+        if scope == "both":
+            with self._picture_lock:
+                picture_list.refresh(self.store, conf)     # never raises; at most one short request
         github = conf["github"]
         if (scope == "both" and github.get("enabled") and github.get("auto_publish")
                 and conf.get("publication_approvals")):
@@ -539,6 +543,23 @@ class Engine:
         except Exception as exc:
             LOGGER.error("Standings collection failed (%s)", type(exc).__name__)
             self.store.job("standings", "failed", "Unexpected %s; last-good tables retained" % type(exc).__name__)
+
+    def start_picture_list(self):
+        """Read the owner's picture list now, after the settings were saved. False when one is being read already."""
+        if not self._picture_lock.acquire(blocking=False):
+            return False
+
+        def worker():
+            try:
+                picture_list.refresh(self.store, self.store.config())
+            finally:
+                self._picture_lock.release()
+        try:
+            threading.Thread(target=worker, name="sportsliveinfo-pictures", daemon=True).start()
+        except RuntimeError:
+            self._picture_lock.release()
+            return False
+        return True
 
     def _collect_fixtures(self, conf):
         """Season fixtures (optional ``fixtures`` asset): own budget and reserve, never fails a collection."""
@@ -2817,7 +2838,10 @@ class Engine:
             raise ValueError("Private feed repository or GitHub token incomplete")
         validate_github_target(owner, repository, branch)
         state = self.store._get("private_feed_state") or {"revisions": []}
-        manifest, files = feed.build_feed(self.store, previous_revision=state.get("last_revision"), private=True)
+        report = {}
+        manifest, files = feed.build_feed(self.store, previous_revision=state.get("last_revision"), private=True,
+                                          report=report)
+        self.store._put(picture_list.GAPS_KEY, dict(report.get("picture_gaps") or {}, at=utcnow()))
         outcome, revision = self._commit_feed(owner, repository, branch, token, manifest, files, state,
                                               "private_feed_state", "private_publisher", "SportsLiveInfo private feed", private=True)
         self._private_outcome = outcome

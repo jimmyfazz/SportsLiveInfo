@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import __version__, coverage, dictionary, feed, health, linking, metadata, providers, rounds, standings, taxonomy
+from . import __version__, coverage, dictionary, feed, health, linking, metadata, picture_list, providers, rounds, standings, taxonomy
 from .storage import utcnow
 
 LOGGER = logging.getLogger(__name__)
@@ -306,7 +306,7 @@ class UI(BaseHTTPRequestHandler):
         page = {"sports": "sources", "bulk_sources": "sources", "options": "sources",
                 "epg": "sources", "test_source": "sources", "dictionary": "sources", "github": "publishing",
                 "test_github": "publishing", "approvals": "publishing", "score_approvals": "publishing", "crest_settings": "publishing", "hint_overrides": "publishing", "publish": "publishing",
-                "private_feed": "publishing", "test_private_github": "publishing",
+                "private_feed": "publishing", "test_private_github": "publishing", "pictures": "publishing",
                 "preview_feed": "publishing", "schedule": "scheduler", "live_status": "scheduler", "standings": "scheduler", "lineup_upload": "coverage",
                 "lineup_delete": "coverage", "coverage_survey": "coverage", "coverage_rebuild": "coverage",
                 "tv_export_upload": "coverage", "tv_export_delete": "coverage"}.get(action, page)
@@ -488,6 +488,29 @@ class UI(BaseHTTPRequestHandler):
             self.store.configure({"private_feed": {"owner": owner, "repository": repository, "branch": branch,
                                                    "enabled": enabled}})
             return "publishing", "Private feed settings saved" + (" and enabled" if enabled else "")
+        if action == "pictures":
+            from .engine import parse_github_repository, validate_github_target
+            typed, token = value("repository").strip(), value("token").strip()
+            if token and value("remove") == "on":
+                raise ValueError("Enter a new token or tick Remove saved token, not both")
+            if len(token) > 400 or any(not 32 < ord(ch) < 127 for ch in token):
+                raise ValueError("That does not look like a GitHub token")
+            owner, repository = parse_github_repository("", typed) if typed else ("", "")
+            if typed:
+                try:
+                    validate_github_target(owner, repository, "main")
+                except ValueError:
+                    raise ValueError("Enter the picture repository as owner/name") from None
+            updates = {"owner": owner, "repository": repository}
+            if token or value("remove") == "on":
+                updates["token"] = token
+            config = self.store.configure({"pictures": updates})
+            if not typed:
+                return "publishing", "Picture repository removed: the built-in ground pictures list is used"
+            if not (config.get("private_feed") or {}).get("enabled"):
+                return "publishing", "Picture repository saved. It is only read while the private feed is enabled"
+            self.engine.start_picture_list()
+            return "publishing", "Picture repository saved. Reading its list now: refresh this page in a few seconds"
         if action == "test_private_github":
             started = self.engine.start_connection_test(private=True)
             return "publishing", ("Private feed connection test started: refresh this page in a few seconds "
@@ -534,6 +557,43 @@ class UI(BaseHTTPRequestHandler):
             manifest = self.engine.preview_feed()
             return "publishing", "Feed preview %s built locally (%d assets); nothing uploaded" % (manifest["revision"], len(manifest["assets"]))
         raise ValueError("Unsupported action")
+
+    def _pictures_card(self, config):
+        """Settings and state of the owner's own ground pictures and track plans (picture_list.py)."""
+        chosen = config.get("pictures") or {}
+        name = "%s/%s" % (chosen["owner"], chosen["repository"]) if chosen.get("repository") else ""
+        form = ('<label for="pic-repo">Picture repository (owner/name)</label><input id="pic-repo" name="repository" type="text" value="%s" placeholder="owner/name">'
+                '<label for="pic-token">Read-only token (only if needed)</label><input id="pic-token" name="token" type="password" autocomplete="new-password" placeholder="%s">'
+                '<label><input type="checkbox" name="remove" value="on"> Remove saved token</label>'
+                '<button type="submit">Save and read the list</button>') % (
+            e(name), "Saved — enter replacement only" if chosen.get("token") else "Leave empty to use the GitHub token above")
+        catalog = picture_list.current(self.store, config)
+        kept, status = picture_list.kept(self.store, config), self.store._get(picture_list.STATUS_KEY) or {}
+        rows = catalog.document["venues"]
+        plans = len(kept["list"]["maps"]) if kept else 0
+        using = ("list version %d, last read %s" % (kept["list"]["version"], when(kept.get("read_at"))) if kept
+                 else "the list built into this app")
+        lines = "<p><strong>In use:</strong> %s. %d grounds, %d pictures, %d track plans.</p>" % (
+            e(using), len(rows), sum(len(row["images"]) for row in rows), plans)
+        if name and status.get("target") == picture_list.target_id(config):
+            lines += "<p>Last attempt %s: %s</p>" % (e(when(status.get("at"))), (
+                "read with %s." % ("its own token" if status.get("own_token") else "the GitHub token above")) if status.get("ok")
+                else "<strong>not used</strong>, because %s." % e(status.get("reason") or "it could not be read"))
+        gaps = self.store._get(picture_list.GAPS_KEY) or {}
+        if gaps.get("grounds"):
+            lines += ('<details><summary>%d grounds in upcoming events have no picture</summary><table><tr><th>Ground</th><th>Sport</th>'
+                      '<th>Events</th><th>Next</th></tr>%s</table></details>') % (gaps["total"], "".join(
+                          "<tr><td>%s</td><td>%s</td><td>%d</td><td>%s %s</td></tr>" % (
+                              e(row["ground"]), e(str(row["sport"] or "").replace("_", " ")), row["events"], e(when(row["next"])), e(row["event"]))
+                          for row in gaps["grounds"]))
+        elif gaps.get("at"):
+            lines += "<p>Every named ground in the last private feed has a picture.</p>"
+        return ('<section class="card" style="margin-top:16px"><h2>Your ground pictures</h2>'
+                '<p>Optional. The private repository where you keep ground pictures and track plans. Its list is read at every '
+                'collection, so a new picture reaches your own TVs without an app update. Pictures are never downloaded here, '
+                'and nothing about them goes into the public feed.</p>' + lines + self._form("pictures", form)
+                + '<p class="help">If the GitHub token above cannot read that repository, create a fine-grained token with '
+                  '<strong>Contents: Read-only</strong> on it alone and save it here.</p></section>')
 
     def _form(self, action, inner, extra=""):
         return '<form method="post"><input type="hidden" name="csrf" value="%s"><input type="hidden" name="action" value="%s">%s%s</form>' % (e(self.server.csrf), e(action), extra, inner)
@@ -2669,6 +2729,7 @@ class UI(BaseHTTPRequestHandler):
                    'and it must differ from the public feed repository.</p>' % private_published
                  + self._form("test_private_github", '<button class="secondary" type="submit">Test private feed connection</button>')
                  + self._test_result("private") + '</section>')
+        body += self._pictures_card(config)
         # Rights register: the only place event publication can be authorised.
         rights = '<p>Tick only sources whose terms you have reviewed and that permit public redistribution of fixture facts (teams, times, competition). A fused event is published only when <em>every</em> contributing source is approved. EPG programme text is never published.</p><div class="grid">'
         for name, (label, _, _, _) in providers.SPORTS.items():

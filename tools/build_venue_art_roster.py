@@ -16,24 +16,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sportsliveinfo/src"))
-from sportsliveinfo.venue_art import SCHEMA, normalize_venue_name  # noqa: E402
+from sportsliveinfo.venue_art import IDENTITY_RULE, SCHEMA, SPORT_ENDINGS, normalize_venue_name  # noqa: E402
 
 ROSTER = Path("sportsliveinfo/src/sportsliveinfo/venue_art_roster.json")
 PREFIX = "incoming/"
-# A picture named "<ground>-<ending>" shows the ground laid out for that sport, so it is only offered for that sport.
-SPORT_ENDINGS = {
-    "american-football": "american_football", "football": "football", "rugby-league": "rugby_league",
-    "rugby-union": "rugby_union", "boxing": "boxing", "mma": "mma", "basketball": "basketball",
-    "ice-hockey": "ice_hockey", "handball": "handball", "netball": "netball", "esports": "esports",
-    "baseball": "baseball", "cricket": "cricket", "tennis": "tennis", "volleyball": "volleyball",
-    "beach-volleyball": "volleyball", "australian-rules-football": "aussie_rules", "athletics": "athletics",
-    "track-cycling": "cycling", "wrestlemania-39": "wrestling", "wrestlemania-x8": "wrestling",
-    "wwe-backlash-2023": "wrestling",
-    # Sports the feed groups under "other".
-    "swimming": "other", "diving": "other", "rowing": "other", "curling": "other", "squash": "other",
-    "surfing": "other", "speed-skating": "other", "canoe-slalom": "other", "bobsleigh": "other",
-    "show-jumping": "other", "lead-climbing": "other",
-}
 FILE_OVERRIDES = {  # pictures whose file name does not start with the ground's roster slug
     "review-variants/san-siro-webuild-interior.png": "san-siro-stadio-giuseppe-meazza",
     "images/interlagos-senna-s-f1.png": "autodromo-jose-carlos-pace",
@@ -108,7 +94,7 @@ def build(venues, commit, rows):
     return {"schema": SCHEMA,
             "source": {"commit": commit, "art_files_mapped": len(rows),
                        "venue_count": len(venues), "no_art_count": sum(not venue["images"] for venue in venues),
-                       "identity_rule": "exact normalized name; a name shared by several grounds needs sport and home side"},
+                       "identity_rule": IDENTITY_RULE},
             "venues": venues}
 
 

@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, nations, providers, season_fixtures, season_rounds, standings, taxonomy, teams, venue_art
+from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, nations, picture_list, providers, season_fixtures, season_rounds, standings, taxonomy, teams, venue_art
 from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -715,7 +715,7 @@ def _private_venue_details(event):
 
 
 def _event_public(event, private=False, observed_fallback=None, score_sources=frozenset(), crests=False, at=None,
-                  policy=None, browse=False):
+                  policy=None, browse=False, pictures=None):
     row = {k: event[k] for k in EVENT_FIELDS if k != "participant_crests" and k not in metadata.EVENT_FIELDS
            and k in event and event[k] not in (None, "", [])}
     contributors = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
@@ -723,12 +723,11 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
         venue_details = _private_venue_details(event)
         if venue_details:
             row["venue_details"] = venue_details
-        sides = event.get("participants")
-        art_ref = venue_art.resolve_venue_art(event.get("venue"), event.get("sport"),
-                                              sides[0] if isinstance(sides, list) and sides else None,
-                                              event.get("venue_country"))
+        art_ref, map_ref = venue_art.event_references(event, pictures)
         if art_ref:
             row["venue_art"] = art_ref
+        if map_ref:
+            row["venue_map"] = map_ref
     # Highlightly's structured detail is carried only in the owner's private TV feed, never in the public feed.
     if (private and "highlightly" in contributors and isinstance(event.get("highlightly_detail"), dict)
             and event["highlightly_detail"]):
@@ -1265,11 +1264,12 @@ def head_document(manifest):
             "generated_at": manifest.get("generated_at"), "manifest": "%s/manifest.json" % ROOT}
 
 
-def build_feed(store, now=None, previous_revision=None, private=False):
+def build_feed(store, now=None, previous_revision=None, private=False, report=None):
     """Return (manifest_dict, {path: bytes}) without any network IO.
 
     ``private=True`` builds the owner's personal-use feed for a private repository:
     every collected event (no publication approval needed) and guide-listed live sport.
+    ``report`` (a dict) receives what the App's own page shows about this build; it is never published.
     """
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     conf = store.config()
@@ -1341,9 +1341,13 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     # the settle grace, evaluated at the collection time like the display state. It is never published as finished.
     selected = [e for e in selected if not tennis_lapsed(e, state_at)]
     policy = policy._replace(clashes=linking.double_booked(selected))
+    # One catalogue for the whole build, so an event's picture and the catalogue published with it always agree.
+    pictures = picture_list.current(store, conf) if private else None
     events = [_event_public(e, private, observed_fallback, score_sources, crests_apisports, at=state_at, policy=policy,
-                            browse=browse_enabled)
+                            browse=browse_enabled, pictures=pictures)
               for e in selected]
+    if private and report is not None:
+        report["picture_gaps"] = picture_list.gaps(events, now)
     # How guides write each side, checked for ambiguity across everything published in the same slot (contract §4.8).
     names = teams.match_names([e for e in events if e["status_normalized"] not in ("finished", "postponed", "cancelled")])
     for event in events:
@@ -1385,7 +1389,7 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                             "content_type": "application/json", "required": required}, **extra))
 
     if private:
-        roster = venue_art.catalog_document()
+        roster = venue_art.catalog_document(pictures)
         add("venue_art_catalog", roster, venue_art.SCHEMA, False, records=len(roster["venues"]))
 
     add("taxonomy", taxonomy_document(), "sli.taxonomy/1", True)
@@ -1696,6 +1700,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
             manifest["capabilities"].append("venue_details_private")
         if any(isinstance(e.get("venue_art"), dict) for e in events):
             manifest["capabilities"].append("venue_art_private")
+        if any(isinstance(e.get("venue_map"), dict) for e in events):
+            manifest["capabilities"].append("venue_map_private")
         if any(a.get("kind") == "venue_art_catalog" for a in assets):
             manifest["capabilities"].append("venue_art_catalog_private")
             manifest["venue_art"] = {"schema": venue_art.REF_SCHEMA, "catalog_kind": "venue_art_catalog",

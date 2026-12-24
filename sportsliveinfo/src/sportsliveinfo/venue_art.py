@@ -1,7 +1,7 @@
-"""Exact-name resolution for the owner-created CGI venue art roster.
+"""Which ground an event is at, and which of the owner's pictures and track plans show it (private feed only).
 
-The paths and hashes refer to the owner's private picture repository (tools/build_venue_art_roster.py fills them in).
-SLI publishes the catalog and stable IDs in its private feed; it does not upload images.
+The built-in roster (venue_art_roster.json) always works. When the owner has set a picture repository, its own list
+(picture_list.py) is merged over it. SLI only passes on paths and hashes; it never reads or publishes a picture.
 """
 from functools import lru_cache
 import json
@@ -11,42 +11,69 @@ from pathlib import Path
 
 SCHEMA = "sli.venue-art-roster/1"
 REF_SCHEMA = "sli.venue-art-ref/1"
+MAP_REF_SCHEMA = "sli.venue-map-ref/1"
+IDENTITY_RULE = "exact normalized name; a name shared by several grounds needs sport and home side"
+_LETTERS = str.maketrans({"ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "đ": "d", "ł": "l", "ı": "i", "ð": "d", "þ": "th"})
+
+# A picture named "<ground>-<ending>" shows the ground laid out for that sport, so it is only offered for that sport.
+SPORT_ENDINGS = {
+    "american-football": "american_football", "football": "football", "rugby-league": "rugby_league",
+    "rugby-union": "rugby_union", "boxing": "boxing", "mma": "mma", "basketball": "basketball",
+    "ice-hockey": "ice_hockey", "handball": "handball", "netball": "netball", "esports": "esports",
+    "baseball": "baseball", "cricket": "cricket", "tennis": "tennis", "volleyball": "volleyball",
+    "beach-volleyball": "volleyball", "australian-rules-football": "aussie_rules", "athletics": "athletics",
+    "track-cycling": "cycling", "wrestlemania-39": "wrestling", "wrestlemania-x8": "wrestling",
+    "wwe-backlash-2023": "wrestling",
+    # Sports the feed groups under "other".
+    "swimming": "other", "diving": "other", "rowing": "other", "curling": "other", "squash": "other",
+    "surfing": "other", "speed-skating": "other", "canoe-slalom": "other", "bobsleigh": "other",
+    "show-jumping": "other", "lead-climbing": "other",
+}
 
 
 def normalize_venue_name(value):
     if not isinstance(value, str):
         return ""
-    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii").casefold()
+    # Letters that do not split into a letter and an accent are changed first, or "Brøndby" would lose one.
+    value = value.casefold().translate(_LETTERS)
+    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
     return " ".join(re.sub(r"[^a-z0-9]+", " ", value).split())
 
 
-@lru_cache(maxsize=1)
-def _load_catalog():
-    path = Path(__file__).with_name("venue_art_roster.json")
-    catalog = json.loads(path.read_text(encoding="utf-8"))
-    if catalog.get("schema") != SCHEMA or not isinstance(catalog.get("venues"), list):
-        raise ValueError("Unsupported venue-art roster schema")
-    aliases = {}
-    ids = set()
-    for venue in catalog["venues"]:
-        venue_id = venue.get("venue_id")
-        if not isinstance(venue_id, str) or venue_id in ids:
+class Catalog:
+    """One version of the grounds and track plans, with the look-ups an event needs. Never changed once built."""
+
+    def __init__(self, document, maps=()):
+        self.document = document
+        self.venues = {row["venue_id"]: row for row in document["venues"]}
+        if len(self.venues) != len(document["venues"]):
             raise ValueError("Missing or duplicate stable venue ID")
-        ids.add(venue_id)
-        for image in venue.get("images", []):
-            asset_path = image.get("path")
-            if not isinstance(asset_path, str) or asset_path.startswith("/") or ".." in Path(asset_path).parts:
-                raise ValueError("Unsafe venue-art asset path")
-        for alias in venue.get("aliases", []):
-            key = normalize_venue_name(alias)
-            if key:
-                aliases.setdefault(key, set()).add(venue_id)
-    return catalog, aliases
+        self.names = {}
+        for row in document["venues"]:
+            for alias in row["aliases"]:
+                key = normalize_venue_name(alias)
+                if key:
+                    self.names.setdefault(key, set()).add(row["venue_id"])
+        self.maps_by_name, self.maps_by_circuit = {}, {}
+        for number, row in enumerate(maps):
+            for index, values in ((self.maps_by_name, row["names"]), (self.maps_by_circuit, row["circuit_ids"])):
+                for value in values:
+                    key = normalize_venue_name(value)
+                    if key:
+                        index.setdefault(key, {})[number] = row
 
 
-def catalog_document():
+@lru_cache(maxsize=1)
+def built_in():
+    document = json.loads(Path(__file__).with_name("venue_art_roster.json").read_text(encoding="utf-8"))
+    if document.get("schema") != SCHEMA or not isinstance(document.get("venues"), list):
+        raise ValueError("Unsupported venue-art roster schema")
+    return Catalog(document)
+
+
+def catalog_document(catalog=None):
     """Return the versioned roster sent only to the private KIPTV feed."""
-    return _load_catalog()[0]
+    return (catalog or built_in()).document
 
 
 # Names that belong to more than one ground, by normalized name. Each rule is (sports, home sides or None for any, country
@@ -86,23 +113,22 @@ def _images_for(venue, sport):
             or [image for image in images if not image.get("sports")])
 
 
-def resolve_venue_art(venue_name, sport=None, home=None, country=None):
+def resolve_venue_art(venue_name, sport=None, home=None, country=None, catalog=None):
     """Return an exact curated roster reference, or None when identity is ambiguous/unknown."""
     key = normalize_venue_name(venue_name)
     if not key:
         return None
-    catalog, aliases = _load_catalog()
-    matches = {_shared_name(key, sport, home, country)} if key in SHARED_NAMES else aliases.get(key, set())
+    catalog = catalog or built_in()
+    matches = {_shared_name(key, sport, home, country)} if key in SHARED_NAMES else catalog.names.get(key, set())
     if len(matches) != 1:
         return None
-    venue_id = next(iter(matches))
-    venue = next((row for row in catalog["venues"] if row["venue_id"] == venue_id), None)
+    venue = catalog.venues.get(next(iter(matches)))
     if venue is None or (venue.get("sports") and sport not in venue["sports"]):
         return None
     images = _images_for(venue, sport)
     return {
         "schema": REF_SCHEMA,
-        "venue_id": venue_id,
+        "venue_id": venue["venue_id"],
         "catalog_kind": "venue_art_catalog",
         "display_name": venue["display_name"],
         "art_available": bool(images),
@@ -111,3 +137,25 @@ def resolve_venue_art(venue_name, sport=None, home=None, country=None):
         "rotation": "reader_cycles_ordered_refs",
         "identity_match": "exact_normalized_alias",
     }
+
+
+def event_references(event, catalog=None):
+    """(ground reference, track plan reference) for one event; either may be None.
+
+    Every plan is of a motor racing circuit, so only motorsport looks at them: "Albert Park" is also a football ground."""
+    catalog = catalog or built_in()
+    venue, sport, sides = event.get("venue"), event.get("sport"), event.get("participants")
+    home, country = sides[0] if isinstance(sides, list) and sides else None, event.get("venue_country")
+    art = resolve_venue_art(venue, sport, home, country, catalog)
+    if sport != "motorsport":
+        return art, None
+    by_circuit = catalog.maps_by_circuit.get(normalize_venue_name(event.get("circuit_id")), {})
+    if art is None and len(by_circuit) == 1:
+        found = [resolve_venue_art(name, sport, None, None, catalog) for name in next(iter(by_circuit.values()))["names"]]
+        found = {ref["venue_id"]: ref for ref in found if ref}
+        art = next(iter(found.values())) if len(found) == 1 else None
+    plans = {**catalog.maps_by_name.get(normalize_venue_name(venue), {}), **by_circuit}
+    if len(plans) != 1:
+        return art, None
+    plan = next(iter(plans.values()))
+    return art, {"schema": MAP_REF_SCHEMA, "map_id": plan["map_id"], "path": plan["path"], "sha256": plan["sha256"]}
