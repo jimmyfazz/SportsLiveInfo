@@ -15,7 +15,7 @@ from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from . import dictionary as channel_dictionary, taxonomy
-from .guide import (COUNTRY_BY_SOURCE, REGIONAL_PARENTS, canonical_channel, channel_families, foreign_guide_channel,
+from .guide import (COUNTRY_BY_SOURCE, NEVER_LIVE, REGIONAL_PARENTS, canonical_channel, channel_families, foreign_guide_channel,
                     normalized_name)
 from .identity import name_signature
 from .providers import EPG_FAMILY, SCORE_ELIGIBLE, SCORE_SPORTS, SPORT_FAMILY, UNVERIFIED_LINEAGE_FAMILIES
@@ -984,7 +984,7 @@ def _programme_index(epg_guides, window_start, window_end, *, include_non_matche
                     _registry_channel_id(source_id, channel_id, channels.get(channel_id, channel_id)),
                     "registry", "high", ())
             canonical, mapping_method, mapping_confidence, dictionary_categories = identity[channel_id]
-            if coverage is None and not canonical:
+            if canonical in NEVER_LIVE or coverage is None and not canonical:
                 continue
             try:
                 start, end = _dt(programme["start_utc"]), _dt(programme["end_utc"])

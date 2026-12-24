@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.54 — Clearly named channels are recognised
+
+Owner request of 24 Dec 2026 ("add these clearly named channels to SLI"). Matching against a playlist happens on the TV; nothing from a playlist is stored here. No provider request is added.
+
+- **Names a TV can read** (`channels.services`): Belgium (DAZN 1-3, DAZN Pro League 1-3, also under their Eleven names), Greece (Cosmote Sport 1-9, now also sold as Magenta Sport), the US (CBS Sports Network and Golazo Network, SEC, ACC, NFL RedZone, Willow, Universo, SNY), Australia (beIN Sports 1-3), Malaysia and Singapore (SPOTV), Sky Sports Classics and Stories.
+- **Spellings** (`aliases`): Belgium, Greece, Norway, India, Pakistan, the US, Canada and SuperSport Variety/OTT.
+- **Magenta Sport is Cosmote Sport:** all 530 listings of the nine channels are identical in a Greek guide of 24 Dec 2026.
+- **Never a live match** (`guide.NEVER_LIVE`): Sky Sports Classics, Sky Sports Stories and Cosmote Sport Highlights are named, but a listing there never becomes a channel for an event.
+- **Iceland and Bangladesh** are read as countries (`IS`, `BD`; contract §4 step 1). A TV app must be updated for these two.
+- **Measured locally on 4,328 sports channels:** not recognised 422 to 356; with a guide 642 to 680. No channel or guide lost or changed the service it already had.
+- **Left out on purpose:** the closed US regional channels (Bally, later FanDuel Sports Network, closed by 30 Sep 2026 in the channel database), beIN channels whose version is unclear, MTV Liiga and UK DAZN (no guide or database entry).
+- **NOT RUN:** Home Assistant, and a TV.
+
 ## 0.3.53 — A badge for every club, a logo for every league, a country for every national side
 
 Owner request of 23 Dec 2026 (crests prompt from the KIPTV session, and "consider missing logos and then add these also"). References and codes only, never images. No provider request was used or added.

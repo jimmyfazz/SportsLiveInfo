@@ -137,10 +137,26 @@ ALIASES = {
            (r"^now ?hk sports?\b", "now sports"), (r"^now ?hk bein (?:sports? )?(\d)$", r"bein sports \1"),
            (r"^now ?hk (golf|spotv)\b", r"now \1"), (r"^now premier sports (\d)$", r"now sports premier league \1")],
     "MY": [(r"^(?:astro )?arena bola( \d)?$", r"arena bola\1")],
+    # Providers' spellings seen in December 2026. Belgium: Eleven Sports became DAZN with the same numbers. Greece: in a
+    # Greek guide all 530 listings of Magenta Sport 1-9 equal those of Cosmote Sport 1-9 (24 Dec 2026).
+    "BE": [(r"^(?:dazn|eleven) pro league (\d)(?: \(?(?:nl|fr)\)?)?$", r"dazn pro league \1"),
+           (r"^(?:dazn|eleven) sports (\d)$", r"dazn \1"), (r"^voo ?sport world (\d)\b.*$", r"voosport world \1")],
+    "GR": [(r"^magenta sport (\d|highlights)$", r"cosmote sport \1")],
+    "NO": [(r"^(v sport \w+)(?: f?hd)? \(t\)$", r"\1"), (r"^eurosport n(?:orge)?(?: hd\+?)?$", "eurosport")],
+    "IN": [(r"^sony ten (\d)\b", r"sony sports ten \1"), (r"\btamill$", "tamil")],
+    "PK": [(r"^ten sports$", "ten sports pakistan")],
+    "US": [(r"^(?:us )?altitude sports 2$", "altitude 2"), (r"^nfl network usa(?: \(dz\))?$", "nfl network"),
+           (r"^nfl red zone(?: \(lower bw hd\))?$", "nfl redzone"), (r"^espn (sec|acc) network$", r"\1 network"),
+           (r"^(?:espn espnu|espnu college sports)$", "espnu"), (r"^willow cricket$", "willow"),
+           (r"^willow (?:cricket extra|2 xtra)$", "willow xtra"), (r"^spectrum sportsnet la dodgers$", "spectrum sportsnet la"),
+           (r"^spectrum sportsnet lakers$", "spectrum sportsnet"),
+           (r"^(?:sny )?sportsnet new york(?: \(sny\))?$", "sportsnet new york")],
+    "CA": [(r"^rds ?1$", "rds"), (r"^fox racing$", "fox sports racing")],
     # DStv's own short names ("SS Football") and the older long ones; its Maximo channel is one channel now.
     "AFRICA": [(r"^super ?sport ", "ss "), (r"^(?:super ?sport|ss) (?:epl|pl)$", "ss premier league"),
                (r"^(?:super ?sport|ss) laliga$", "ss la liga"), (r"^(?:super ?sport|ss) motorsports$", "ss motorsport"),
-               (r"^(?:super ?sport|ss) maximo 1$", "ss maximo")],
+               (r"^(?:super ?sport|ss) maximo 1$", "ss maximo"),
+               (r"^(?:super ?sports?|ss) (variety|ott) (\d)$", r"supersport \1 \2"), (r"^super ?sports? schools?$", "ss schools")],
     "GB": [(r"^sky sports action ?/ ?nfl$", "sky sports action")],
     # Rebrands the database lists only under the new name (viju: 1 Mar 2023).
     "RU": [(r"^viasat (explore|history|nature)$", r"viju \1"), (r"^viasat sport$", "viju+ sport")],

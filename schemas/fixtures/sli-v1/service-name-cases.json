@@ -187,6 +187,84 @@
    "name": "Sky Sports Main Event",
    "market": null,
    "service": null
+  },
+  {
+   "category": "UK| SPORTS",
+   "name": "UK-Sky Sports Classics FHD",
+   "market": "GB",
+   "service": "gb.sky.sports.classics"
+  },
+  {
+   "category": "GREECE SPORTS",
+   "name": "GR | MAGENTA Sport 3",
+   "market": "GR",
+   "service": "gr.cosmote.sport.3"
+  },
+  {
+   "category": "BE| BELGIUM",
+   "name": "BE | DAZN Pro League 1 (FR) FHD",
+   "market": "BE",
+   "service": "be.dazn.pro.league.1"
+  },
+  {
+   "category": "BE| BELGIUM",
+   "name": "BE | Eleven Pro League 2 NL",
+   "market": "BE",
+   "service": "be.dazn.pro.league.2"
+  },
+  {
+   "category": "BE| BELGIUM",
+   "name": "BE | Eleven Sports 1",
+   "market": "BE",
+   "service": "be.dazn.1"
+  },
+  {
+   "category": "US| SPORTS",
+   "name": "US CBS Sports Golazo Network",
+   "market": "US",
+   "service": "us.cbs.sports.golazo"
+  },
+  {
+   "category": "US| SPORTS",
+   "name": "US ESPN SEC Network",
+   "market": "US",
+   "service": "us.sec.network"
+  },
+  {
+   "category": "US| SPORTS",
+   "name": "US Willow Cricket Extra",
+   "market": "US",
+   "service": "us.willow.xtra"
+  },
+  {
+   "category": "US| SPORTS",
+   "name": "US NFL Red Zone (Lower BW HD)",
+   "market": "US",
+   "service": "us.nfl.redzone"
+  },
+  {
+   "category": "MY| MALAYSIA SPORTS",
+   "name": "MY | SPOTV 2 FHD",
+   "market": "MY",
+   "service": "my.spotv.2"
+  },
+  {
+   "category": "AU| SPORTS",
+   "name": "AU | beIN Sports 2",
+   "market": "AU",
+   "service": "au.bein.sports.2"
+  },
+  {
+   "category": null,
+   "name": "IS| STÖÐ 2 SPORT 2 FHD",
+   "market": "IS",
+   "service": null
+  },
+  {
+   "category": null,
+   "name": "BD | T-SPORTS HD",
+   "market": "BD",
+   "service": null
   }
  ],
  "guide_ids": [

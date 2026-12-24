@@ -555,6 +555,10 @@ SERVICE_NAMES = [
     ("DSTV | Sports", "DSTV | SS Premier League (HD)"), ("AF| SPORTS", "AF | SuperSport La Liga HD"), ("DSTV | Sports", "DSTV | SS Variety 1"),
     ("Asian Sports", "MY (Astro) Arena Bola 2 [HD]"), ("Chinese Sport", "HK Now Premier Sports 3 (HD)"), ("World Sports", "MYS | Astro Premier League 2 HD"),
     ("UK| SPORTS", "UK| Sky Sports Mainevent Extra 9"), ("UK| SPORTS", "UK| ESPN HD"), (None, "Sky Sports Main Event"),
+    ("UK| SPORTS", "UK-Sky Sports Classics FHD"), ("GREECE SPORTS", "GR | MAGENTA Sport 3"), ("BE| BELGIUM", "BE | DAZN Pro League 1 (FR) FHD"),
+    ("BE| BELGIUM", "BE | Eleven Pro League 2 NL"), ("BE| BELGIUM", "BE | Eleven Sports 1"), ("US| SPORTS", "US CBS Sports Golazo Network"),
+    ("US| SPORTS", "US ESPN SEC Network"), ("US| SPORTS", "US Willow Cricket Extra"), ("US| SPORTS", "US NFL Red Zone (Lower BW HD)"),
+    ("MY| MALAYSIA SPORTS", "MY | SPOTV 2 FHD"), ("AU| SPORTS", "AU | beIN Sports 2"), (None, "IS| STÖÐ 2 SPORT 2 FHD"), (None, "BD | T-SPORTS HD"),
 ]
 GUIDE_IDS = [("UK| Lake City TV", "HillTown.efl"), ("UK| Lake City TV", "LakeCity.efl"), ("UK| Northtown United", "NorthtownUnited.epl"),
              ("UK| Heart of Glenmoor", "HeartofGlenmoor.spfl"), ("Check Fixtures", "CheckFixtures.xdummy"),

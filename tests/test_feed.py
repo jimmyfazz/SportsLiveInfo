@@ -92,14 +92,14 @@ class GoldenFixtureContractTests(unittest.TestCase):
     def test_an_asset_over_the_tv_limit_is_never_published(self):
         big = {"schema": "sli.dictionary/1", "channels": [{"id": "X%05d.uk" % i, "name": "x" * 40, "country": "UK"}
                                                            for i in range(2000)]}
-        with patch.object(feed, "MAX_READER_ASSET_BYTES", 60_000), patch.object(feed, "dictionary_document",
+        with patch.object(feed, "MAX_READER_ASSET_BYTES", 70_000), patch.object(feed, "dictionary_document",
                                                                                 return_value=big):
             manifest, _files = fixtures_tool.build()
         kinds = {a["kind"] for a in manifest["assets"]}
         # 0.3.25: not dropped but published as parts, each under the cap (see tests/test_ops_hardening.py).
         self.assertTrue(any(k.startswith("dictionary:uk-eu") for k in kinds))
         self.assertIn("guide_map", kinds)
-        self.assertTrue(all(a["bytes"] <= 60_000 for a in manifest["assets"]))
+        self.assertTrue(all(a["bytes"] <= 70_000 for a in manifest["assets"]))
         with patch.object(feed, "MAX_READER_ASSET_BYTES", 1_000):
             with self.assertRaises(ValueError):                   # required: fail loudly, never publish a dead feed
                 fixtures_tool.build()

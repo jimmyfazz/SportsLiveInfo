@@ -16,7 +16,7 @@ from collections import namedtuple
 from zoneinfo import ZoneInfo
 
 from . import linking
-from .guide import REGIONAL_PARENTS, SERVICES
+from .guide import NEVER_LIVE, REGIONAL_PARENTS, SERVICES
 
 LONDON = ZoneInfo("Europe/London")
 AS_OF = "2026-11-20"
@@ -41,7 +41,7 @@ BROADCASTERS = [
     ("virgin_media", "Virgin Media", "IE", ("ie.virgin.",)),
     ("tg4", "TG4", "IE", ("ie.tg4",)),
     ("canal_plus", "Canal+", "FR", ("fr.canal.",)),
-    ("bein", "beIN Sports", "FR", ("fr.bein.", "hk.bein.")),
+    ("bein", "beIN Sports", "FR", ("fr.bein.", "hk.bein.", "au.bein.")),
     ("rmc_sport", "RMC Sport", "FR", ("fr.rmc.",)),
     ("eurosport_fr", "Eurosport (FR)", "FR", ("fr.eurosport.",)),
     ("lequipe", "L'Equipe", "FR", ("fr.lequipe",)),
@@ -50,6 +50,14 @@ BROADCASTERS = [
     ("fox_sports", "Fox Sports", "US", ("us.fox.",)),
     ("us_league_tv", "League channels (US)", "US", ("us.nfl.", "us.nba.")),
     ("us_specialist", "Golf / Tennis Channel", "US", ("us.golf.", "us.tennis.")),
+    ("cbs_sports", "CBS Sports", "US", ("us.cbs.sports.",)),
+    ("nbc_universo", "Universo", "US", ("us.nbc.universo",)),
+    ("willow", "Willow", "US", ("us.willow",)),
+    ("sny", "SNY", "US", ("us.sny",)),
+    ("college_networks", "SEC / ACC Network", "US", ("us.sec.", "us.acc.")),
+    ("dazn_be", "DAZN (BE)", "BE", ("be.dazn.",)),
+    ("cosmote_sport", "Cosmote / Magenta Sport", "GR", ("gr.cosmote.",)),
+    ("spotv", "SPOTV", "SG", ("sg.spotv", "my.spotv")),
     ("tsn_sportsnet", "TSN / Sportsnet", "CA", ("ca.",)),
     ("fox_sports_au", "Fox Sports (AU)", "AU", ("au.fox.",)),
     ("sky_sport_nz", "Sky Sport (NZ)", "NZ", ("nz.sky.",)),
@@ -66,7 +74,8 @@ SPORT_AFFINITY = {
     "gb.premier.sports.rugby": ["rugby", "rugby_union", "rugby_league"], "gb.laliga.tv": ["football"],
     "gb.club.mutv": ["football"], "gb.club.lfctv": ["football"], "fr.canal.foot": ["football"],
     "us.nfl.network": ["american_football"], "us.nba.tv": ["basketball"], "us.golf.channel": ["golf"],
-    "us.tennis.channel": ["tennis"], "au.fox.footy": ["aussie_rules"], "au.fox.cricket": ["cricket"],
+    "us.tennis.channel": ["tennis"], "us.cbs.sports.golazo": ["football"], "us.willow": ["cricket"],
+    "us.willow.xtra": ["cricket"], "au.fox.footy": ["aussie_rules"], "au.fox.cricket": ["cricket"],
     "au.fox.league": ["rugby_league"], "hk.now.sports.premier_league": ["football"],
     "my.astro.premier_league": ["football"], "nz.sky.sport.premier_league": ["football"],
 }
@@ -136,6 +145,8 @@ def broadcaster_of(channel_id):
 
 def _classify(cid):
     """(sports_class, tier) of a curated registry channel id."""
+    if cid in NEVER_LIVE:
+        return "other", 5
     if cid in _NEWS:
         return "news", 4
     if cid in _GENERAL_MAIN:
