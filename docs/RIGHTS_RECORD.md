@@ -131,6 +131,9 @@ Not implemented, so not published: SportsAPI, SportAPI.ai, Boxerbook (repo: "per
 | Source | What we publish | Publication channel | Recorded permission | Terms URL (in repo) | Date checked | Owner action needed | Kill-switch location |
 |---|---|---|---|---|---|---|---|
 | TheSportsDB (crests, used by B1G today) | **Not yet published by SportsLiveInfo.** No crest or badge field exists in the feed. B1G caches crests on each device (SOURCE_REGISTRY, B1G table). | Not published | NOT RECORDED. Repo says "do not redistribute artwork" | https://api.thesportsdb.com/docs_terms_of_use.php | Repo text 20 Nov 2026; terms NOT READ | Read artwork terms before any crest reference is published. | Not applicable in SportsLiveInfo. |
+| API-Sports (crest and competition logo ids) | References only (`<product>/teams/<id>`, `<product>/leagues/<id>`); the TV fetches the picture. Since 0.3.53 also from a table of ids this feed already published (`crest_seed.json`) | Public and private | Owner statement of 20 Nov 2026. API-Sports' terms (sent by the owner on 23 Dec 2026): logos are "provided solely for identification and descriptive purposes"; it owns none of them and other rights may apply | https://api-sports.io/terms | 23 Dec 2026 | None for the owner's own TVs. | `publish_crest_refs` |
+
+**Cricket franchises (Big Bash, The Hundred, IPL): owner to decide, nothing is published (24 Dec 2026).** API-Sports has no cricket. Two sources already in use might give a badge reference: **TheSportsDB** names a team badge in its team and event answers; its terms are not read, and the repository says "do not redistribute artwork". **CricketData.org** may offer a team image (not checked); its terms limit the material to personal, non-commercial use and forbid copying or distribution without written consent (checked 2 Dec 2026). Neither was requested or tested for this. The least risky choice is TheSportsDB, in the private feed only, after its artwork terms are read.
 
 ---
 

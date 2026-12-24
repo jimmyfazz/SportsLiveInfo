@@ -204,6 +204,8 @@ def programme_matches(sides, exclude, text):
 # ---- remembered crest references ---------------------------------------------------------------------------------
 CREST_KEY = "crest_memory"
 CREST_DAYS = 400
+_WOMEN_SIDE = re.compile(r"\b(?:women|womens|ladies|frauen|wfc|w)\b")
+_WOMEN_COMPETITIONS = taxonomy._WOMENS_CATEGORIES | {"football.frauen_bundesliga"}
 
 
 def _groups():
@@ -230,18 +232,30 @@ def club_key(name):
 
 
 def _crest_key(event, name):
-    key = club_key(name)
-    if not key:
-        return None
-    women = _WOMEN.search(norm(name) + " " + norm(event.get("competition")))
-    return "%s|%s%s" % (event.get("sport"), key, "|w" if women else "")
+    """``sport|club``, with ``|w`` for a women's side: "Arsenal W", "Arsenal WFC" and "Arsenal Women" are one club."""
+    text = norm(name)
+    women = (_WOMEN_SIDE.search(text) or _WOMEN.search(norm(event.get("competition")))
+             or event.get("competition_id") in _WOMEN_COMPETITIONS)
+    key = club_key(_WOMEN_SIDE.sub(" ", norm(plain(name))) if women else name)
+    return "%s|%s%s" % (event.get("sport"), key, "|w" if women else "") if key else None
 
 
 @lru_cache(maxsize=1)
-def crest_seed():
-    """References SportsLiveInfo's own feed already published for named competitions (Dec 2026): API-Sports id paths,
-    never images. A starting point, so a badge does not wait until a club has played once; newer sightings replace it."""
+def _seed():
     return json.loads((Path(__file__).with_name("crest_seed.json")).read_text(encoding="utf-8"))
+
+
+def crest_seed():
+    """References SportsLiveInfo's own feed already published for named competitions (Nov-Dec 2026): API-Sports id paths,
+    never images. A starting point, so a badge does not wait until a club has played once; newer sightings replace it.
+    Other sources' spellings of the same club are entries of their own."""
+    return _seed()["clubs"]
+
+
+def _elsewhere(event, key):
+    """True when several clubs share this name and the event is outside the competitions the known one can play in."""
+    allowed = _seed()["home_only"].get(key)
+    return allowed is not None and event.get("competition_id") not in allowed
 
 
 def remember_crests(memory, events, now):
@@ -253,7 +267,7 @@ def remember_crests(memory, events, now):
             continue
         for name, ref in zip(names, refs):
             key = _crest_key(event, name)
-            if key and isinstance(ref, dict) and ref.get("src") and ref.get("ref"):
+            if key and isinstance(ref, dict) and ref.get("src") and ref.get("ref") and not _elsewhere(event, key):
                 old = memory.get(key)
                 if old and old["ref"] != ref["ref"] and old["seen"] == stamp:
                     memory[key] = dict(old, ambiguous=True)      # two clubs share the name today: use neither
@@ -263,26 +277,69 @@ def remember_crests(memory, events, now):
     return {key: value for key, value in memory.items() if value["seen"] >= oldest}
 
 
+def known_crest(memory, event, name):
+    """The remembered or seeded reference of one side, or None: unknown, ambiguous, or another club of that name."""
+    key = _crest_key(event, name)
+    if not key or not event.get("competition_id") or _elsewhere(event, key):
+        return None
+    known = (memory or {}).get(key) or ({"src": "apisports", "ref": crest_seed()[key]} if key in crest_seed() else None)
+    return {"src": known["src"], "ref": known["ref"]} if known and not known.get("ambiguous") else None
+
+
 def recall_crests(memory, events):
     """Fill missing references on events of a named competition. Returns how many events gained one."""
     filled = 0
     for event in events:
         names = event.get("participants") or []
-        if len(names) != 2 or not event.get("competition_id"):
+        if len(names) != 2:
             continue
         refs = event.get("participant_crests")
         refs = list(refs) if isinstance(refs, list) and len(refs) == 2 else [None, None]
         before = list(refs)
-        for index, name in enumerate(names):
-            if refs[index] is None:
-                key = _crest_key(event, name) or ""
-                known = (memory or {}).get(key) or ({"src": "apisports", "ref": crest_seed()[key]} if key in crest_seed() else None)
-                if known and not known.get("ambiguous"):
-                    refs[index] = {"src": known["src"], "ref": known["ref"]}
+        refs = [ref or known_crest(memory, event, name) for ref, name in zip(refs, names)]
         if refs != before:
             event["participant_crests"] = refs
             filled += 1
     return filled
 
 
-__all__ = ["match_names", "programme_matches", "recall_crests", "remember_crests", "side_names"]
+# ---- remembered competition logos --------------------------------------------------------------------------------
+LOGO_KEY = "logo_memory"
+# One id here stands for several competitions, so one logo cannot serve them all; some are listed by name in the seed.
+_SEVERAL = frozenset({"football.domestic_cups_europe", "football.scandinavia", "football.wc_qualifying", "football.euro_qualifying",
+                      "rugby_union.test_matches", "rugby_league.internationals", "cricket.other_t20_leagues"})
+
+
+def remember_logos(memory, events):
+    """``{competition_id: ref}`` learned from events that carry a logo reference, for competitions the seed does not
+    know. A competition seen with two different references is kept as None: use neither."""
+    memory, seed = dict(memory or {}), _seed()["competitions"]
+    for event in events:
+        cid, logo = event.get("competition_id"), event.get("competition_logo")
+        if cid and cid not in seed and cid not in _SEVERAL and isinstance(logo, dict) and logo.get("ref"):
+            memory[cid] = logo["ref"] if memory.get(cid, logo["ref"]) == logo["ref"] else None
+    return memory
+
+
+def known_logo(memory, event):
+    cid, seed = event.get("competition_id"), _seed()["competitions"]
+    if not cid:
+        return None
+    ref = seed.get("%s|%s" % (cid, norm(event.get("competition")))) if cid in _SEVERAL else seed.get(cid) or (memory or {}).get(cid)
+    return {"src": "apisports", "ref": ref} if ref else None
+
+
+def recall_logos(memory, events):
+    """Fill a missing ``competition_logo`` on events of a named competition. Returns how many events gained one."""
+    filled = 0
+    for event in events:
+        if not event.get("competition_logo"):
+            logo = known_logo(memory, event)
+            if logo:
+                event["competition_logo"] = logo
+                filled += 1
+    return filled
+
+
+__all__ = ["known_crest", "known_logo", "match_names", "programme_matches", "recall_crests", "recall_logos",
+           "remember_crests", "remember_logos", "side_names"]

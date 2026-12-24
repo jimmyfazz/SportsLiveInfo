@@ -101,6 +101,33 @@
                 }
               }
             }
+          },
+          "participant_countries": {
+            "type": "array",
+            "description": "Optional (0.3.53, capability participant_countries). Index-aligned with the two sides: ISO 3166-1 alpha-2 in lower case, or gb-eng, gb-sct, gb-wls, gb-nir, or null. Only in matches between national sides",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^(?:[a-z]{2}|gb-(?:eng|sct|wls|nir))$"
+            }
+          },
+          "competition_logo": {
+            "type": "object",
+            "description": "Optional (0.3.53): competition logo reference, same rules as an event's competition_logo",
+            "required": [
+              "src",
+              "ref"
+            ],
+            "properties": {
+              "src": {
+                "const": "apisports"
+              },
+              "ref": {
+                "type": "string"
+              }
+            }
           }
         }
       }

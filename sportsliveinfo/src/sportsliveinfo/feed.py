@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, providers, season_fixtures, season_rounds, standings, taxonomy, teams, venue_art
+from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, nations, providers, season_fixtures, season_rounds, standings, taxonomy, teams, venue_art
 from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -745,6 +745,9 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
     refs = _crests_public(event) if crests else None
     if refs:
         row["participant_crests"] = refs
+    codes = nations.countries(event)
+    if codes:
+        row["participant_countries"] = codes
     row.setdefault("status_normalized", "scheduled")
     # Contract sli/1.6 §1: when the status was last observed (always present) and the typical end.
     row["status_observed_at"] = _z(event.get("status_observed_at")) or _z(observed_fallback) or "1970-01-01T00:00:00Z"
@@ -1324,7 +1327,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     if private:
         approved = {src for e in all_events for src in (e.get("sources") or [e.get("source_id")])
                     if isinstance(src, str) and src != "guide_listing"}
-    crests_apisports, crests_device = crest_settings(conf, approved)
+    # An approval also holds while API-Sports is down: remembered references then still serve the owner's own TVs.
+    crests_apisports, crests_device = crest_settings(conf, approved | set(conf.get("publication_approvals") or []))
     policy = link_policy(conf)
     # Day assets state the display state as of the collection that produced the events (not the build time), so a live
     # republish leaves them byte-identical and uploads only the small `live` asset; readers past a row's
@@ -1344,6 +1348,8 @@ def build_feed(store, now=None, previous_revision=None, private=False):
             event["match_names"] = names[event["id"]]
     fixture_docs = season_fixtures.documents(store, conf, now, public=not private, approved=approved, scores=score_sources)
     fixture_docs += season_rounds.documents(store, conf, now, public=not private, approved=approved)
+    dressing = badges.Badges(store, crests_apisports)
+    fixture_docs = [dressing.season(doc) for doc in fixture_docs]
     refs = season_fixtures.season_refs(fixture_docs)
     for source, event in zip(selected, events):
         ref = season_fixtures.season_ref(source, refs) if refs else None
@@ -1483,6 +1489,7 @@ def build_feed(store, now=None, previous_revision=None, private=False):
     # Contract 4.9: match detail is for the owner's own TVs; the public feed never carries it.
     videos = highlights.document(store, conf, [e for e in selected if e.get("id") in published_ids]) if private else None
     if videos:
+        videos["matches"] = [dressing.highlight(row) for row in videos["matches"]]
         add("highlights", videos, highlights.SCHEMA, False, records=len(videos["matches"]) + len(videos["latest"]))
     details = match_details.document(store, conf, [e for e in selected if e.get("id") in published_ids],
                                      score_sources) if private else None
@@ -1498,7 +1505,7 @@ def build_feed(store, now=None, previous_revision=None, private=False):
         add("standings:" + doc["competition_id"], doc, "sli.standings/1", False, competition_id=doc["competition_id"],
             records=doc["teams"])
     standings_docs = [d for d in standings_docs if any(a["kind"] == "standings:" + d["competition_id"] for a in assets)]
-    add("health", health_document(store, conf, snapshots, selected, private, asset_budget(assets, skipped)), "sli.health/1", False)
+    add("health", health_document(store, conf, snapshots, selected, private, asset_budget(assets, skipped), crests_apisports), "sli.health/1", False)
 
     schedule = sorted(conf.get("schedule", []))
     # Revision = data assets + meaningful manifest settings. The health asset is
@@ -1609,6 +1616,7 @@ def build_feed(store, now=None, previous_revision=None, private=False):
                         + (["season_fixtures"] if any(a["kind"].startswith("fixtures:") for a in assets) else [])
                         + ["match_names", "uk_tv"]
                         + (["team_crests"] if crests_apisports else [])
+                        + ["participant_countries"]
                         + ["taxonomy_icons", "participant_metadata", "feature_rank"]
                         + (["competition_logos"] if any(e.get("competition_logo") for e in events) else [])
                         + (["ppv_flag"] if any(e.get("ppv") for e in events) else [])
@@ -1737,7 +1745,7 @@ def _interval_minutes(schedule):
     return max(gaps)
 
 
-def health_document(store, conf, snapshots, events=None, private=False, budget=None):
+def health_document(store, conf, snapshots, events=None, private=False, budget=None, crests=True):
     jobs = store.recent_jobs(300)
     latest = {}
     for job in jobs:
@@ -1772,6 +1780,7 @@ def health_document(store, conf, snapshots, events=None, private=False, budget=N
         # S2 (optional): why events have no channel link, and what the narrow binds rule changes. Counts and ids only.
         policy = link_policy(conf)
         document["link_coverage"] = link_report.link_coverage(events, private=private, tier_of=event_tier)
+        document["badges"] = badges.coverage(events, crests)
         document["binds_dry_run"] = dict(link_report.dry_run_binds(events, private=private, own_epg=policy.own_epg),
                                          active_rule=policy.binds_rule)
     if budget and (budget["near_limit"] or budget["skipped"]):

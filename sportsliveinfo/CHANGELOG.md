@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.53 — A badge for every club, a logo for every league, a country for every national side
+
+Owner request of 23 Dec 2026 (crests prompt from the KIPTV session, and "consider missing logos and then add these also"). References and codes only, never images. No provider request was used or added.
+
+- **Clubs.** The checked table of API-Sports references grows from 822 to 1,379 names, all from ids SportsLiveInfo's own feed already published (14 Nov to 23 Dec), including the spellings of football-data.org and TheSportsDB. Names shared by two clubs (Barcelona, Liverpool, Arsenal and 23 more) count only in competitions the known club can play in. Women's sides are one club in every spelling.
+- **Competition logos.** 60 competitions are known by their reference, so a match from another source has its logo: before, no Premier League match without an API-Sports record had one. New competitions are learned; a disagreement gives none.
+- **Countries** (`nations.py`, contract §4.3, capability `participant_countries`): an ISO code, or `gb-eng`, `gb-sct`, `gb-wls`, `gb-nir`, for each side of a match between national sides; never for a club, college or franchise with a country's name.
+- **Everywhere:** season files (`crests`, `countries`, `competition_logo`) and highlights carry them too.
+- **Health:** `badges` lists sides with a crest or country by competition, the names still missing and competitions without a logo.
+- **API-Sports down:** the owner's TVs keep their badges.
+- **Measured on the public feed of 23 Dec 22:48 UTC, 1,218 events:** football 663 to 686 of 686 sides, rugby union 28 to 36 of 36; logos 711 to 929 events. **Without a badge:** cricket franchises and Indian state sides (no approved source).
+- **NOT RUN:** Home Assistant, and a TV. TV apps must be updated to draw flags.
+
 ## 0.3.52 — Match statistics during play, shared fairly over the day
 
 Owner request of 23 Dec 2026 ("build it on claude/feed-request-budget with all the tests and then merge and install"). Premier League and Champions League, private feed only.
