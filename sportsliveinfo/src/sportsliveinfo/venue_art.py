@@ -1,6 +1,6 @@
 """Exact-name resolution for the owner-created CGI venue art roster.
 
-The paths reference assets in the KIPTV reader's locally bundled venue-art archive.
+The paths and hashes refer to the owner's private picture repository (tools/build_venue_art_roster.py fills them in).
 SLI publishes the catalog and stable IDs in its private feed; it does not upload images.
 """
 from functools import lru_cache
@@ -49,18 +49,57 @@ def catalog_document():
     return _load_catalog()[0]
 
 
-def resolve_venue_art(venue_name):
+# Names that belong to more than one ground, by normalized name. Each rule is (sports, home sides or None for any, country
+# or None, ground); the first that fits wins, and when none fits the ground is not identified rather than guessed.
+SHARED_NAMES = {
+    "allianz stadium": (
+        ({"football"}, re.compile(r"juventus\b"), "italy", "venue.allianz-stadium"),
+        ({"football", "rugby_league", "rugby_union"},
+         re.compile(r"(sydney|new south wales|nsw|waratahs|australia|wallabies|matildas|socceroos)\b"), "australia",
+         "venue.sydney-football-stadium-moore-park"),
+        ({"rugby_union"}, None, None, "venue.twickenham-stadium"),
+    ),
+    "st james park": (
+        ({"football"}, re.compile(r"exeter\b"), None, "venue.st-james-park-exeter"),
+        ({"football", "rugby_league", "rugby_union"}, None, None, "venue.st-james-park"),
+    ),
+}
+
+
+def _shared_name(key, sport, home, country):
+    """The ground a shared name means for this event. The home side only chooses between grounds that really have the name;
+    it never supplies a ground to an event without one."""
+    home, country = normalize_venue_name(home), normalize_venue_name(country)
+    for sports, sides, where, venue_id in SHARED_NAMES[key]:
+        if sport not in sports:
+            continue
+        if sides is None or (country and country == where) or (not country and sides.match(home)):
+            return venue_id
+    return None
+
+
+def _images_for(venue, sport):
+    """Pictures laid out for this sport when there are any, otherwise the ground's general pictures. A picture made for
+    another sport is never offered."""
+    images = venue.get("images", [])
+    return ([image for image in images if sport in image.get("sports", ())]
+            or [image for image in images if not image.get("sports")])
+
+
+def resolve_venue_art(venue_name, sport=None, home=None, country=None):
     """Return an exact curated roster reference, or None when identity is ambiguous/unknown."""
     key = normalize_venue_name(venue_name)
     if not key:
         return None
     catalog, aliases = _load_catalog()
-    matches = aliases.get(key, set())
+    matches = {_shared_name(key, sport, home, country)} if key in SHARED_NAMES else aliases.get(key, set())
     if len(matches) != 1:
         return None
     venue_id = next(iter(matches))
-    venue = next(row for row in catalog["venues"] if row["venue_id"] == venue_id)
-    images = venue.get("images", [])
+    venue = next((row for row in catalog["venues"] if row["venue_id"] == venue_id), None)
+    if venue is None or (venue.get("sports") and sport not in venue["sports"]):
+        return None
+    images = _images_for(venue, sport)
     return {
         "schema": REF_SCHEMA,
         "venue_id": venue_id,

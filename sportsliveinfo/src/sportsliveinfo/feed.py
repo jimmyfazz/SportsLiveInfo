@@ -723,7 +723,10 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
         venue_details = _private_venue_details(event)
         if venue_details:
             row["venue_details"] = venue_details
-        art_ref = venue_art.resolve_venue_art(event.get("venue"))
+        sides = event.get("participants")
+        art_ref = venue_art.resolve_venue_art(event.get("venue"), event.get("sport"),
+                                              sides[0] if isinstance(sides, list) and sides else None,
+                                              event.get("venue_country"))
         if art_ref:
             row["venue_art"] = art_ref
     # Highlightly's structured detail is carried only in the owner's private TV feed, never in the public feed.
