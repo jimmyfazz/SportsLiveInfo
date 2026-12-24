@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.56 — New ground pictures reach the TVs without an update
+
+Owner request of 24 Dec 2026 (ground pictures prompt). Private feed only. No sports provider request is added: one small GitHub request at each collection, and only when a picture repository is set.
+
+- **Your own list** (`picture_list.py`). The Publishing page takes an optional private picture repository and, if the GitHub token there cannot read it, a read-only token. Its `sli-venues.json` is read at each full collection; pictures are never downloaded.
+- **Safe.** The whole list is checked before any of it is used. If it cannot be read or fails a check, the last good copy stays (also after a restart), then the built-in list, with one line in the log. The feed is never stopped.
+- **Merged by ground ID.** The list decides the pictures; names from both are kept. A name that another ground has, or that two grounds ask for, is given to neither. A picture the list shows as a separate ground ("Eden Park cricket") stays with the real ground, for that sport only.
+- **Track plans.** A motorsport event can carry `venue_map`, found by exact circuit name or `circuit_id`. A race that gives only a `circuit_id` can now also get its ground picture.
+- **Names** written with ø, æ, œ, ß, đ, ł, ı, ð or þ match the plain spelling.
+- **The page shows** the list's version, when it was read, how many grounds, pictures and plans it has, and which grounds in upcoming events have no picture.
+- **Measured** with the owner's real list, version 7 (454 entries, 488 pictures, 45 plans): it gives the same 407 grounds and 488 pictures as the built-in list, and no event in the private feed of 24 Dec 09:50 UTC changes.
+- **NOT RUN:** Home Assistant, the owner's sign-in on the picture repository, and a TV.
+
+## 0.3.55 — Every ground picture is known, and college matches are listed once
+
+Owner request of 24 Dec 2026 ("yes do the fixes"). No provider request is added. Private feed only, except the college fix.
+
+- **Grounds.** The roster grows from 200 to 407 grounds and from 200 to 488 pictures, taken from the owner's private picture repository, with the sponsor names sources use (LNER Stadium, SToK Cae Ras, Accu Stadium). Paths and hashes only, never pictures.
+- **Shared names.** "Allianz Stadium" is Turin, Twickenham or Sydney and "St James' Park" is Newcastle or Exeter, decided by sport, side and country; when unclear, no ground is given. An England rugby match can no longer be given the Turin picture.
+- **Sport pictures.** A picture of a ground laid out for boxing or basketball is offered only for that sport.
+- **College matches.** "Boise State v New Mexico" and "Boise State Broncos v New Mexico Lobos" from two sources are one match. Only known nicknames are dropped, so Texas and Texas Southern stay apart.
+- **Measured on the owner's private feeds:** grounds with a picture 23 to 130 of 371 names; 23 duplicate college matches joined in the feed of 23 Dec 19:48 UTC, one in that of 24 Dec 09:50 UTC, none joined wrongly.
+- **Install after KIPTV has the new pictures.** For MSG and Optus Stadium the first picture becomes one that KIPTV's current index does not list, and Anfield's hash changes; until KIPTV is updated its home page and screensaver show no ground picture there.
+- **NOT RUN:** Home Assistant, and a TV.
+
 ## 0.3.54 — Clearly named channels are recognised
 
 Owner request of 24 Dec 2026 ("add these clearly named channels to SLI"). Matching against a playlist happens on the TV; nothing from a playlist is stored here. No provider request is added.

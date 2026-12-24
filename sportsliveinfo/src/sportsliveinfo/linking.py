@@ -190,6 +190,65 @@ def team_key(name):
     return frozenset(t for t in tokens(name) if t not in _STOP)
 
 
+# US college sides: one source writes the school ("Boise State", "Dayton W"), another adds the team's nickname ("Boise State
+# Broncos", "Dayton Flyers Women"). Only these nickname words are dropped, and only from the end, because any other extra word
+# names a different school (Texas / Texas Southern, North Carolina / North Carolina Central).
+_COLLEGE = re.compile(r"^(?:ncaa|ncaaf|ncaab|college (?:football|basketball))\b")
+_COLLEGE_NICKNAMES = frozenset("""49ers aces aggies anteaters aztecs badgers beacons bearcats bearkats bears beavers bengals billikens bison bisons
+    blazers bluejays bobcats boilermakers bonnies braves broncos broncs bruins buccaneers buckeyes buffaloes bulldogs
+    bulls cardinal cardinals catamounts cavaliers celts chanticleers chargers chippewas colonels colonials commodores
+    cornhuskers cougars cowboys coyotes crimson crusaders cyclones deacons devilettes devils dolphins dons dragons ducks
+    dukes eagles explorers falcons flames flashes flyers friars gaels gamecocks gators gauchos gophers governors
+    greyhounds griffins grizzlies hatters hawkeyes hawks highlanders hilltoppers hokies hoos hoosiers hornets hoyas
+    hurricanes huskies islanders jackrabbits jaguars jaspers jayhawks keydets knights lancers leathernecks leopards lions
+    lobos longhorns lopes lumberjacks mastodons matadors mavericks midshipmen miners minutemen mocs monarchs mountaineers
+    musketeers mustangs norse orange orangemen ospreys owls paladins panthers patriots peacocks penguins phoenix pilots
+    pioneers pirates pride privateers quakers racers raiders ramblers rams rattlers razorbacks rebels redbirds redhawks
+    retrievers revolutionaries roadrunners rockets saints salukis seahawks seawolves seminoles shockers skyhawks sooners
+    spartans spiders stags sycamores tarheels terrapins terriers thunderbirds tigers titans tommies toreros trailblazers
+    tritons trojans utes vandals vaqueros vikings volunteers warhawks warriors waves wildcats wolfpack wolverines wolves
+    yellowjackets zips""".split())
+_COLLEGE_PAIRS = frozenset(tuple(pair.split()) for pair in (
+    "big green", "black bears", "black knights", "blue demons", "blue devils", "blue hens", "blue hose", "blue jays",
+    "blue raiders", "crimson tide", "delta devils", "demon deacons", "fighting camels", "fighting hawks", "fighting illini",
+    "fighting irish", "golden bears", "golden eagles", "golden flashes", "golden gophers", "golden griffins", "golden grizzlies",
+    "golden hurricane", "golden knights", "golden lions", "golden panthers", "green wave", "horned frogs", "mean green",
+    "mountain hawks", "nittany lions", "purple aces", "purple eagles", "ragin cajuns", "rainbow wahine", "rainbow warriors",
+    "red flash", "red foxes", "red hawks", "red raiders", "red storm", "red wolves", "river hawks", "runnin bulldogs",
+    "scarlet knights", "screaming eagles", "sun devils", "tar heels", "thundering herd", "wolf pack", "yellow jackets"))
+_COLLEGE_NAMES = {"southern methodist": "smu", "brigham young": "byu"}
+
+
+def college_key(name, women=False):
+    """The school a US college side stands for, written the same way whichever source named it."""
+    text = re.sub(r"\([^)]*\)", " ", str(name or ""))  # "Miami (OH)", "St. Thomas (Minn.)"
+    text = re.sub(r"\bEast\.", "Eastern", text)
+    words = taxonomy.norm(text).split()
+    if len(words) > 1 and words[-1] in ("w", "women", "womens"):
+        words, women = words[:-1], True
+    end = len(words)
+    if end > 2 and tuple(words[-2:]) in _COLLEGE_PAIRS:
+        end -= 2
+    elif end > 1 and words[-1] in _COLLEGE_NICKNAMES:
+        end -= 1
+    if end < len(words) and end > 1 and words[end - 1] in ("fightin", "fighting"):
+        end -= 1
+    words = ["saint" if word in ("st", "saint") and not index else "state" if word == "st" else word
+             for index, word in enumerate(words[:end])]
+    school = " ".join(words)
+    words = _COLLEGE_NAMES.get(school, school).split()
+    return frozenset(words + ["women"]) if women else frozenset(words)
+
+
+def _event_teams(event):
+    """The two sides as comparable keys; US college sides are reduced to the school."""
+    competition = taxonomy.norm(event.get("competition"))
+    names = (event.get("participants") or [])[:2]
+    if _sport_family(event["sport"]) in ("basketball", "american_football") and _COLLEGE.match(competition):
+        return [college_key(name, "women" in competition.split()) for name in names]
+    return [team_key(name) for name in names]
+
+
 # Rugby suffix words a source may add to a side's name ("Scotland Rugby", "Ampthill RUFC", "RC Toulon"). Droppable for
 # rugby only, so football matching is unchanged; a side is never identified by these words alone.
 _RUGBY_GENERIC = frozenset({"rugby", "rfc", "rufc", "rlfc", "rc", "rugby union", "rugby league"})
@@ -487,7 +546,7 @@ def merge_events(events):
         try:
             row = dict(event)
             row["_start"] = _dt(event["start_utc"])
-            row["_teams"] = [team_key(p) for p in event.get("participants") or []][:2]
+            row["_teams"] = _event_teams(event)
             prepared.append(row)
         except (KeyError, ValueError, TypeError):
             continue

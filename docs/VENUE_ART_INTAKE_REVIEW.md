@@ -1,5 +1,7 @@
 # Venue CGI and circuit-map intake review
 
+> **History.** This describes the first archive. Since 0.3.55 the pictures come from the owner's private picture repository: see [the contract](VENUE_ART_PRIVATE_CONTRACT.md).
+
 **Reviewed:** 11 December 2026
 
 **Source:** `~/Downloads/KIP-all-tranches-images-and-maps.zip` and its extracted folder. Read-only inspection; archive contents were not copied into this repository.
