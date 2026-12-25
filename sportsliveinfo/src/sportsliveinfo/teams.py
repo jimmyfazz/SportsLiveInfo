@@ -29,6 +29,7 @@ GENERIC = frozenset({"united", "utd", "city", "town", "rovers", "wanderers", "at
 # word is that club's everyday name ("Villa", "Palace", "Forest", "Rangers"); the slot check removes them when two
 # events could claim them.
 NICKNAMES = {
+    "boston celtics": ["boston celtic"],
     # Premier League and recent members
     "arsenal": [], "aston villa": ["villa"], "bournemouth": [], "brentford": [],
     "brighton and hove albion": ["brighton", "brighton and hove", "brighton hove albion"], "burnley": [], "chelsea": [],

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.58 — Big Bash, Super League and one club spelling
+
+- A name starting "BBL" with two Big Bash short names ("Sixers vs Heat") links to the cricket match; without "BBL" it does not.
+- "Super League Plus Event N" before the teams and "Round N ..." after them are ignored.
+- "Boston Celtic" is read as Boston Celtics.
+
 ## 0.3.57 — More of the owner's channels linked to matches
 
 Channel names and rules only. No new sports provider request.

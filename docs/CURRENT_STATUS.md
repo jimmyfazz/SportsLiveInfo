@@ -1,5 +1,7 @@
 # Current implementation and verification status
 
+**25 December 2026 · 0.3.57 merged, deployed 25 Dec 14:29 UTC after App backup `0a8e7efe`.** **0.3.58 prepared (`claude/sli-slot-names-0358`); merging the version bump deploys it.** Big Bash short names in "BBL" channel names, Super League extra words, one club spelling. **NOT RUN:** a TV, and KIPTV with these name rules.
+
 **25 December 2026 · 0.3.57 prepared (`claude/sli-channel-names-0357`); merging the version bump deploys it.** More channel names are linked to matches (cricket, NBA team channels, SuperSport names), names for women, youth, reserves and esports no longer link to the senior match, and a teamless preview in a non-Latin script is left out. **Measured offline** on a capture of the owner's sports channels (never committed) and the public feed of 25 Dec: three more cricket channels linked, up to 24 team channels offering a game on 26 Dec, no earlier link lost. **NOT RUN:** a TV, and KIPTV with these name rules.
 
 **24 December 2026 · 0.3.56 prepared (`claude/sli-picture-list`, on top of 0.3.55), not merged or installed.** An optional private picture repository, set on the Publishing page, is read at each collection, so new ground pictures and track plans reach the owner's TVs without an app update ([contract](VENUE_ART_PRIVATE_CONTRACT.md)). **NOT RUN:** Home Assistant, the owner's sign-in on that repository, and a TV.
