@@ -7,6 +7,7 @@ title/sub-title identifies the fixture or a named tournament session. They never
 because guide upstream lineage is not yet proven independent.
 """
 import hashlib
+import unicodedata
 import re
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
@@ -1981,6 +1982,10 @@ def _guide_live_events(by_start, programme_starts, matched_rows, now, timed=()):
         pick = max if key and _is_fixture_key(key) else min
         _, row, title, competition, participants = pick(members, key=lambda m: (len(m[2]), -m[1][0].timestamp()))
         end = max(member[1][1] for member in members)
+        # A teamless listing in Greek, Cyrillic, Arabic and so on is a studio or preview show the word list cannot read,
+        # and its title would be shown as it is on an English screen.
+        if not participants and any(c.isalpha() and not unicodedata.name(c, "").startswith("LATIN") for c in title):
+            continue
         digest = hashlib.sha1(("%s|%s|%s" % (key[0], taxonomy.norm(title), start.isoformat())).encode()).hexdigest()[:16]
         guides = sorted({source for c in candidates for source in c["epg_sources"]})
         feed_event = _feed_event_for(key, start, timed)

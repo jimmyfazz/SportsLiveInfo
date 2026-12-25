@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.57 — More of the owner's channels linked to matches
+
+Channel names and rules only. No new sports provider request.
+
+- **NBA team channels** are offered as club channels.
+- **Not the men's match:** a channel named for women, youth, reserves or esports no longer links to the senior fixture.
+- **Names now read:** "Home vs Away 15:00"; team names with a weekday inside them before a time; "BBL" and "2nd Test" before the teams; day ranges "(Sat-Wed 08:00 UK)"; trailing HEVC, 1080p, RAW, VIP, BACKUP, LIVE and superscript tags.
+- **Spellings:** a few English and Scottish clubs.
+- **Services:** SuperSport "SS ..." names and a Hong Kong Premier League service spelling.
+- **Guide listings:** a teamless preview or studio listing in a non-Latin script is left out.
+
 ## 0.3.56 — New ground pictures reach the TVs without an update
 
 Owner request of 24 Dec 2026 (ground pictures prompt). Private feed only. No sports provider request is added: one small GitHub request at each collection, and only when a picture repository is set.

@@ -18,6 +18,7 @@ EFL = ["football.championship", "football.league_one", "football.league_two"]
 # First pattern found in the name wins; group 1 is the club. Competitions are the league matches such a channel carries:
 # cup ties and other clubs of the same name (women, youth) are left out because these services do not promise them.
 RULES = [
+    {"id": "nba_team", "pattern": r"^\s*(?:US\s+)?NBA\b\s*(?:\([A-Z]{2,3}\))?\s+(.+)$", "competitions": ["basketball.nba"]},
     {"id": "efl", "pattern": r"^\s*EFL\s+(?:CH|L1|L2)\s*\|\s*(.+)$", "competitions": EFL},
     {"id": "spfl", "pattern": r"^\s*SPFL\s*\|\s*(.+)$", "competitions": ["football.scottish_premiership"]},
     {"id": "match_time_only", "pattern": r"^\s*([^|:]+?)\s*\(\s*match[- ]time only\s*\)\s*$",

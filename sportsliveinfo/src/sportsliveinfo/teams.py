@@ -42,11 +42,11 @@ NICKNAMES = {
     "coventry city": ["coventry"],
     # EFL
     "birmingham city": ["birmingham"], "blackburn rovers": ["blackburn"], "bristol city": [], "cardiff city": ["cardiff"],
-    "charlton athletic": ["charlton"], "derby county": ["derby"], "middlesbrough": ["boro"], "millwall": [],
+    "charlton athletic": ["charlton"], "derby county": ["derby"], "middlesbrough": ["boro", "middlesboro"], "millwall": [],
     "norwich city": ["norwich"], "oxford united": ["oxford", "oxford utd"], "portsmouth": ["pompey"],
     "preston north end": ["preston", "pne"], "queens park rangers": ["qpr"],
-    "sheffield wednesday": ["sheff wed", "sheff wednesday"], "stoke city": ["stoke"], "swansea city": ["swansea"],
-    "watford": [], "west bromwich albion": ["west brom", "wba"], "wrexham": [], "bolton wanderers": ["bolton"],
+    "sheffield wednesday": ["sheff wed", "sheff wednesday", "sheffield wed"], "stoke city": ["stoke"], "swansea city": ["swansea"],
+    "watford": [], "west bromwich albion": ["west brom", "wba", "west brom albion"], "wrexham": [], "bolton wanderers": ["bolton"],
     "barnsley": [], "blackpool": [], "bradford city": ["bradford"], "burton albion": ["burton"], "cambridge united": ["cambridge", "cambridge utd"],
     "exeter city": ["exeter"], "huddersfield town": ["huddersfield"], "leyton orient": ["orient"], "lincoln city": ["lincoln"],
     "mansfield town": ["mansfield"], "northampton town": ["northampton"], "peterborough united": ["peterborough", "peterboro"],
@@ -56,14 +56,14 @@ NICKNAMES = {
     "bristol rovers": [], "bromley": [], "cheltenham town": ["cheltenham"], "chesterfield": [], "colchester united": ["colchester"],
     "crawley town": ["crawley"], "crewe alexandra": ["crewe"], "doncaster rovers": ["doncaster"], "fleetwood town": ["fleetwood"],
     "gillingham": [], "grimsby town": ["grimsby"], "harrogate town": ["harrogate"], "milton keynes dons": ["mk dons"],
-    "mk dons": ["milton keynes dons"], "morecambe": [], "newport county": ["newport"], "notts county": [], "oldham athletic": ["oldham"],
+    "mk dons": ["milton keynes dons"], "morecambe": [], "newport county": ["newport"], "notts county": ["notts co"], "oldham athletic": ["oldham"],
     "salford city": ["salford"], "shrewsbury town": ["shrewsbury"], "swindon town": ["swindon"], "tranmere rovers": ["tranmere"],
     "walsall": [], "carlisle united": ["carlisle"], "york city": ["york"], "rochdale": [], "southend united": ["southend"],
     # Scotland
     "aberdeen": [], "celtic": [], "dundee": [], "dundee united": ["dundee utd"], "falkirk": [],
     "heart of midlothian": ["hearts"], "hibernian": ["hibs"], "kilmarnock": ["killie"], "livingston": [], "motherwell": [],
     "rangers": ["glasgow rangers"], "st johnstone": ["saint johnstone"], "st mirren": ["saint mirren"], "ross county": [],
-    "partick thistle": ["partick"], "inverness caledonian thistle": ["inverness", "inverness ct"],
+    "partick thistle": ["partick"], "inverness caledonian thistle": ["inverness", "inverness ct", "caley thistle"],
     # Europe
     "real madrid": ["r madrid"], "barcelona": ["barca"], "atletico madrid": ["atletico", "atl madrid", "atletico de madrid"],
     "club atletico de madrid": ["atletico madrid", "atletico", "atl madrid"], "atletico de madrid": ["atletico madrid", "atletico"],
@@ -90,7 +90,7 @@ NICKNAMES = {
 # A programme with one of these words is a different match or not live, unless the fixture's own names contain it.
 EXCLUDE = ("women", "womens", "ladies", "wfc", "u18", "u19", "u20", "u21", "u23", "under 21", "under 18", "youth",
            "academy", "reserves", "legends", "highlights", "replay", "repeat", "classic", "rewind", "preview", "review",
-           "build up", "countdown", "goal rush", "radio", "commentary")
+           "build up", "countdown", "goal rush", "radio", "commentary", "wsl", "jong", "u16", "u17", "futsal", "esports", "pl2")
 _WOMEN = re.compile(r"\b(?:women|womens|ladies|wfc|wsl)\b")
 _TWO_WORD_NICKNAMES = ("maple leafs", "red wings", "blue jackets", "golden knights", "trail blazers", "red sox", "white sox",
                        "blue jays")
@@ -187,7 +187,7 @@ def match_names(events):
                 and value not in sides[1 - side]])
         text = " ".join(norm(n) for n in event["participants"]) + " " + norm(event.get("competition"))
         if _WOMEN.search(text) or event.get("competition_id") in taxonomy._WOMENS_CATEGORIES:
-            text += " women womens ladies wfc"
+            text += " women womens ladies wfc wsl"
         out[event["id"]] = {"sides": kept,
                             "exclude": [word for word in EXCLUDE if not re.search(r"\b%s\b" % re.escape(word), text)]}
     return out
