@@ -131,6 +131,7 @@ _MARKET_WORDS = [
     (r"\bpakistan", "PK"), (r"\bnepal", "NP"), (r"\bvietnam", "VN"), (r"\bphilippin|\bpinoy\b", "PH"),
     (r"\bafrica|\bnigeria|\bkenya|\bghana|\bdstv\b", "AFRICA"), (r"\baustralia|\bkayo\b|\bfoxtel\b", "AU"),
     (r"\bnew zealand\b|\bnz\b", "NZ"),
+    (r"^ss (?:premier league|la liga|football|maximo|grandstand|action|rugby|cricket|golf|tennis|motorsports?|blitz)\b", "AFRICA"),
     (r"\bhong ?kong\b|\bnow ?hk\b|^hk now\b", "HK"), (r"\bmalaysia|\bastro (?:sports?|premier league)\b|^my \(astro\)", "MY"),
     (r"\bsingapore\b|\bhub (?:sports?|premier)\b", "SG"), (r"\busa\b|\bunited states\b|\bamerican?\b", "US"),
 ]

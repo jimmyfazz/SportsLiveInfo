@@ -121,6 +121,7 @@ SERVICES = {
         # Hong Kong Communications Authority, Now TV lineup as of December 2025.
         "now sports premier league": "hk.now.sports.premier_league",
         "now sports premier league tv": "hk.now.sports.premier_league",
+        "now hk premier league tv": "hk.now.sports.premier_league",
         "now sports prime": "hk.now.sports.prime",
         "now sports plus": "hk.now.sports.plus",
         **{f"now sports {number}": f"hk.now.sports.{number}" for number in range(1, 8)},
@@ -152,6 +153,7 @@ SERVICES = {
     "AFRICA": {**{"ss " + name: "za.supersport." + name.replace(" ", "_") for name in (
                    "premier league", "la liga", "football", "football plus", "psl", "africa", "grandstand", "action", "extra",
                    "extra 2", "rugby", "cricket", "golf", "tennis", "motorsport", "events", "blitz", "kickoff", "schools", "maximo")},
+               "ss maximo 1": "za.supersport.maximo", "ss motorsports": "za.supersport.motorsport",
                "espn": "za.espn", "espn 2": "za.espn.2", "wwe channel": "za.wwe"},
     "GE": {"setanta sports 1": "ge.setanta.sports.1", "setanta sports 2": "ge.setanta.sports.2"},
 }

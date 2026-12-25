@@ -14,6 +14,7 @@ matching and the start within ``MATCH_WINDOW``; without a parsed time, only an e
 starting within the next ``UNTIMED_WINDOW``.
 """
 import re
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -42,7 +43,7 @@ _TIME_PATTERNS = [
     ("month_day", re.compile(r"(?P<mon>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(?P<d>\d{1,2})\s+"
                              + _CLOCK + r"(?:\s*" + _ZONE + r")?\b", re.I)),
     ("numeric_day", re.compile(r"(?P<mo>\d{1,2})[.\-/](?P<d>\d{1,2})\s+" + _CLOCK + r"(?:\s*" + _ZONE + r")?\b", re.I)),
-    ("dow_time", re.compile(r"(?P<dow>mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+" + _CLOCK + r"(?:\s*" + _ZONE + r")?\b", re.I)),
+    ("dow_time", re.compile(r"(?<![A-Za-z])(?P<dow>mon|tue|wed|thu|fri|sat|sun)(?:s|day|sday|nesday|r|rs|rsday|urday)?\s+" + _CLOCK + r"(?:\s*" + _ZONE + r")?\b", re.I)),
     ("time", re.compile(r"(?<![\w:])(?P<h>\d{1,2})(?:[:.h](?P<m>\d{2}))?\s*(?P<ampm>am|pm)(?:\s*" + _ZONE + r")?\b"
                         r"|(?<![\w:.])(?P<h2>[01]?\d|2[0-3]):(?P<m2>\d{2})(?:\s*" + _ZONE.replace("zone", "zone2") + r")?\b",
                         re.I)),
@@ -53,7 +54,7 @@ _SLOT = re.compile(r"^\s*(?:\d{1,3}\.\s*)?(?P<slot>(?:[A-Za-z][A-Za-z0-9+&'\-]*\
 # Slot label at the end ("… @ Nov 9 9:00 PM :NBA 07", "… :TSN+  06").
 _TRAILING_SLOT = re.compile(r"\s:\s*(?P<slot>[A-Za-z][A-Za-z+ ]{0,20}?\s*\d{1,3})\s*$")
 _SIDES = re.compile(r"\s+(?:[vV][sS]?\.?|versus|x|@)\s+")    # lower-case "x" only: "X Premium" is a channel
-_QUALIFIER = re.compile(r"\s*(?:\((?:[^()]{1,25})\)|-\s*(?:player cam|host corner.*|tactical cam.*|multi.*)|\b(?:hd|fhd|sd|uhd|4k)\b)\s*$",
+_QUALIFIER = re.compile(r"\s*(?:\((?:[^()]{1,25})\)|-\s*(?:player cam|host corner.*|tactical cam.*|multi.*)|\b(?:hd|fhd|sd|uhd|4k|hevc|h\.?265|1080p|720p|50 ?fps|raw|vip|backup|live)\b)\s*$",
                         re.I)
 _NOISE = re.compile(r"//|\bstart\b|\bstop\b|\b(?:and|or)\s*$|\s+-\s*$|\s*[|:,]\s*$", re.I)
 
@@ -136,12 +137,17 @@ def parse_slot(name, *, now, default_tz="Europe/London"):
     "precision": "datetime"|"weekday"|"time"|None, "away_at_home": bool}.
     """
     text = repair_text(str(name)).replace("\u00a0", " ")
+    text = _SUPERSCRIPT.sub(" ", text)                          # "... Sunderland ᴴᴰ"
     trailing = _TRAILING_SLOT.search(text)
     if trailing:
         text = text[:trailing.start()]
     slot_match = _SLOT.match(text)
+    if slot_match and _SIDES.search(" " + slot_match.group("slot") + " "):
+        slot_match = None                                  # "Home vs Away 15:00": those words are the fixture
     slot = slot_match.group("slot").strip() if slot_match else (trailing.group("slot").strip() if trailing else "")
     body = text[slot_match.end():] if slot_match else text
+    body = re.sub(r"^\s*(?:BBL|\d(?:st|nd|rd|th)\s+(?:Test|ODI|T20I?))\s+(?=\S)", "", body)
+    body = re.sub(r"\((mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)\s+", r"(\1 ", body, flags=re.I)
     body = re.sub(r"\[[^\]]{1,12}\]", " ", body)                   # "[4K]", "[EN]"
     zoned = re.search(r"(?://|^|\|)\s*(UK|ET|GMT|CET)\s+(?=(?:mon|tue|wed|thu|fri|sat|sun))", body, re.I)
     if zoned:                                                        # "// UK Sun 21/07 11:50pm // ET …"
@@ -196,7 +202,7 @@ def parse_slot(name, *, now, default_tz="Europe/London"):
     if min(len(s) for s in cleaned) < 2 or re.fullmatch(r"[A-Z]{2}", cleaned[0]) or (
             single_letter and re.fullmatch(r"[A-Z]{2,3}", cleaned[0])):
         return None                                      # "CA V Montreal": a channel name, not a fixture
-    return {"slot": slot, "competition": competition.strip(" -|:"), "participants": cleaned,
+    return {"name": str(name), "slot": slot, "competition": competition.strip(" -|:"), "participants": cleaned,
             "start_utc": start.isoformat().replace("+00:00", "Z") if start else None,
             "precision": precision, "away_at_home": away_at_home}
 
@@ -215,6 +221,17 @@ def _published_names(event, participants, text):
         return False
     first, second = ({teams.norm(p), teams.core(p)} for p in participants)
     return bool(first & set(sides[0]) and second & set(sides[1]) or first & set(sides[1]) and second & set(sides[0]))
+
+
+_SUPERSCRIPT = re.compile(r"[\u02b0-\u02b8\u1d2c-\u1d6a\u2070-\u209f]+")
+_SQUAD = re.compile(r"(?i:\b(?:women|womens|ladies|wfc|wsl|u1[5-9]|u2[013]|jong|youth|academy|reserves|futsal|esports|pl2)\b)|(?<=\s)\(?(?:W|II)\)?(?=$|[\s:|])")
+_SQUAD_EVENT = re.compile(r"(?i)\b(?:women|womens|ladies|wsl|u1[5-9]|u2[013]|youth)\b")
+
+
+def other_squad(name, event):
+    """The channel name says women, youth or similar and the event does not."""
+    own = " ".join(str(x) for x in [event.get("title"), event.get("competition_id"), event.get("competition_name"), *(event.get("participants") or [])])
+    return bool(_SQUAD.search(unicodedata.normalize("NFKC", str(name)))) and not _SQUAD_EVENT.search(own.replace("_", " "))
 
 
 def match_slot(parsed, events, *, now):
@@ -244,6 +261,8 @@ def match_slot(parsed, events, *, now):
         same = keyed and any(linking.same_team(first, h) for h in home) and any(linking.same_team(second, a) for a in away)
         swapped = keyed and any(linking.same_team(first, a) for a in away) and any(linking.same_team(second, h) for h in home)
         if not (same or swapped or _published_names(event, parsed["participants"], text)):
+            continue
+        if other_squad(parsed.get("name") or "", event):
             continue
         try:
             event_start = linking._dt(event.get("start_utc") or event.get("start"))

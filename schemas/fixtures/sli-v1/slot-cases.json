@@ -74,6 +74,7 @@
    "name": "22. EPL 05 | Northtown United vs Southport Rovers (Sat 17:30 UK)",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "22. EPL 05 | Northtown United vs Southport Rovers (Sat 17:30 UK)",
     "slot": "EPL 05",
     "competition": "",
     "participants": [
@@ -90,6 +91,7 @@
    "name": "CA-DAZN 52: Premier League| Northtown United vs. Southport Rovers| Sat 14 Nov 12:30 PM",
    "default_tz": "America/New_York",
    "parsed": {
+    "name": "CA-DAZN 52: Premier League| Northtown United vs. Southport Rovers| Sat 14 Nov 12:30 PM",
     "slot": "CA-DAZN 52",
     "competition": "Premier League",
     "participants": [
@@ -106,6 +108,7 @@
    "name": "PL+ 017|  Northtown United v Southport Rovers - Player Cam (2026-11-14 17:30:00)",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "PL+ 017|  Northtown United v Southport Rovers - Player Cam (2026-11-14 17:30:00)",
     "slot": "PL+ 017",
     "competition": "Player Cam",
     "participants": [
@@ -122,6 +125,7 @@
    "name": "National League 8 | Northtown United vs Southport Rovers // UK Sat 14 Nov 5:30pm // ET Sat 14 Nov 12:30pm",
    "default_tz": "America/New_York",
    "parsed": {
+    "name": "National League 8 | Northtown United vs Southport Rovers // UK Sat 14 Nov 5:30pm // ET Sat 14 Nov 12:30pm",
     "slot": "National League 8",
     "competition": "",
     "participants": [
@@ -138,6 +142,7 @@
    "name": "NFL 01: 7:15PM River Wanderers @ Lake City",
    "default_tz": "America/New_York",
    "parsed": {
+    "name": "NFL 01: 7:15PM River Wanderers @ Lake City",
     "slot": "NFL 01",
     "competition": "",
     "participants": [
@@ -154,6 +159,7 @@
    "name": "MLB 01 |  Lake City x River Wanderers start:2026-11-15 00:15:00 stop:2026-11-15 03:00:00",
    "default_tz": "America/New_York",
    "parsed": {
+    "name": "MLB 01 |  Lake City x River Wanderers start:2026-11-15 00:15:00 stop:2026-11-15 03:00:00",
     "slot": "MLB 01",
     "competition": "",
     "participants": [
@@ -170,6 +176,7 @@
    "name": "Fite TV 3 HD: TrillerTV-Example League 2025/26: Lake City vs River Wanderers - Sat,14 Nov 19:15 ET",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "Fite TV 3 HD: TrillerTV-Example League 2025/26: Lake City vs River Wanderers - Sat,14 Nov 19:15 ET",
     "slot": "Fite TV 3 HD",
     "competition": "TrillerTV-Example League 2025/26",
     "participants": [
@@ -186,6 +193,7 @@
    "name": "Lake City vs River Wanderers (Lake) @ Nov 14 7:15 PM :NBA  04",
    "default_tz": "America/New_York",
    "parsed": {
+    "name": "Lake City vs River Wanderers (Lake) @ Nov 14 7:15 PM :NBA  04",
     "slot": "NBA  04",
     "competition": "",
     "participants": [
@@ -202,6 +210,7 @@
    "name": "PPV EVENT 09: Lake City vs. River Wanderers (11.14 7:15 PM ET)",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "PPV EVENT 09: Lake City vs. River Wanderers (11.14 7:15 PM ET)",
     "slot": "PPV EVENT 09",
     "competition": "",
     "participants": [
@@ -218,6 +227,7 @@
    "name": "NCAAF 02 Lake City vs River Wanderers 715PM",
    "default_tz": "America/New_York",
    "parsed": {
+    "name": "NCAAF 02 Lake City vs River Wanderers 715PM",
     "slot": "NCAAF 02",
     "competition": "",
     "participants": [
@@ -234,6 +244,7 @@
    "name": "NHL 01: 5:00PM Bay Bears @ Hill Hawks",
    "default_tz": "America/New_York",
    "parsed": {
+    "name": "NHL 01: 5:00PM Bay Bears @ Hill Hawks",
     "slot": "NHL 01",
     "competition": "",
     "participants": [
@@ -250,6 +261,7 @@
    "name": "NHL 01 | Bay Bears @ Hill Hawks (Sat 22:00 UK)",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "NHL 01 | Bay Bears @ Hill Hawks (Sat 22:00 UK)",
     "slot": "NHL 01",
     "competition": "",
     "participants": [
@@ -266,6 +278,7 @@
    "name": "EPL 05 | Northtown United vs Lake City (Sat 17:30 UK)",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "EPL 05 | Northtown United vs Lake City (Sat 17:30 UK)",
     "slot": "EPL 05",
     "competition": "",
     "participants": [
@@ -294,6 +307,7 @@
    "name": "L1 Pass 03 | PSG vs Troyes (Sat 20:05 UK)",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "L1 Pass 03 | PSG vs Troyes (Sat 20:05 UK)",
     "slot": "L1 Pass 03",
     "competition": "",
     "participants": [
@@ -310,6 +324,7 @@
    "name": "EPL 05 | Northtown United vs Lake City 14 Nov 17:30 UK",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "EPL 05 | Northtown United vs Lake City 14 Nov 17:30 UK",
     "slot": "EPL 05",
     "competition": "",
     "participants": [
@@ -326,6 +341,7 @@
    "name": "EPL 05 | The Field v Bridgers (Sat 17:30 UK)",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "EPL 05 | The Field v Bridgers (Sat 17:30 UK)",
     "slot": "EPL 05",
     "competition": "",
     "participants": [
@@ -342,6 +358,7 @@
    "name": "WSL Women 05 | The Field v Bridgers (Sat 17:30 UK)",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "WSL Women 05 | The Field v Bridgers (Sat 17:30 UK)",
     "slot": "WSL Women 05",
     "competition": "",
     "participants": [
@@ -352,12 +369,13 @@
     "precision": "weekday",
     "away_at_home": false
    },
-   "event_id": "d"
+   "event_id": null
   },
   {
    "name": "EPL 07 | Harbour Albion vs Redwood FC (Sat 12:30 UK)",
    "default_tz": "Europe/London",
    "parsed": {
+    "name": "EPL 07 | Harbour Albion vs Redwood FC (Sat 12:30 UK)",
     "slot": "EPL 07",
     "competition": "",
     "participants": [
