@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.59 — "Willow Cricket 2"
+
+### Willow Cricket 2
+
+- "Willow Cricket 2" is read as Willow Xtra, which the published dictionary already calls "Willow 2".
+
 ## 0.3.58 — Big Bash, Super League and one club spelling
 
 - A name starting "BBL" with two Big Bash short names ("Sixers vs Heat") links to the cricket match; without "BBL" it does not.

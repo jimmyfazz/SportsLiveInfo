@@ -95,7 +95,7 @@ SERVICES = {
         "nbc universo": "us.nbc.universo", "universo": "us.nbc.universo",
         "willow": "us.willow", "willow tv": "us.willow", "willow cricket": "us.willow",
         "willow xtra": "us.willow.xtra", "willow 2": "us.willow.xtra", "willow 2 xtra": "us.willow.xtra",
-        "willow cricket extra": "us.willow.xtra",
+        "willow cricket extra": "us.willow.xtra", "willow cricket 2": "us.willow.xtra",
         "sec network": "us.sec.network", "acc network": "us.acc.network", "nfl redzone": "us.nfl.redzone",
         "sportsnet new york": "us.sny", "sny": "us.sny", "sny sportsnet new york": "us.sny",
     },
