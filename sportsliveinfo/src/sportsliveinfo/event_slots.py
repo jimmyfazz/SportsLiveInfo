@@ -147,6 +147,7 @@ def parse_slot(name, *, now, default_tz="Europe/London"):
     slot = slot_match.group("slot").strip() if slot_match else (trailing.group("slot").strip() if trailing else "")
     body = text[slot_match.end():] if slot_match else text
     body = re.sub(r"^\s*(?:BBL|\d(?:st|nd|rd|th)\s+(?:Test|ODI|T20I?))\s+(?=\S)", "", body)
+    body = _SUPER_LEAGUE_LEAD.sub("", body)                        # "Super League Plus Event 1 …"
     body = re.sub(r"\((mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)\s+", r"(\1 ", body, flags=re.I)
     body = re.sub(r"\[[^\]]{1,12}\]", " ", body)                   # "[4K]", "[EN]"
     zoned = re.search(r"(?://|^|\|)\s*(UK|ET|GMT|CET)\s+(?=(?:mon|tue|wed|thu|fri|sat|sun))", body, re.I)
@@ -194,6 +195,7 @@ def parse_slot(name, *, now, default_tz="Europe/London"):
         for _ in range(3):
             side = _QUALIFIER.sub("", _NOISE.sub("", side.strip()))
         side = re.sub(r",\s*\d+(?:st|nd|rd|th)\b.*$", "", side)       # "India, 3rd ODI"
+        side = _ROUND_TAIL.sub("", side)                              # "Castleford Tigers Round 5 Betfred …"
         side = re.sub(r"^\W+|\W+$", "", side.replace("_", " ")).strip()
         cleaned.append(side)
     if not all(cleaned) or any(len(s) > 60 for s in cleaned):
@@ -202,6 +204,8 @@ def parse_slot(name, *, now, default_tz="Europe/London"):
     if min(len(s) for s in cleaned) < 2 or re.fullmatch(r"[A-Z]{2}", cleaned[0]) or (
             single_letter and re.fullmatch(r"[A-Z]{2,3}", cleaned[0])):
         return None                                      # "CA V Montreal": a channel name, not a fixture
+    if re.match(r"\s*BBL\b", str(name)) and all(s.lower() in _BIG_BASH for s in cleaned):
+        cleaned = [_BIG_BASH[s.lower()] for s in cleaned]
     return {"name": str(name), "slot": slot, "competition": competition.strip(" -|:"), "participants": cleaned,
             "start_utc": start.isoformat().replace("+00:00", "Z") if start else None,
             "precision": precision, "away_at_home": away_at_home}
@@ -224,6 +228,13 @@ def _published_names(event, participants, text):
 
 
 _SUPERSCRIPT = re.compile(r"[\u02b0-\u02b8\u1d2c-\u1d6a\u2070-\u209f]+")
+_SUPER_LEAGUE_LEAD = re.compile(r"^\s*Super League Plus(?:\s+Event)?\s*\d*\s*\|?\s*(?=\S)", re.I)
+_ROUND_TAIL = re.compile(r"\s+Round\s+\d+\b.*$", re.I)
+# Big Bash short names, read only in a name that starts "BBL" and only when both sides are Big Bash teams: the same words
+# are NBA and NHL teams.
+_BIG_BASH = {"sixers": "Sydney Sixers", "thunder": "Sydney Thunder", "heat": "Brisbane Heat", "scorchers": "Perth Scorchers",
+             "stars": "Melbourne Stars", "renegades": "Melbourne Renegades", "hurricanes": "Hobart Hurricanes",
+             "strikers": "Adelaide Strikers"}
 _SQUAD = re.compile(r"(?i:\b(?:women|womens|ladies|wfc|wsl|u1[5-9]|u2[013]|jong|youth|academy|reserves|futsal|esports|pl2)\b)|(?<=\s)\(?(?:W|II)\)?(?=$|[\s:|])")
 _SQUAD_EVENT = re.compile(r"(?i)\b(?:women|womens|ladies|wsl|u1[5-9]|u2[013]|youth)\b")
 
