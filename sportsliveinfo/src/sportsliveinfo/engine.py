@@ -1625,7 +1625,8 @@ class Engine:
                            for e in entry["data"]["events"])
         raw = self._apply_live_observations(raw)
         classified = [taxonomy.classify(e) for e in raw]
-        merged = linking.merge_events(classified)
+        # The owner's own ground names help the private feed only.
+        merged = linking.merge_events(classified, picture_list.current(self.store, conf))
         # Audit 15 Nov (C1): the public feed is a merge of approved-source records only, so an unapproved source that
         # corroborates an approved fixture can no longer remove it. The private feed keeps the full merge.
         approved = sorted(set(conf.get("publication_approvals") or []))

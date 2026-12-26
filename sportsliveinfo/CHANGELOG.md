@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.60 — Grounds keep their name when suppliers word it differently
+
+Names only. No new sports provider request, and no change to scores, channels or how often anything is read.
+
+- **The fault.** football-data.org gives no ground, so the name comes from the other sources when they agree. API-Sports joins a match a day or two before kick-off and words some grounds differently, so Ipswich, Hull and Coventry home matches lost their ground, and with it their picture, just before they were played.
+- **The rule.** Different wording is agreement when only one known ground is named and every other wording differs from it by filler or town words, or comes with a town that is in the home side's own name. Two different known grounds, or an unknown ground elsewhere, still give no name.
+- The name always comes from a source for that match, never from the home side.
+- **Not known:** the exact API-Sports wording. It is not kept in either feed, and no extra request was made to find it.
+
 ## 0.3.59 — "Willow Cricket 2"
 
 ### Willow Cricket 2
