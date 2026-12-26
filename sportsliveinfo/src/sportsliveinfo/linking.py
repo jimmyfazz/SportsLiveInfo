@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-from . import dictionary as channel_dictionary, taxonomy
+from . import dictionary as channel_dictionary, taxonomy, venue_art
 from .guide import (COUNTRY_BY_SOURCE, NEVER_LIVE, REGIONAL_PARENTS, canonical_channel, channel_families, foreign_guide_channel,
                     normalized_name)
 from .identity import name_signature
@@ -535,9 +535,55 @@ def _merged_crests(rows, primary):
     return out if any(out) else None
 
 
-def merge_events(events):
+_GROUND_FILLERS = frozenset("the stadium ground arena stadion stadio estadio stade of at".split())
+
+
+def _agreed_venue(primary, rows, grounds=None):
+    """The ground the contributors name for this event, or None when they really disagree.
+
+    One supplier writes "The MKM Stadium" and another "MKM Stadium". Different wording counts as agreement only when every
+    ground that is known by name (the ground list) is the same one, and each other wording either differs from it by filler
+    or town words alone, or comes with a town that is in the home side's own name, so it is not a neutral ground. The name
+    always comes from a contributor to this event, never from the home side."""
+    named = {}
+    for row in rows:
+        if isinstance(row.get("venue"), str) and row["venue"].strip():
+            named.setdefault(taxonomy.norm(row["venue"]), []).append(row)
+    if len(named) < 2:
+        return next(iter(named.values()))[-1]["venue"] if named else None
+    sides = primary.get("participants")
+    home = sides[0] if isinstance(sides, list) and sides and isinstance(sides[0], str) else ""
+    home_words = set(venue_art.normalize_venue_name(home).split())
+    known, other = [], []
+    for group in named.values():
+        country = next((row["venue_country"] for row in group if row.get("venue_country")), None)
+        art = venue_art.resolve_venue_art(group[0]["venue"], primary.get("sport"), home, country, grounds)
+        if art:
+            known.append((art["venue_id"], group))
+        else:
+            other.append(group)
+    if len({venue_id for venue_id, _ in known}) != 1:
+        return None
+
+    def town(row):
+        city = row.get("venue_city")
+        return set(venue_art.normalize_venue_name(city.split(",")[0]).split()) if isinstance(city, str) else set()
+
+    towns = set().union(*(town(row) for group in named.values() for row in group))
+    words = lambda name: set(venue_art.normalize_venue_name(name).split()) - _GROUND_FILLERS
+    accepted = [words(group[0]["venue"]) for _, group in known]
+    for group in other:
+        extra = words(group[0]["venue"])
+        same = any(name and extra and not (name ^ extra) - towns for name in accepted)
+        at_home = all(town(row) and town(row) <= home_words for row in group)
+        if not (same or at_home):
+            return None
+    return known[0][1][-1]["venue"]
+
+
+def merge_events(events, grounds=None):
     """Fuse duplicate fixtures across providers; keep the most precise record as primary, and take the status from
-    the most advanced, most recently observed contributor."""
+    the most advanced, most recently observed contributor. ``grounds``: the ground names to know (built-in list if None)."""
     latest = {}
     for event in events:  # a later copy of the same provider id is the fresher one
         if isinstance(event, dict) and event.get("id"):
@@ -644,11 +690,10 @@ def merge_events(events):
             primary["baseball_detail"] = baseball_detail
         # Record sources that explicitly supplied the selected venue name. Never infer it from a team home ground.
         if not primary.get("venue"):
-            # The best record often has no ground (football-data.org): take it when every contributor that names one agrees.
-            named = {taxonomy.norm(row["venue"]): row["venue"] for row in rows
-                     if isinstance(row.get("venue"), str) and row["venue"].strip()}
-            if len(named) == 1:
-                primary["venue"] = next(iter(named.values()))
+            # The best record often has no ground (football-data.org): take it when the contributors that name one agree.
+            chosen = _agreed_venue(primary, rows, grounds)
+            if chosen:
+                primary["venue"] = chosen
         venue_name = primary.get("venue")
         if isinstance(venue_name, str) and venue_name.strip():
             venue_key = " ".join(venue_name.casefold().split())
