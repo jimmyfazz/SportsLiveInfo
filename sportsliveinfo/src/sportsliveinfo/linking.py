@@ -390,6 +390,44 @@ def _same_motorsport_event(a, b, gap):
     return gap <= _SESSIONLESS_WINDOW
 
 
+# Records anyone may edit. In a league the official fixture list covers, one it does not have is a placeholder or a mistake:
+# eight such La Liga "matches" (one against Ajax) stood beside the real round of 3 January 2027.
+COMMUNITY_SOURCES = frozenset({"openligadb"})
+COVERING_SOURCE = "football_data"
+COVERED_WITHIN = timedelta(days=3)
+
+
+def without_doubtful(events):
+    """``events`` without community records that no other source has, where the official list covers that league then.
+
+    Checked before the public and the private merge, so both leave out the same records. A league the official list does not
+    carry, or not around that date, keeps everything."""
+    def prepared(event):
+        return dict(event, _start=_dt(event["start_utc"]), _teams=_event_teams(event), _clubs=_league_clubs(event))
+    doubtful = [e for e in events if e.get("source_id") in COMMUNITY_SOURCES and e.get("competition_id")]
+    if not doubtful:
+        return events
+    leagues = {e["competition_id"] for e in doubtful}
+    others = defaultdict(list)
+    for event in events:
+        if event.get("competition_id") in leagues and event.get("source_id") not in COMMUNITY_SOURCES:
+            try:
+                others[event["competition_id"]].append(prepared(event))
+            except (KeyError, ValueError, TypeError):
+                continue
+    dropped = set()
+    for event in doubtful:
+        try:
+            row = prepared(event)
+        except (KeyError, ValueError, TypeError):
+            continue
+        rows = others[event["competition_id"]]
+        covered = any(r["source_id"] == COVERING_SOURCE and abs(r["_start"] - row["_start"]) <= COVERED_WITHIN for r in rows)
+        if covered and not any(_same_event(row, r) for r in rows):
+            dropped.add(event.get("id"))
+    return [e for e in events if e.get("source_id") not in COMMUNITY_SOURCES or e.get("id") not in dropped]
+
+
 def _same_event(a, b):
     if _sport_family(a["sport"]) != _sport_family(b["sport"]):
         return False

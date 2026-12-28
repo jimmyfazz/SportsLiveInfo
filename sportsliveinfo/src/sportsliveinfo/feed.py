@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, nations, picture_list, providers, season_fixtures, season_rounds, standings, taxonomy, teams, venue_art
+from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, nations, picture_list, providers, season_fixtures, season_rounds, spellings, standings, taxonomy, teams, venue_art
 from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -500,7 +500,8 @@ def browse_day_document(day, events, state, reason):
             "ordered_event_ids": [row["id"] for row in ranked], "groups": ordered_groups}
 
 
-def channels_document():
+def channels_document(spelled=()):
+    """``spelled``: further service rows worked out from the public channel dictionary (``spellings.service_rows``)."""
     services = {}
     for market, table in SERVICES.items():
         for name, cid in table.items():
@@ -515,6 +516,7 @@ def channels_document():
     for service_id, (parent, region) in REGIONAL_PARENTS.items():
         row = services.setdefault(service_id, {"id": service_id, "market": "GB", "names": []})
         row.update(parent=parent, region=region)
+    services = spellings.merged(services, spelled)
     guides = []
     for gid, (label, url) in providers.EPG.items():
         guides.append({"id": gid, "label": label, "url": url, "market": COUNTRY_BY_SOURCE.get(gid),
@@ -618,6 +620,15 @@ def guide_map_document(store):
                              "the most programmes_7d; never a guide channel of another service, region or +1",
                       "service_aliases": "dictionary id -> SLI service id where SportsLiveInfo reports that "
                                          "dictionary channel under a curated service; look up both"}}
+
+
+def service_spellings(store, conf):
+    """The spellings worked out at the last collection; none while the owner has the channel dictionary switched off."""
+    if not conf.get("dictionary", {}).get("iptvorg"):
+        return []
+    rows = ((store.snapshot("guide-map") or {}).get("data") or {}).get("service_names")
+    return [row for row in rows if isinstance(row, dict) and row.get("id") and row.get("market") and row.get("names")] \
+        if isinstance(rows, list) else []
 
 
 def dictionary_document(store, conf):
@@ -1396,7 +1407,7 @@ def build_feed(store, now=None, previous_revision=None, private=False, report=No
         add("venue_art_catalog", roster, venue_art.SCHEMA, False, records=len(roster["venues"]))
 
     add("taxonomy", taxonomy_document(), "sli.taxonomy/1", True)
-    add("channels", channels_document(), "sli.channels/1", True)
+    add("channels", channels_document(service_spellings(store, conf)), "sli.channels/1", True)
     add("channel_hints", hints.channel_hints_document(policy.hint_tables), hints.SCHEMA, False)
     identity_doc = identity_document(store)
     if identity_doc:

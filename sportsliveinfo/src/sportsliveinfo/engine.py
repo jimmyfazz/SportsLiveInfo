@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import combat, coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, rounds, season_fixtures, season_rounds, selfcheck, standings, taxonomy, teams
+from . import combat, coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, rounds, season_fixtures, season_rounds, selfcheck, spellings, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -1624,7 +1624,7 @@ class Engine:
                 raw.extend(e if e.get("status_observed_at") else dict(e, status_observed_at=fallback)
                            for e in entry["data"]["events"])
         raw = self._apply_live_observations(raw)
-        classified = [taxonomy.classify(e) for e in raw]
+        classified = linking.without_doubtful([taxonomy.classify(e) for e in raw])
         # The owner's own ground names help the private feed only.
         merged = linking.merge_events(classified, picture_list.current(self.store, conf))
         # Audit 15 Nov (C1): the public feed is a merge of approved-source records only, so an unapproved source that
@@ -1714,10 +1714,22 @@ class Engine:
             "epg": {"schema_version": "0.3", "generated_at": generated_at, "sources": guides,
                     "note": "Private source-specific schedules; publication rights not cleared"},
             "guide-map": {"generated_at": generated_at, "guides": guide_map,
-                          "service_aliases": dict(sorted(service_aliases.items()))},
+                          "service_aliases": dict(sorted(service_aliases.items())),
+                          "service_names": self._service_names(dictionary_document, service_aliases, links)},
         })
         # Observations folded into this snapshot are no longer "since the last full feed"; keep only newer ones.
         self._prune_live_observations(now)
+
+    def _service_names(self, dictionary_document, service_aliases, links):
+        """Spellings a TV can find a linked channel by (spellings.py). A channel once linked keeps its row, so that the
+        published file does not change with every day's matches."""
+        before = ((self.store.snapshot("guide-map") or {}).get("data") or {}).get("service_names") or []
+        linked = {str(c.get("canonical_channel_id") or "") for _status, found in links.values() for c in found}
+        try:
+            return spellings.service_rows(dictionary_document, service_aliases,
+                                          linked | {str(row["id"]) for row in before})
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return before                                     # a damaged dictionary must not stop a collection
 
     def _guide_sources(self, conf, summaries, include_programmes, now=None):
         """Coverage summaries for every enabled guide (appended to ``summaries``) and, when asked, a

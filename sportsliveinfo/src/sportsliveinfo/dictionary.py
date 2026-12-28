@@ -149,7 +149,7 @@ ALIASES = {
            (r"^nfl red zone(?: \(lower bw hd\))?$", "nfl redzone"), (r"^espn (sec|acc) network$", r"\1 network"),
            (r"^(?:espn espnu|espnu college sports)$", "espnu"), (r"^willow cricket$", "willow"),
            (r"^willow (?:cricket extra|2 xtra)$", "willow xtra"), (r"^spectrum sportsnet la dodgers$", "spectrum sportsnet la"),
-           (r"^spectrum sportsnet lakers$", "spectrum sportsnet"),
+           (r"^spectrum sportsnet lakers$", "spectrum sportsnet"), (r"^spectrum sportsnet - la$", "spectrum sportsnet la"),
            (r"^(?:sny )?sportsnet new york(?: \(sny\))?$", "sportsnet new york")],
     "CA": [(r"^rds ?1$", "rds"), (r"^fox racing$", "fox sports racing")],
     # DStv's own short names ("SS Football") and the older long ones; its Maximo channel is one channel now.
