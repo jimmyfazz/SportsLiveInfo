@@ -46,11 +46,11 @@ class WrestlingAndSumoScopeTests(unittest.TestCase):
             self.assertEqual(taxonomy.classify(event)["category_id"], "wrestling.wwe")
         self.assertIn("Wrestling", providers.THESPORTSDB_DEFAULT_SPORTS)
 
-    def test_real_fighting_rows_keep_their_existing_time_rules(self):
+    def test_real_fighting_rows_at_midnight_have_no_time_yet(self):
         by_id = {e["id"]: e for e in decode(sdb_row(7, "BKFC Fight Night Myrtle Beach", "BKFC"),
                                             sdb_row(8, "UFC 999", "UFC", stamp="2026-11-21T02:00:00"))}
         self.assertEqual((by_id["thesportsdb:7"]["start_utc"], by_id["thesportsdb:7"]["start_precision"]),
-                         ("2026-11-20T00:00:00+00:00", "scheduled"))        # midnight rule unchanged for fighting
+                         ("2026-11-20T12:00:00+00:00", "date_only"))        # since 0.3.61: midnight is "time not known" here too
         self.assertEqual(by_id["thesportsdb:8"]["sport"], "Fighting")
         self.assertEqual(taxonomy.classify(by_id["thesportsdb:8"])["sport"], "mma")
 

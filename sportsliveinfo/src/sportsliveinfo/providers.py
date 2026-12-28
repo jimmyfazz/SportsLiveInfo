@@ -14,7 +14,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 
-from . import taxonomy
+from . import combat, taxonomy
 
 # Sources whose terms have not been verified for public republication are LOCAL ONLY.
 # Every EPG source is disabled by default; URLs marked "verify" must pass the
@@ -1774,6 +1774,11 @@ def thesportsdb_events(data):
                 sport = "wrestling"
             elif sport.casefold() == "fighting" and re.search(r"\bboxing\b", f"{league} {title}", re.I):
                 sport = "boxing"
+            if sport.casefold() in ("boxing", "fighting", "mma"):
+                # The fighters stand only in the title, and midnight means that the time is not known yet.
+                participants = participants or combat.fighters(title, "boxing" if sport == "boxing" else "mma")
+                if (when.hour, when.minute) == (0, 0):
+                    when, precision = when.replace(hour=12), "date_only"
             events.append({"id": "thesportsdb:%s" % row["idEvent"], "sport": sport,
                            "competition": league, "season": _season_label(row.get("strSeason")),
                            "competition_code": "tsdb:%s" % row["idLeague"] if row.get("idLeague") else None,

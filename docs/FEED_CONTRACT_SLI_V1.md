@@ -314,6 +314,8 @@ A `live` row's `display_state` replaces the event's when the row's `status_obser
 - `expected_end_utc`: the source's own end or start plus the sport default (§4.2). For `date_only` and `time_tbc` events it is only that default after the placeholder start below; do not show it.
 - `status_observed_at` (as since 1.6).
 
+**Boxing and MMA (since 0.3.61, private feed only).** A bout its sources know only by date takes the start of the first guide programme that names both fighters, with `start_precision` `estimated`. In the public feed the same bout stays `date_only`.
+
 **Time precision.** An event whose `start_precision` is `date_only` or `time_tbc` never carries a clock-looking `start_utc`: it is 00:00 Europe/London on its date (`T00:00:00+00:00` in winter, `T23:00:00+00:00` of the evening before in summer), it has no `end_utc`, and its day in the day assets is that London date. Show the date or "time TBC", never the clock. Other precisions (`scheduled`, `provisional`, `not_before`, `estimated`) carry real times, unchanged.
 
 ### 4.6 Standings (capability `standings`, additive; on by default, with a kill switch)

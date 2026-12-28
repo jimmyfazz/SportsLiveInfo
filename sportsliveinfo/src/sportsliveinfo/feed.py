@@ -876,7 +876,7 @@ def _broadcast_links(event, private=False, policy=None):
     # Published best first (linking.candidate_rank); readers keep this order and use `binds`, so ranking and binding
     # are decided here and improve without a reader update.
     for candidate in linking.rank_candidates(event.get("broadcast_candidates") or [], event, policy.own_epg):
-        if not candidate.get("canonical_channel_id"):
+        if not candidate.get("canonical_channel_id") or not private and candidate.get("match_confidence") == "guide_listed":
             continue
         link = {"canonical_channel_id": str(candidate["canonical_channel_id"]),
                 "status": "guide_listed_unverified",
@@ -901,7 +901,8 @@ def _broadcast_links(event, private=False, policy=None):
         # May this link name the channel that shows the event ("on now", Sports Today)? Weaker links are "may be on".
         # Contract §4.3: corroborated, or high confidence AND a curated channel of the owner's or the event's home market.
         link["home_market"] = linking.home_market_link(event, candidate)
-        link["binds"] = linking.link_binds(event, candidate, rule is not None, policy.binds_rule)
+        link["binds"] = (event.get("start_precision") not in UNCONFIRMED_START
+                         and linking.link_binds(event, candidate, rule is not None, policy.binds_rule))
         if blackout and link["canonical_channel_id"].startswith(hints.IRISH_FEED_CHANNELS):
             link["binds"] = False       # the Irish service of a channel with a UK id (hints.uk_blackout)
         else:
@@ -1310,6 +1311,8 @@ def build_feed(store, now=None, previous_revision=None, private=False, report=No
                 or str(event.get("category_id") or "").startswith("wrestling.")
                 or providers.is_wwe_event(event.get("sport"), event.get("competition"), event.get("title"))):
             return False
+        if not private and event.get("start_basis") == "broadcast_start":
+            return False                  # a bout's time read from a guide; its public copy returns at the next collection
         if event.get("origin") == "guide_listing":
             return False                  # derived from guide programme text: never published
         return (isinstance(origin, str) and origin in approved

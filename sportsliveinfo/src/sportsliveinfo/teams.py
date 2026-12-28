@@ -88,6 +88,33 @@ NICKNAMES = {
     "sparta praha": ["sparta prague"], "koln": ["cologne"], "monchengladbach": ["gladbach"], "crvena zvezda": ["red star belgrade"], "qarabag": [], "union saint gilloise": ["union sg"],
 }
 
+# More written forms of one club, one row per club: what a source calls it, then what guides call it. Used for spellings and
+# for seeing that two listings are one match, for football only. Kept apart from NICKNAMES because remembered badges are
+# stored under keys made from that table.
+CLUB_FORMS = (
+    # England and Scotland: the abbreviations British listings use ("EFL: Bristol R v Walsall", "Notts v Cambridge U").
+    ("accrington stanley", "accrington st"), ("bristol rovers", "bristol r"), ("bristol city", "bristol c"),
+    ("cambridge united", "cambridge u"), ("notts county", "notts co", "notts c", "notts"), ("oxford united", "oxford u"),
+    ("peterborough united", "peterborough u"), ("sheffield united", "sheff u", "sheffield u"),
+    ("sheffield wednesday", "sheff w", "sheffield w"), ("dundee united", "dundee u"), ("preston north end", "preston ne"),
+    ("milton keynes dons", "mk dons"), ("nottingham forest", "nottingham f", "nottm f", "notts f"),
+    ("stockport county", "stockport co"), ("newport county", "newport co"), ("colchester united", "colchester u"),
+    ("rotherham united", "rotherham u"), ("york city",), ("new york city", "nycfc"), ("aldershot town", "aldershot"), ("boston united", "boston utd"),
+    ("forest green rovers", "forest green"), ("halifax town", "halifax"), ("hartlepool united", "hartlepool"),
+    ("kidderminster harriers", "kidderminster"), ("scunthorpe united", "scunthorpe"), ("solihull moors", "solihull"),
+    ("sutton united", "sutton utd"), ("yeovil town", "yeovil"), ("ayr united", "ayr utd", "ayr"),
+    ("dunfermline athletic", "dunfermline"), ("greenock morton", "morton"), ("raith rovers", "raith"),
+    # Europe: official and everyday names that share no word, or that differ by more than a dropped suffix.
+    ("brest", "stade brestois", "stade brestois 29"), ("rennes", "stade rennais"), ("troyes", "es troyes", "estac troyes"),
+    ("strasbourg", "strasbourg alsace"), ("lille", "lille osc"), ("angers", "angers sco"), ("reims", "stade de reims", "stade reims"),
+    ("sassuolo", "us sassuolo", "us sassuolo calcio"), ("fiorentina", "acf fiorentina"), ("lazio", "ss lazio"),
+    ("hellas verona", "verona"), ("deportivo la coruna", "deportivo a coruna", "deportivo de a coruna"),
+    ("celta vigo", "celta de vigo"), ("racing santander", "racing de santander", "real racing club de santander", "real racing santander"),
+    ("athletic bilbao", "athletic"), ("alaves", "deportivo alaves"),
+    ("benfica", "sport lisboa e benfica", "sl benfica"), ("braga", "sporting clube de braga", "sporting braga"),
+    ("sporting cp", "sporting clube de portugal"), ("vitoria guimaraes", "vitoria sc", "vitoria de guimaraes"),
+)
+
 # A programme with one of these words is a different match or not live, unless the fixture's own names contain it.
 EXCLUDE = ("women", "womens", "ladies", "wfc", "u18", "u19", "u20", "u21", "u23", "under 21", "under 18", "youth",
            "academy", "reserves", "legends", "highlights", "replay", "repeat", "classic", "rewind", "preview", "review",
@@ -97,7 +124,7 @@ _TWO_WORD_NICKNAMES = ("maple leafs", "red wings", "blue jackets", "golden knigh
                        "blue jays")
 _UTD = (("united", "utd"), ("athletic", "ath"))
 SLOT = timedelta(minutes=140)     # two events whose slot_hint windows overlap
-MAX_NAMES = 8
+MAX_NAMES = 10
 
 
 def norm(text):
@@ -120,6 +147,78 @@ def core(name):
     return " ".join(kept or words)
 
 
+# First names several clubs share: "Vitoria SC" is Guimaraes, but "Vitoria FC" is Setubal.
+_SHARED = frozenset({"vitoria", "deportivo", "racing", "sporting", "athletic", "atletico", "union", "real"})
+_SUFFIXES = ("city", "united", "utd", "town", "county", "rovers", "albion", "wanderers")
+
+
+def _forms():
+    """Every known written form of a football club (as written and without affixes) -> (club, all its forms)."""
+    parent = {}
+
+    def find(value):
+        while parent.setdefault(value, value) != value:
+            value = parent[value]
+        return value
+    rows = [(base, *others) for base, others in NICKNAMES.items() if base != "boston celtics"] + list(CLUB_FORMS)
+    for first, *others in rows:
+        for other in (core(first), *others, *(core(o) for o in others if core(o) not in _SHARED)):
+            if other not in GENERIC:
+                parent[find(norm(other))] = find(norm(first))
+    clubs = {}
+    for first, *others in rows:
+        clubs.setdefault(find(norm(first)), []).extend(norm(v) for v in (first, *others))
+    return {value: (find(value), tuple(dict.fromkeys(clubs.get(find(value), ())))) for value in list(parent)}
+
+
+@lru_cache(maxsize=1)
+def _form_index():
+    return _forms()
+
+
+@lru_cache(maxsize=20_000)
+def football_club(name):
+    """The club this name certainly is ("Brest" and "Stade Brestois 29" give one value), or None when it is not listed."""
+    full, base = norm(plain(name)), core(plain(name))
+    known = _form_index().get(full) or _form_index().get(base)
+    return known[0] if known else None
+
+
+def names_another_club(text, participants):
+    """True when one side of "A v B" is a listed football club that is not in the fixture: "Dundee United v Celtic" is not
+    Dundee v Celtic. The longest name next to the "v" counts, so "Inter Miami" is not read as Inter."""
+    sides = linking._SIDES.split(" %s " % norm(text))
+    if len(sides) != 2:
+        return False
+    ours = {football_club(str(p)) for p in participants}
+    own = {value for p in participants for value in (norm(plain(p)), core(plain(p)))}
+    keys = [linking.team_key(str(p)) for p in participants]        # "Köln" is the feed's "1. FC Koeln"
+    index = _form_index()
+    for side, words in enumerate(part.split() for part in sides):
+        for place, word in enumerate(words[1:], 1):
+            # "Oxford City" is not Oxford United, whose short name is "Oxford".
+            club = index.get(words[place - 1])
+            if word in _SUFFIXES and club and club[0] in ours and "%s %s" % (words[place - 1], word.replace("utd", "united")) not in {
+                    v.replace("utd", "united") for v in (*own, *club[1])} and any(
+                    football_club(str(p)) == club[0] and set(norm(plain(p)).split()) & set(_SUFFIXES) for p in participants):
+                return True
+        for size in range(min(5, len(words)), 0, -1):
+            name = " ".join(words[-size:] if side == 0 else words[:size])
+            if name in own or name in index:
+                if name not in own and index[name][0] not in ours and not any(
+                        linking.same_team(linking.team_key(name), key) and football_club(p) is None
+                        for key, p in zip(keys, map(str, participants))):
+                    return True
+                break
+    return False
+
+
+def club_forms(name):
+    """The other written forms of a listed football club, or an empty list."""
+    known = _form_index().get(norm(plain(name))) or _form_index().get(core(plain(name)))
+    return list(known[1]) if known else []
+
+
 def side_names(name, short=None, sport=None):
     """Spellings of one side, longest first. Never a lone generic word unless it is that club's everyday name."""
     raw, name, short = norm(name), plain(name), plain(short)
@@ -127,7 +226,10 @@ def side_names(name, short=None, sport=None):
     if not full or full in metadata._PLACEHOLDER:
         return []
     base = core(name)
-    curated = NICKNAMES.get(base) or NICKNAMES.get(full) or []
+    curated = list(NICKNAMES.get(base) or NICKNAMES.get(full) or [])
+    if sport == "football":
+        # A source that writes the short name ("Plymouth", "Accrington ST") gets the club's other names as well.
+        curated += [value for value in club_forms(name) if value not in curated]
     out = [full, base, raw] + [norm(n) for n in curated]
     if short:
         out += [norm(short), core(short)]

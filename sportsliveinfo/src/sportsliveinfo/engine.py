@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, rounds, season_fixtures, season_rounds, selfcheck, standings, taxonomy, teams
+from . import combat, coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, rounds, season_fixtures, season_rounds, selfcheck, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -1684,11 +1684,13 @@ class Engine:
             event["broadcast_candidates"] = candidates
             if event["id"] in gaps:
                 event["broadcast_gap"] = gaps[event["id"]]
+            combat.time_from_guide(event)             # after ``reuse``: the public copy keeps its date only
         for event in eligible_public:
             key = reuse.get(event["id"]) or "public:" + event["id"]
             status, candidates = links.get(key, ("none", []))
             event["broadcast_status"] = status
-            event["broadcast_candidates"] = [dict(c, epg_sources=list(c.get("epg_sources") or [])) for c in candidates]
+            event["broadcast_candidates"] = [dict(c, epg_sources=list(c.get("epg_sources") or [])) for c in candidates
+                                             if status == "guide_listing_match" or c.get("match_confidence") != "guide_listed"]
             if key in gaps:
                 event["broadcast_gap"] = gaps[key]
         eligible = [event for event in eligible if not linking.replaced_by_sessions(event, guide_listed)]

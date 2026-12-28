@@ -98,7 +98,8 @@ def utcnow():
 
 
 # 22 Dec 2026: "yes, build 0.3.51" to a list that included SuperSport's guide, and "it has to be automatic".
-REQUESTED_GUIDES = ("mjh_dstv_za",)
+# epgshare_no: Norway, for the Premier League on V Sport Premier League (part of the wider matching asked for on 28 Dec 2026).
+REQUESTED_GUIDES = ("mjh_dstv_za", "epgshare_no")
 
 
 class Store:

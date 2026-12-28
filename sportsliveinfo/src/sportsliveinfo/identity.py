@@ -56,6 +56,7 @@ def _fold(text):
     return "".join(ch for ch in value if not unicodedata.combining(ch)).casefold()
 
 
+@lru_cache(maxsize=60_000)       # the same titles repeat all week and in several guides
 def title_tokens(title):
     """Comparable title tokens, or None for generic/filler programmes."""
     text = _fold(title).strip()
@@ -131,33 +132,38 @@ def fingerprint_guide(source_id, guide, start, end):
 
 
 def _slot_score(a_slots, b_slots, shift_buckets):
-    """Fraction of comparable slots whose titles agree, with B shifted earlier by shift_buckets."""
-    b_shifted = [(bucket - shift_buckets, tokens) for bucket, tokens in b_slots]
-    lo = max(a_slots[0][0], b_shifted[0][0])
-    hi = min(a_slots[-1][0], b_shifted[-1][0])
+    """Fraction of comparable slots whose titles agree, with B shifted earlier by shift_buckets. Slots are in time order,
+    one per bucket. Called about 100,000 times a collection, so the title check is written out here (see ``_titles_agree``)."""
+    lo = max(a_slots[0][0], b_slots[0][0] - shift_buckets)
+    hi = min(a_slots[-1][0], b_slots[-1][0] - shift_buckets)
     if (hi - lo) * BUCKET_MINUTES < MIN_OVERLAP_MINUTES:
         return 0.0, 0
     a_in = [s for s in a_slots if lo <= s[0] <= hi]
-    b_in = [s for s in b_shifted if lo <= s[0] <= hi]
+    b_in = {bucket - shift_buckets: tokens for bucket, tokens in b_slots if lo <= bucket - shift_buckets <= hi}
     if not a_in or not b_in:
         return 0.0, 0
-    by_bucket = defaultdict(list)
-    for bucket, tokens in b_in:
-        by_bucket[bucket].append(tokens)
     matched = 0
     for bucket, tokens in a_in:
         for near in (bucket - 1, bucket, bucket + 1):
-            if any(_titles_agree(tokens, other) for other in by_bucket.get(near, ())):
+            other = b_in.get(near)
+            if other is None:
+                continue
+            if tokens is other or tokens == other:
+                matched += 1
+                break
+            if tokens.isdisjoint(other):
+                continue
+            shared, small = len(tokens & other), min(len(tokens), len(other))
+            if 3 * shared >= len(tokens) + len(other) or shared == small >= 2:
                 matched += 1
                 break
     return matched / min(len(a_in), len(b_in)), matched
 
 
 def _titles_agree(a, b):
-    if _jaccard(a, b) >= 0.5:
-        return True
+    """The rule ``_slot_score`` applies: half the words are shared, or one title of two or more words is inside the other."""
     small, large = (a, b) if len(a) <= len(b) else (b, a)
-    return len(small) >= 2 and small <= large
+    return _jaccard(a, b) >= 0.5 or (len(small) >= 2 and small <= large)
 
 
 def _candidate_pairs(prints):
