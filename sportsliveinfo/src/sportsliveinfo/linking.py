@@ -15,8 +15,8 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-from . import dictionary as channel_dictionary, taxonomy, venue_art
-from .guide import (COUNTRY_BY_SOURCE, NEVER_LIVE, REGIONAL_PARENTS, canonical_channel, channel_families, foreign_guide_channel,
+from . import combat, dictionary as channel_dictionary, taxonomy, venue_art
+from .guide import (COUNTRY_BY_SOURCE, NEVER_LIVE, REGIONAL_PARENTS, canonical_channel, channel_families, foreign_guide_channel, named_country,
                     normalized_name)
 from .identity import name_signature
 from .providers import EPG_FAMILY, SCORE_ELIGIBLE, SCORE_SPORTS, SPORT_FAMILY, UNVERIFIED_LINEAGE_FAMILIES
@@ -48,9 +48,12 @@ _ABBR = {"man": "manchester", "utd": "united", "spurs": "tottenham", "wolves": "
          "muenchen": "munich", "duesseldorf": "dusseldorf", "fuerth": "furth", "wuerzburg": "wurzburg",
          "wuerzburger": "wurzburger", "luebeck": "lubeck", "saarbruecken": "saarbrucken", "osnabrueck": "osnabruck",
          "hanover": "hannover", "kiev": "kyiv", "bruges": "brugge", "prague": "praha", "vienna": "wien",
-         "moscow": "moskva", "lisboa": "lisbon", "lyonnais": "lyon", "psg": "paris saint germain",
+         "moscow": "moskva", "lisboa": "lisbon", "lissabon": "lisbon",
+         # How German and French guides write clubs elsewhere ("Inter Mailand", "AS Rom", "SSC Neapel", "CFC Genua").
+         "mailand": "milan", "rom": "roma", "neapel": "napoli", "naples": "napoli", "genua": "genoa", "barcelone": "barcelona",
+         "toulonnais": "toulon", "lyonnais": "lyon", "psg": "paris saint germain",
         
-         "cymru": "wales", "lloegr": "england", "rep": "republic", "ny": "new york"}
+         "cymru": "wales", "rsa": "south africa", "eng": "england", "aus": "australia", "nzl": "new zealand", "ind": "india", "lloegr": "england", "rep": "republic", "ny": "new york"}
 # Alias expansion is deliberately exact and small. Feed-provided short names are
 # also considered below; arbitrary fuzzy/substring team matching is not safe.
 _TEAM_ALIASES = {
@@ -87,10 +90,18 @@ _PROGRAMME_WORDS = {"live", "ppv", "premier", "league", "football", "rugby", "cr
                     "round", "match", "coverage", "uefa", "champions", "europa", "conference", "fa", "efl", "carabao",
                     "championship", "super", "sunday", "monday", "friday", "saturday", "night", "nations", "series",
                     "international", "internationals", "friendly", "qualifier", "qualifiers", "world", "euro", "the",
-                    "and", "on", "in", "at", "of", "game", "day", "matchday", "sports", "sport", "tv"}
-_SIDES = re.compile(r"\b(?:v|vs|versus)\b|\s+@\s+")
-_NEGATIVE = re.compile(r"\b(highlights|review|reaction|preview|classic|replay|rewind|magazine|best of|goals show|"
-                       r"build up|countdown|extra|debate|analysis|recap|delayed|"
+                    "and", "on", "in", "at", "of", "game", "day", "matchday", "sports", "sport", "tv", "week",
+                    # "live" and "matchday" in the guides of other countries.
+                    "direto", "directo", "diretta", "direct", "jornada", "spieltag", "giornata", "journee",
+                    "mcdonald", "mcdonalds", "s"}                 # "Ligue 1 McDonald's"
+_SIDES = re.compile(r"\b(?:v|vs|versus)\b")
+# Other ways guides join two sides, rewritten to "v" before the text is normalised (which removes "@"): "Giants @ Lions",
+# "Mar\u00edtimo x Braga", "PSG contre Lyon", and "Radford at Maryland" when the text has no other join.
+_JOIN = re.compile(r"(?<=\w)\.?\s*@\s+(?=\w)|(?<=[\w.)])\s+(?:x|contre|gegen|kontra)\s+(?=[^\W\d_a-z])")
+_JOIN_AT = re.compile(r"(?<=[\w.)])\s+at\s+(?=[^\W_a-z])")
+_NEGATIVE = re.compile(r"\b(highlights|review|studio (?:f r|foran|etter|efter|inf r)|studie|reaction|preview|classic|replay|rewind|magazine|best of|goals show|"
+                       r"next game|up next|antevisao|resumo|resumen|melhores momentos|vorbericht|zusammenfassung|sintesi|samenvatting|"
+                       r"build up|countdown|extra|debate|analysis|recap|delayed|post game|pre game|postgame|pregame|"
                        # Studio and magazine shows named after a competition (seen in UK guides, 22 Dec 2026).
                        r"premier league show|football show|pre match|post match|football night in america|"
                        # Audio-only coverage on a TV channel (e.g. a club channel's "Radio Commentary"):
@@ -157,8 +168,9 @@ _UNMAPPED_TITLE = re.compile(
     + r"|f1|formula 1|formula one|v|vs|versus)\b"
 )
 
-_WOMENS_VARIANTS = frozenset({"women", "womens", "ladies", "femmes", "femenina", "femminile"})
-_TOURNAMENT_VARIANT = re.compile(r"\b(women|womens|ladies|femmes|femenina|femminile|w|junior|juniors|u\s*[-]?\s*(?:23|21|20|19|18|17)|seniors|senior|indoor|indoors|para|paralympic|virtual)\b")
+_WOMENS_VARIANTS = frozenset({"women", "womens", "ladies", "femmes", "femenina", "femminile", "frauen", "damen",
+                               "feminine", "feminines", "feminin"})
+_TOURNAMENT_VARIANT = re.compile(r"\b(women|womens|ladies|femmes|femenina|femminile|frauen|damen|feminine|feminines|feminin|w|junior|juniors|u\s*[-]?\s*(?:23|21|20|19|18|17)|seniors|senior|indoor|indoors|para|paralympic|virtual)\b")
 _RADIO_OR_SHOPPING = re.compile(r"\b(radio|shopping|shop|retail|qvc|ideal world|bid tv)\b")
 _CHANNEL_SPORT_HINTS = {
     "football": {"football", "soccer"}, "rugby": {"rugby"}, "cricket": {"cricket"},
@@ -241,11 +253,16 @@ def college_key(name, women=False):
     return frozenset(words + ["women"]) if women else frozenset(words)
 
 
+def _college_event(event):
+    return (_sport_family(event.get("sport")) in ("basketball", "american_football")
+            and bool(_COLLEGE.match(taxonomy.norm(event.get("competition")))))
+
+
 def _event_teams(event):
     """The two sides as comparable keys; US college sides are reduced to the school."""
     competition = taxonomy.norm(event.get("competition"))
     names = (event.get("participants") or [])[:2]
-    if _sport_family(event["sport"]) in ("basketball", "american_football") and _COLLEGE.match(competition):
+    if _college_event(event):
         return [college_key(name, "women" in competition.split()) for name in names]
     return [team_key(name) for name in names]
 
@@ -278,6 +295,44 @@ def _anchored_side(small, large, blocked=frozenset()):
     if not (small - _LOW_SIGNAL_TEAM_TOKENS - _GENERIC):
         return False
     return all((t.isalpha() and t not in blocked) or _CLUB_YEAR.match(t) for t in large - small)
+
+
+# Football leagues where a club plays at most one match at a time, so one certain club, the league and the kick-off name the
+# match. Friendlies, "other" and national-team competitions are left to the name rules.
+_NOT_A_CLUB_LEAGUE = re.compile(r"other|friendl|international|qualif|world_cup|nations|euro_|copa_america|youth|women|wsl|frauen|feminin")
+_SQUAD_WORDS = (_VARIANT - {"a", "b", "xi"}) | _SQUAD
+
+
+def _league_clubs(event):
+    """The two sides as clubs known for certain (None where not), or None when the event is not a men's club league match."""
+    if event.get("sport") != "football" or len(event.get("participants") or []) != 2:
+        return None
+    competition = event.get("competition_id") or ""
+    if not competition or _NOT_A_CLUB_LEAGUE.search(competition):
+        return None
+    words = set(tokens(" ".join(str(name) for name in event["participants"])))
+    if words & _SQUAD_WORDS or "tbc" in words or set(tokens(event.get("competition"))) & (_VARIANT - {"a", "b", "ii", "xi"}):
+        return None
+    from . import teams                                  # teams imports this module
+    return tuple(teams.football_club(str(name)) for name in event["participants"])
+
+
+def _club_direction(a, b):
+    """+1 when two listings are the same league match with home and away in the same order, -1 when swapped, else None.
+
+    "Stade Brestois 29 v Olympique de Marseille" and "Brest v Marseille" share no usable word on one side. One side must be
+    the same listed club; the other must not be two different listed clubs."""
+    if a.get("competition_id") != b.get("competition_id") or abs((a["_start"] - b["_start"]).total_seconds()) > 900:
+        return None
+    ca, cb = a.get("_clubs"), b.get("_clubs")
+    if not ca or not cb:
+        return None
+
+    def fits(order):
+        pairs = [(ca[0], cb[order[0]]), (ca[1], cb[order[1]])]
+        return any(x and x == y for x, y in pairs) and all(x == y or not x or not y for x, y in pairs)
+    straight, swapped = fits((0, 1)), fits((1, 0))
+    return None if straight == swapped else 1 if straight else -1
 
 
 def _source_rank(source_id):
@@ -339,6 +394,8 @@ def _same_event(a, b):
     if _sport_family(a["sport"]) != _sport_family(b["sport"]):
         return False
     gap = abs((a["_start"] - b["_start"]).total_seconds())
+    if a["sport"] in combat.SPORTS and len(a["_teams"]) == 2 and len(b["_teams"]) == 2:
+        return combat.same_event(a, b)
     if a["sport"] == "motorsport":
         return _same_motorsport_event(a, b, gap)
     if gap > 3 * 3600:
@@ -360,7 +417,7 @@ def _same_event(a, b):
                 for (a0, a1) in ((ta[0], ta[1]), (ta[1], ta[0])):
                     if same_team(a0, x, generic) and (_anchored_side(a1, y, blocked) or _anchored_side(y, a1, blocked)):
                         return True
-        return False
+        return _club_direction(a, b) is not None
     return gap <= 1800 and taxonomy.norm(a.get("title")) == taxonomy.norm(b.get("title"))
 
 
@@ -399,7 +456,7 @@ def _detail_orientation(primary, source):
     family = _sport_family(primary.get("sport", ""))
     generic = _GENERIC | _RUGBY_GENERIC if family == "rugby" else _GENERIC
     blocked = frozenset() if family == "rugby" else _RUGBY_GENERIC
-    return _orientation(primary.get("_teams") or [], source.get("_teams") or [], generic, blocked)
+    return _orientation(primary.get("_teams") or [], source.get("_teams") or [], generic, blocked) or _club_direction(primary, source)
 
 
 def _swap_indexed_pair(value):
@@ -494,7 +551,7 @@ def _group_scores(rows, primary):
     align, scores = {}, {}
     for row in rows:
         direction = 1 if row is primary or row["id"] == primary["id"] \
-            else _orientation(primary["_teams"], row["_teams"], generic, blocked)
+            else _orientation(primary["_teams"], row["_teams"], generic, blocked) or _club_direction(primary, row)
         if direction is None:
             continue
         align[row["id"]] = direction
@@ -527,7 +584,10 @@ def _merged_crests(rows, primary):
         straight = same_team(row_teams[0], teams[0], generic) and same_team(row_teams[1], teams[1], generic)
         swapped = same_team(row_teams[0], teams[1], generic) and same_team(row_teams[1], teams[0], generic)
         if straight == swapped:
-            continue                       # neither, or both: orientation is uncertain
+            direction = None if straight else _club_direction(primary, row)
+            if direction is None:
+                continue                   # neither, or both: orientation is uncertain
+            straight = direction == 1
         for index, crest in enumerate(crests if straight else crests[::-1]):
             if isinstance(crest, dict) and crest.get("src") and crest.get("ref"):
                 seen[index].add((crest["src"], crest["ref"]))
@@ -594,6 +654,7 @@ def merge_events(events, grounds=None):
             row = dict(event)
             row["_start"] = _dt(event["start_utc"])
             row["_teams"] = _event_teams(event)
+            row["_clubs"] = _league_clubs(event)
             prepared.append(row)
         except (KeyError, ValueError, TypeError):
             continue
@@ -609,6 +670,8 @@ def merge_events(events, grounds=None):
         return i
 
     for (sport, bucket), members in buckets.items():
+        if sport in combat.SPORTS:
+            continue                                  # compared below, whole groups at a time
         neighbours = members + buckets.get((sport, bucket + 1), [])
         for i in members:
             for j in neighbours:
@@ -616,6 +679,14 @@ def merge_events(events, grounds=None):
                     continue
                 if prepared[i]["source_id"] != prepared[j]["source_id"] and _same_event(prepared[i], prepared[j]):
                     parent[find(j)] = find(i)
+    # A bout known only by its date can be many hours from the same bout with a time, so the 3-hour buckets miss it.
+    bouts = [i for i, row in enumerate(prepared) if row["sport"] in combat.SPORTS]
+    for position, i in enumerate(bouts):
+        for j in bouts[position + 1:]:
+            if (prepared[i]["source_id"] != prepared[j]["source_id"] and find(i) != find(j)
+                    and all(combat.same_event(prepared[a], prepared[b]) for a in bouts if find(a) == find(i)
+                            for b in bouts if find(b) == find(j))):       # "J. Charlo" must not join Jermall to Jermell
+                parent[find(j)] = find(i)
     groups = defaultdict(list)
     for index in range(len(prepared)):
         groups[find(index)].append(prepared[index])
@@ -623,6 +694,8 @@ def merge_events(events, grounds=None):
     for rows in groups.values():
         rows.sort(key=_quality)
         primary = dict(rows[0])
+        if len(rows) > 1 and combat.card_title(rows):
+            primary["title"] = combat.card_title(rows)
         # TheSportsDB may include a YouTube highlight reference in its existing day-event response.
         # Keep the link local-only and source-bound when the merged row's primary source differs.
         highlight_row = next((row for row in rows if row.get("source_id") == "thesportsdb"
@@ -812,6 +885,7 @@ def merge_events(events, grounds=None):
             primary.pop("competition_logo", None)
         primary.pop("_start", None)
         primary.pop("_teams", None)
+        primary.pop("_clubs", None)
         merged.append(primary)
     merged.sort(key=lambda e: e.get("start_utc", ""))
     return merged
@@ -900,7 +974,7 @@ def is_fast_guide(source_id):
 
 
 def _dictionary_hit(resolver, source_id, display_name, channel_id=None):
-    market = COUNTRY_BY_SOURCE.get(source_id)
+    display_name, market = named_country(source_id, display_name, COUNTRY_BY_SOURCE.get(source_id))
     if resolver is None or not market or is_fast_guide(source_id) or foreign_guide_channel(market, channel_id):
         return None
     hit = resolver.resolve(display_name, market)
@@ -1130,6 +1204,8 @@ def names_past_year(title, subtitle, current_year):
     earlier ("Rugby World Cup 2023", "2023-24") is past. Future years are fine ("World Championship 2027")."""
     for match in _YEAR.finditer("%s %s" % (title or "", subtitle or "")):
         first, second = int(match.group(1)), match.group(2)
+        if first < 1950:                  # a club's founding year ("Como 1907", "Parma Calcio 1913"): no such broadcast exists
+            continue
         last = first
         if second:
             last = int(second) if len(second) == 4 else (first // 100) * 100 + int(second)
@@ -1148,21 +1224,47 @@ _LISTING_TAG = re.compile(r"\s*[\[(](?:new|live|hd|s|r|repeat|premiere)[\])]\s*"
 _LISTING_BADGE = re.compile(r"[\u2600-\u27bf\U0001f300-\U0001faff]\ufe0f?\s*(?:\[[A-Za-z0-9]{2,6}\]\s*)?")
 # Competitions whose name already means the women's game ("Live WSL: Spurs v Everton").
 _WOMENS_COMPETITION = re.compile(r"\b(wsl|wsl 2|barclays wsl|women s super league|womens super league|"
-                                 r"women s championship|womens championship|lionesses|nwsl|swpl|wbbl|aflw)\b")
+                                 r"women s championship|womens championship|lionesses|nwsl|swpl|wbbl|aflw|liga f|arkema premiere ligue)\b")
+# Another side of the same clubs, or another sport they play. Refused unless the fixture itself says so.
+_OTHER_SIDE = re.compile(r"\b(?:[abc] junioren|junioren|juniorinnen|jugend|youth|pl2|premier league 2|primavera|juvenil|futsal|"
+                         r"reserves|g league)\b")
+_CLUB_SPORTS = ("basketball", "handball", "volleyball", "ice_hockey", "rugby_union", "rugby_league", "cricket", "american_football",
+                "baseball", "darts", "tennis", "netball")
+
+
+_MATCH_DAY = re.compile(r",\s*(?:\d{1,2}\.\s*(?:spieltag|runde|tag)|(?:achtel|viertel|halb)?finale?)\b.*$", re.I)
+_DASH = re.compile(r"\s+[-\u2013|\u00b7]\s+")
+
+
+def _dash_forms(text):
+    """The fixture in a listing that uses a dash: "NBA Special Edition - Celtics v Cavaliers" -> "Celtics v Cavaliers", and
+    "FC Millwall - Wolverhampton Wanderers, 25. Spieltag" (German, French and Italian guides) -> "A v B". Only a candidate:
+    both sides must still be the two teams of a known fixture."""
+    pieces = [piece.strip() for piece in _DASH.split(text)]
+    if len(pieces) < 2:
+        return []
+    named = [piece for piece in pieces if _SIDES.search(taxonomy.norm(piece))]
+    if named:
+        return named
+    # What stands before the fixture stays in the text, and so must be words a listing may carry ("Bundesliga", "25. Spieltag").
+    return [("%s %s v %s" % (" ".join(pieces[:-2]), pieces[-2], _MATCH_DAY.sub("", pieces[-1]))).strip()]
 
 
 def _listing_parts(programme):
     """Title and subtitle, plus each side of a colon ("Northern Series: Wales v New Zealand")."""
     parts = []
     for field in ("title", "subtitle"):
-        value = _clean_listing(programme.get(field, ""))
+        value = _JOIN.sub(" v ", _clean_listing(programme.get(field, "")))
+        if not _SIDES.search(value.casefold()):
+            value = _JOIN_AT.sub(" v ", value, count=1)
         pieces = value.split(":")
         candidates = [value] + [":".join(pieces[i:]) for i in range(1, len(pieces))] + \
                      [":".join(pieces[:i]) for i in range(1, len(pieces))]
         for candidate in candidates:
-            normal = taxonomy.norm(candidate)
-            if normal and normal not in parts:
-                parts.append(normal)
+            for form in (candidate, *_dash_forms(candidate)):
+                normal = taxonomy.norm(form)
+                if normal and normal not in parts:
+                    parts.append(normal)
     return parts
 
 
@@ -1178,8 +1280,20 @@ def _clean_listing(value):
 _CLUB_NUMBER = re.compile(r"^(?:0[4579]|9[689]|(?:18|19|20)\d\d)$")
 
 
-def _side_matches(segment, team, allowed):
-    words = set(tokens(segment)) - _STOP
+@lru_cache(maxsize=100_000)
+def _part_sides(text):
+    """The words of the two sides of a listing part, or None when it does not name exactly two."""
+    sides = _SIDES.split(text)
+    return tuple(frozenset(tokens(side)) - _STOP for side in sides) if len(sides) == 2 else None
+
+
+def _telling_words(team):
+    """The words of ``team`` a listing must contain (see ``_side_matches``)."""
+    distinctive = set(team) - _GENERIC - _LOW_SIGNAL_TEAM_TOKENS
+    return {t for t in distinctive if not _CLUB_NUMBER.match(t)} or distinctive
+
+
+def _side_matches(words, team, allowed):
     distinctive = set(team) - _GENERIC - _LOW_SIGNAL_TEAM_TOKENS
     named = {t for t in distinctive if not _CLUB_NUMBER.match(t)}
     if named:
@@ -1197,22 +1311,39 @@ def _side_matches(segment, team, allowed):
 
 def _fixture_in(text, home, away, allowed):
     """True when text names the fixture as '<home> v <away>' (either order) with nothing but programme words around it."""
-    sides = _SIDES.split(text)
-    if len(sides) != 2:
+    sides = _part_sides(text)
+    if not sides:
         return False
     left, right = sides
     return ((_side_matches(left, home, allowed) and _side_matches(right, away, allowed)) or
             (_side_matches(left, away, allowed) and _side_matches(right, home, allowed)))
 
 
+# Leagues whose listings use the nickname alone, which is unique inside the league.
+_NICKNAME_LEAGUES = frozenset({"american_football.nfl", "basketball.nba", "basketball.wnba", "ice_hockey.nhl", "baseball.mlb",
+                               "cricket.big_bash", "cricket.the_hundred"})
+_TWO_WORD_NICKNAMES = frozenset({"maple leafs", "red wings", "blue jackets", "golden knights", "trail blazers", "red sox", "white sox",
+                                 "blue jays"})
+
+
+def nickname(name):
+    """"Vegas Golden Knights" -> "golden knights"; "Boston Celtics" -> "celtics"."""
+    words = [w for w in taxonomy.norm(name).split() if w not in ("women", "w")]
+    two = " ".join(words[-2:])
+    return two if two in _TWO_WORD_NICKNAMES else words[-1] if len(words) > 1 else ""
+
+
 def _team_options(event):
     """Return conservative full/short name alternatives for the two fixture sides."""
     return [list(side) for side in _team_options_cached(tuple(str(p) for p in event.get("participants") or []),
-                                                         tuple(str(p or "") for p in event.get("participants_short") or []))]
+                                                         tuple(str(p or "") for p in event.get("participants_short") or []),
+                                                         event.get("sport") == "football",
+                                                         event.get("competition_id") in _NICKNAME_LEAGUES,
+                                                         _college_event(event))]
 
 
 @lru_cache(maxsize=50_000)      # per fixture names; the same event is checked against every programme
-def _team_options_cached(participants, short):
+def _team_options_cached(participants, short, football=False, nicknames=False, college=False):
     if len(participants) < 2:
         return ()
     options = []
@@ -1220,7 +1351,15 @@ def _team_options_cached(participants, short):
         names = [participants[index]]
         if len(short) > index and short[index]:
             names.append(short[index])
+        if football:
+            from . import teams                      # teams imports this module
+            names += teams.club_forms(participants[index])      # "Bristol R", "Notts", "Accrington Stanley"
+        if nicknames:
+            names.append(nickname(participants[index]))         # "Bengals v Ravens", "Renegades v Sixers"
         keys = []
+        if college:                                            # "Iowa Hawkeyes" is "Iowa" in a listing
+            keys.append(frozenset(tokens(" ".join(college_key(participants[index])))) - _STOP - _VARIANT)
+            keys = [key for key in keys if set(key) - _GENERIC - _LOW_SIGNAL_TEAM_TOKENS]
         for name in names:
             # Age/gender markers ("W", "U21") are checked by _event_identity_variants,
             # not required inside the team name ("Tottenham Hotspur W" == "Tottenham Hotspur").
@@ -1367,6 +1506,30 @@ def _matches_tournament(event, row):
     )
 
 
+def _matches_bout(event, row):
+    """A listing that names both fighters, on a listing that is not another sport's ("Van v Kape" in a football title)."""
+    if not row[2] or not combat.names_bout(row[11][0], row[11][1], event["participants"], event.get("title")):
+        return False
+    return _guide_sport(row[3], "") in (None, "boxing", "mma", "wrestling")
+
+
+def _another_side(event, text):
+    """True when a listing is about the clubs' youth side or another sport ("Futsal: Barcelona v Real Madrid")."""
+    own = taxonomy.norm(" ".join([str(event.get("title") or ""), str(event.get("competition") or ""),
+                                  *(str(p) for p in event.get("participants") or [])]))
+    other = _OTHER_SIDE.search(text)
+    if other and other.group() not in own:
+        return True
+    if event.get("sport") != "football":
+        return False
+    for sport, pattern in _SPORT_WORDS:
+        if sport in _CLUB_SPORTS:
+            word = pattern.search(text)
+            if word and word.group() not in own:
+                return True
+    return False
+
+
 def _matches(event, row):
     parts, text = row[2], row[3]
     if not parts:
@@ -1391,8 +1554,19 @@ def _matches(event, row):
     if not teams:
         return _matches_tournament(event, row)
     allowed = _PROGRAMME_WORDS | set(tokens(event.get("competition", ""))) | event_variants
-    return any(_fixture_in(part, home, away, allowed)
-               for part in parts for home in teams[0] for away in teams[1])
+    found = [part for part in parts if any(_fixture_in(part, home, away, allowed) for home in teams[0] for away in teams[1])]
+    if found and event.get("competition_id") in _NICKNAME_LEAGUES:
+        said = _guide_sport(text, "")                    # "NHL: Panthers v Jets" is not the NFL's Panthers v Jets
+        if said and _sport_family(said) != _sport_family(event.get("sport")):
+            return False
+        if event.get("sport") != "cricket" and _has_phrase(text, "bbl"):     # the Big Bash, or the British basketball league
+            return False
+    if found and _another_side(event, text):
+        return False
+    if found and event.get("sport") == "football":
+        from . import teams as club_names                # teams imports this module
+        found = [part for part in found if not club_names.names_another_club(part, event["participants"])]
+    return bool(found)
 
 
 _REGIONAL_FAMILIES = {parent for parent, _ in REGIONAL_PARENTS.values()}
@@ -1468,7 +1642,8 @@ def broadcast_candidates(events, epg_guides, now, *, gaps=None, dictionary_docum
     """
     timed = []
     for event in events:
-        if event.get("start_precision") in UNCONFIRMED_START_PRECISIONS:
+        bout = event.get("sport") in combat.SPORTS and len(event.get("participants") or []) == 2
+        if event.get("start_precision") in UNCONFIRMED_START_PRECISIONS and not bout:
             if gaps is not None:
                 gaps[event["id"]] = "time_unconfirmed"
             continue
@@ -1487,6 +1662,10 @@ def broadcast_candidates(events, epg_guides, now, *, gaps=None, dictionary_docum
     window_end = max(starts) + timedelta(minutes=21) if starts else now
     if guide_events is not None:
         window_start, window_end = min(window_start, now), max(window_end, now + timedelta(days=guide_days))
+    for event, start in timed:
+        if event.get("sport") in combat.SPORTS:
+            first, last = combat.window(event, start)
+            window_start, window_end = min(window_start, first), max(window_end, last)
     # Bound each lookup by the longest accepted programme and the kickoff tolerance.
     coverage = {} if gaps is not None else None
     channel_identities, guides = _channel_identity_index(epg_guides or {}, dictionary_document, identity_document,
@@ -1504,31 +1683,59 @@ def broadcast_candidates(events, epg_guides, now, *, gaps=None, dictionary_docum
     guide_periods = [(first, last) for first, last in (coverage or {}).values() if first is not None]
     by_start = sorted(enumerate(rows), key=lambda item: item[1][0])
     programme_starts = [row[0] for _, row in by_start]
+    # Rows by word: a fixture between two teams only needs the rows that carry a telling word of one of its sides.
+    by_word = defaultdict(set)
+    for row_index, row in enumerate(rows):
+        for part in row[2]:
+            for side in _part_sides(part) or ():
+                for word in side:
+                    by_word[word].add(row_index)
+    slots = {}                       # kick-off -> (its rows in source order, those rows' indexes, regional listings)
     result = {}
-    matched_rows = set()
+    matched_rows = {}                # row index -> the event it was matched to
     for event, start in timed:
         found = {}
-        matched, observed = defaultdict(list), defaultdict(list)
+        matched = defaultdict(list)
         unmapped_match = False
         earliest_end = start + timedelta(minutes=30)
         latest_start = start + timedelta(minutes=20)
-        first = bisect_left(programme_starts, earliest_end - _MAX_PROGRAMME)
-        last = bisect_right(programme_starts, latest_start)
-        overlapping = [item for item in by_start[first:last] if item[1][1] >= earliest_end]
+        if start not in slots:
+            first = bisect_left(programme_starts, earliest_end - _MAX_PROGRAMME)
+            last = bisect_right(programme_starts, latest_start)
+            in_slot = sorted((item for item in by_start[first:last] if item[1][1] >= earliest_end), key=lambda item: item[0])
+            regional = defaultdict(list)
+            for _, row in in_slot:
+                if row[5] and _regional_family(row[5]):
+                    regional[row[5]].append((row[0], row[3], row[6]))
+            slots[start] = (in_slot, {index for index, _ in in_slot}, regional)
+        overlapping, slot_rows, observed = slots[start]
+        bout = event.get("sport") in combat.SPORTS and len(event.get("participants") or []) == 2
+        if bout:
+            opens, closes = combat.window(event, start)
+            observed = defaultdict(list)
+            overlapping = combat.first_showing([
+                item for item in by_start[bisect_left(programme_starts, opens):bisect_right(programme_starts, closes)]
+                if _matches_bout(event, item[1])])
         if event.get("sport") == "motorsport":
             basis = "epg_f1_session"
         elif len(event.get("participants") or []) < 2:
             basis = "epg_tournament_session"
         else:
             basis = "epg_title_teams"
-        # Keep source order when choosing the representative channel name
+        possible = overlapping
+        teams = () if bout or event.get("sport") == "motorsport" else _team_options(event)
+        if teams:
+            wanted = {word for side in teams[:1] for team in side for word in list(_telling_words(team))[:1]}
+            possible = [(index, rows[index]) for index in sorted(slot_rows.intersection(*[set().union(
+                *(by_word.get(word, ()) for word in wanted))]))]
+        # Source order (see ``slots``) decides the representative channel name
         # and programme times for a service reported by multiple guides.
-        for row_index, row in sorted(overlapping):
-            if row[5] and _regional_family(row[5]):
+        for row_index, row in possible:
+            if bout and row[5] and _regional_family(row[5]):
                 observed[row[5]].append((row[0], row[3], row[6]))
             if not _channel_sport_eligible(event.get("sport", ""), _eligibility_name(row), row[10]):
                 continue
-            if not _matches(event, row):
+            if not bout and not _matches(event, row):
                 continue
             canonical = row[5]
             if not canonical:
@@ -1546,7 +1753,7 @@ def broadcast_candidates(events, epg_guides, now, *, gaps=None, dictionary_docum
             if row[7] not in entry["epg_sources"]:
                 entry["epg_sources"].append(row[7])
             matched[canonical].append((row[0], row[3], row[6]))
-            matched_rows.add(row_index)
+            matched_rows.setdefault(row_index, event["id"])
         _allocate_regions(found, matched, observed)
         candidates = rank_candidates(found.values())
         if not candidates:
@@ -1561,6 +1768,8 @@ def broadcast_candidates(events, epg_guides, now, *, gaps=None, dictionary_docum
                     gap = "outside_guide_dates"
                 else:
                     gap = "no_recognised_guide_slot"
+                if event.get("start_precision") in UNCONFIRMED_START_PRECISIONS:
+                    gap = "time_unconfirmed"          # a bout known by its date only: "not listed" would be a guess
                 gaps[event["id"]] = gap
             continue
         multi = any(len({EPG_FAMILY.get(s, s) for s in c["epg_sources"]}) > 1 for c in candidates)
@@ -1568,7 +1777,9 @@ def broadcast_candidates(events, epg_guides, now, *, gaps=None, dictionary_docum
     if guide_events is not None:
         # Copies made for the approved-source (public) merge never receive guide listings: the listing step
         # needs exactly one feed event per fixture, and guide-listed links are private only (audit C3).
-        listing_timed = [(event, start) for event, start in timed if not event.get("_public_copy")]
+        # A bout without a time has only a noon placeholder, which says nothing about a listing's hour.
+        listing_timed = [(event, start) for event, start in timed if not event.get("_public_copy")
+                         and event.get("start_precision") not in UNCONFIRMED_START_PRECISIONS]
         for event in _guide_live_events(by_start, programme_starts, matched_rows, now, listing_timed):
             target = event.pop("_feed_event_id", None)
             if target and target not in result:
@@ -1576,7 +1787,14 @@ def broadcast_candidates(events, epg_guides, now, *, gaps=None, dictionary_docum
                 result[target] = ("guide_listing_match", event["broadcast_candidates"])
                 if gaps is not None:
                     gaps.pop(target, None)
-            elif not target:
+            elif target:
+                # Listed there in words the strict match did not read: kept beside the strict links as "guide_listed", which
+                # never binds, never corroborates and never reaches the public feed.
+                status, candidates = result[target]
+                known = {c["canonical_channel_id"] for c in candidates}
+                result[target] = (status, rank_candidates(
+                    [*candidates, *(c for c in event["broadcast_candidates"] if c["canonical_channel_id"] not in known)]))
+            else:
                 guide_events.append(event)
     return result
 
@@ -1691,7 +1909,8 @@ def _corroboration_base(event, candidate):
 
 def _listed_in_slot(event, candidate, before=CORROBORATION_BEFORE):
     """A strict title match on a programme that starts at this event's time, up to ``before`` ahead of kick-off."""
-    if event.get("broadcast_status") not in STRICT_MATCH_STATUSES or event.get("origin") == "guide_listing":
+    if event.get("broadcast_status") not in STRICT_MATCH_STATUSES or event.get("origin") == "guide_listing" \
+            or candidate.get("match_confidence") == "guide_listed":
         return False
     if event.get("start_precision") in UNCONFIRMED_START_PRECISIONS or \
             event.get("status_normalized") in ("postponed", "cancelled"):
@@ -1831,13 +2050,16 @@ def confirmed_in(event, candidate, clashes=frozenset()):
 # event source has the fixture. Never published: programme text is not cleared.
 _LIVE_TEXT = re.compile(r"^(?:live|en direct|direct|en vivo|in diretta|live ?:)\b")
 _SPORT_WORDS = [
+    # Before football, whose words ("championship", "futbol") these titles also carry.
+    ("ice_hockey", r"\b(iihf|world juniors?|world junior championship)\b"),
+    ("american_football", r"\b(futbol americano|football americain|american football|high school football)\b"),
     ("other", r"\b(skiing|alpine|alpin|ski|biathlon|ski jumping|snowboard|powerlifting|weightlifting|triathlon|gaa|"
               r"hurling|camogie|gaelic|badminton|swimming|natation|diving|gymnastics|gymnastique|bowls|equestrian|"
               r"equitation|sailing|voile|rowing|petanque|escrime|judo|wintersport|skating|patinage)\b"),
     ("darts", r"\bdarts\b"), ("snooker", r"\bsnooker\b"), ("golf", r"\b(golf|pga|lpga|dp world tour|wtgl)\b"),
     ("tennis", r"\b(tennis|atp|wta|davis cup|coupe davis|billie jean king|roland garros)\b"),
     ("cricket", r"\b(cricket|big bash|wbbl|odi|t20|t10|test match)\b"),
-    ("rugby_league", r"\brugby league\b|\bsuper league\b"),
+    ("rugby_league", r"\brugby league\b|\bsuper league\b|\bnrl\b"),
     ("rugby_union", r"\b(rugby|nations championship|six nations|prem rugby|urc|champions cup|top 14|pro d2|"
                     r"tournoi des six nations)\b"),
     ("american_football", r"\b(nfl|redzone|college football|ncaa football|american football)\b"),
@@ -1845,7 +2067,7 @@ _SPORT_WORDS = [
     ("ice_hockey", r"\b(nhl|ice hockey|hockey sur glace|eishockey)\b"),
     ("baseball", r"\b(mlb|baseball)\b"), ("motorsport", r"\b(f1|formula 1|formula one|formule 1|formel 1|formula uno|motogp|moto gp|indycar|nascar|wec|"
                    r"grand prix|gran premio|rallye)\b"),
-    ("boxing", r"\b(boxing|boxe|boxen|boxeo|pugilato)\b"), ("mma", r"\b(ufc|mma|pfl)\b"),
+    ("boxing", r"\b(boxing(?! (?:day|week))|boxe|boxen|boxeo|pugilato)\b"), ("mma", r"\b(ufc|mma|pfl)\b"),
     ("wrestling", r"\b(wwe|wwf|wrestling|wrestlemania|royal rumble|survivor series|summerslam|money in the bank)\b"),
     ("horse_racing", r"\b(racing|raceday|race day|horse|hippisme|quinte|courses hippiques|turf|pferderennen)\b"),
     ("cycling", r"\b(cycling|cyclocross|cyclo cross|cyclisme|radsport|ciclismo|tour de|giro|vuelta)\b"),
@@ -1872,6 +2094,12 @@ _DATE_ONLY = re.compile(r"^\s*\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?\s*$")
 _LEADING_TAG = re.compile(r"^\s*\[[^\]]{1,20}\]\s*")
 
 
+# Shows about a sport that guides mark live but that show no match (seen in the guides, 28 Dec 2026).
+_STUDIO = re.compile(r"\b(?:nba today|nfl live|nhl tonight|nba tonight|mlb tonight|nfl total access|nfl game ?day|nfl fantasy live|"
+                     r"inside the nba|insiders?|scoreboard|awards|just football|street cricket|cricket daily|tea break|big break|"
+                     r"b4 the bash|avant match|apres match|blitz|premier league wrap|pl wrap|bonus coverage)\b")
+
+
 def _guide_sport(text, channel_name):
     for sport, pattern in _SPORT_WORDS:
         if pattern.search(text):
@@ -1891,6 +2119,22 @@ def _strip_live(value):
     return "" if _DATE_ONLY.match(value) else value
 
 
+_CRICKET_DAY = re.compile(r"\s+(?:(?:\d(?:st|nd|rd|th)|only)\s+(?:test|t20i?|odi)|game \d|day \d)\b.*$", re.I)
+_CRICKET_CODES = {"RSA": "South Africa", "ENG": "England", "AUS": "Australia", "NZL": "New Zealand", "IND": "India",
+                  "PAK": "Pakistan", "BAN": "Bangladesh", "AFG": "Afghanistan", "IRE": "Ireland", "ZIM": "Zimbabwe",
+                  "SCO": "Scotland", "SL": "Sri Lanka", "WI": "West Indies"}
+
+
+def _dash_fixture(field):
+    """"NBA - Bucks v 76ers" -> "NBA: Bucks v 76ers"; "EFL: Millwall - Wolves, 25. Spieltag" -> "EFL: Millwall v Wolves"."""
+    pieces = _DASH.split(field)
+    if len(pieces) == 2 and _FIXTURE_SPLIT.search(pieces[1]) and not _FIXTURE_SPLIT.search(pieces[0]):
+        return "%s: %s" % (pieces[0], pieces[1])
+    if len(pieces) == 2 and _MATCH_DAY.search(pieces[1]):
+        return "%s v %s" % (pieces[0], _MATCH_DAY.sub("", pieces[1]))
+    return field
+
+
 def _guide_listing(raw_title, raw_subtitle, sport=None):
     """(title, competition, participants) for display, from a live listing."""
     title, subtitle = _strip_live(raw_title), _strip_live(raw_subtitle)
@@ -1898,7 +2142,7 @@ def _guide_listing(raw_title, raw_subtitle, sport=None):
         title, subtitle = subtitle, ""               # "Darts" + "Darts D1 S1" -> one title
     splitter = _US_SPLIT if sport in _US_SPORTS else _FIXTURE_SPLIT
     for field, other in ((subtitle, title), (title, subtitle)):
-        pieces = [piece.strip() for piece in field.split(":")]
+        pieces = [piece.strip() for piece in re.split(r":|\s\u00b7\s", _dash_fixture(field))]
         for index, piece in enumerate(pieces):
             sides = splitter.split(piece)
             if len(sides) == 2 and all(side.strip() for side in sides):
@@ -1907,6 +2151,9 @@ def _guide_listing(raw_title, raw_subtitle, sport=None):
                 competition = ", ".join(dict.fromkeys(parts))
                 home, away = (side.strip(" -,") for side in sides)
                 away = re.split(r"\s+-\s*|-(?=\d)", away)[0].strip()      # "England-2nd ODI"
+                if sport == "cricket":                     # "England 2nd Test Day 4": the match day is not part of the name
+                    away = _CRICKET_DAY.sub("", away).strip() or away
+                    home, away = _CRICKET_CODES.get(home, home), _CRICKET_CODES.get(away, away)
                 return "%s v %s" % (home, away), competition[:120], [home[:80], away[:80]]
     core = set(taxonomy.norm(title).split()) - _GENERIC_CORE
     if subtitle and not core:                         # "Live Tennis" + "ATP Finals Day 1"
@@ -1968,11 +2215,14 @@ def _same_listing(a, b):
     return bool(union) and len(a[1] & b[1]) / len(union) >= 0.5
 
 
+_LONG_MATCHES = frozenset({"american_football", "baseball", "cricket", "golf", "tennis", "ice_hockey", "basketball"})
+
+
 def _guide_live_events(by_start, programme_starts, matched_rows, now, timed=()):
     clusters = []        # [key, start, [(row_index, row, title, competition, participants)]]
     for row_index, row in by_start:
         canonical, text = row[5], row[3]
-        if (not canonical or row[1] <= now or _NEGATIVE.search(text)
+        if (not canonical or row[1] <= now or _NEGATIVE.search(text) or _STUDIO.search(text)
                 or not (row[4] or _LIVE_TEXT.match(text))):
             continue
         raw_title, raw_subtitle = row[11]
@@ -2001,8 +2251,13 @@ def _guide_live_events(by_start, programme_starts, matched_rows, now, timed=()):
             clusters.append([key, row[0], [member]])
     events = []
     for key, start, members in clusters:
-        if any(index in matched_rows for index, *_ in members):
-            continue                      # the same broadcast already belongs to a fixture
+        owners = {matched_rows[index] for index, *_ in members if index in matched_rows}
+        if owners:
+            # The same broadcast already belongs to a fixture. Channels that list it in other words or join it late are kept
+            # for that fixture when it is certain which one it is.
+            members = [m for m in members if m[0] not in matched_rows]
+            if len(owners) > 1 or not members or not _is_fixture_key(key):
+                continue
         found, matched, observed = {}, defaultdict(list), defaultdict(list)
         for _, row, *_ in members:
             entry = found.setdefault(row[5], {"canonical_channel_id": row[5], "channel_name": row[6][:120],
@@ -2034,6 +2289,16 @@ def _guide_live_events(by_start, programme_starts, matched_rows, now, timed=()):
         digest = hashlib.sha1(("%s|%s|%s" % (key[0], taxonomy.norm(title), start.isoformat())).encode()).hexdigest()[:16]
         guides = sorted({source for c in candidates for source in c["epg_sources"]})
         feed_event = _feed_event_for(key, start, timed)
+        if owners:
+            if not feed_event or feed_event["id"] not in owners:
+                continue
+            # Joining late is plausible only in a long match; a football "Live" listing 75 minutes after kick-off is a re-run.
+            late = timedelta(minutes=75) if feed_event.get("sport") in _LONG_MATCHES else timedelta(minutes=20)
+            kickoff = _dt(feed_event["start_utc"])
+            in_time = {m[1][5] for m in members if kickoff - timedelta(minutes=60) <= m[1][0] <= kickoff + late}
+            candidates = [c for c in candidates if c["canonical_channel_id"] in in_time]
+            if not candidates:
+                continue
         events.append({
             "_feed_event_id": feed_event["id"] if feed_event else None,
             "id": "guide:" + digest, "title": title, "sport": key[0].split("|")[0], "competition": competition or title,

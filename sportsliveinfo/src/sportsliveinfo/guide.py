@@ -592,6 +592,28 @@ _FEED_COUNTRIES = {"germany": "DE", "austria": "AT", "switzerland": "CH", "italy
                    "canada": "CA", "australia": "AU", "ireland": "IE", "uk": "GB"}
 
 
+# Nordic files carry channels of several countries and say which in the name: "V sport Premier League Norway (NO,nb-NO)",
+# "TV3 Sport Denmark (DK,DA)". The Swedish one puts a short code in front: "[VIASPHD] V Sport 1 HD".
+_NAMED_COUNTRY = re.compile(r"^(?P<name>.+?)\s+\((?P<code>[A-Z]{2}),[\w,-]+\)\s*$")
+_CODE_PREFIX = re.compile(r"^\[(?P<code>[A-Z0-9]{3,8})\]\s*(?=\S)")
+_NAMED_COUNTRIES = {"NO": "Norway", "SE": "Sweden", "DK": "Denmark", "FI": "Finland", "GB": "UK"}
+
+
+def named_country(source_id, name, market):
+    """(channel name, market) of a guide channel whose name carries its country; unchanged for every other guide."""
+    if source_id not in ("epgshare_no", "epgshare_se", "epgshare_dk", "epgshare_fi"):
+        return name, market
+    text = _CODE_PREFIX.sub("", str(name or ""))
+    found = _NAMED_COUNTRY.match(text)
+    if not found:
+        return text, market
+    code = found.group("code")
+    word = _NAMED_COUNTRIES.get(code)
+    if not word:
+        return text, None                         # another country's channel: not identified here
+    return re.sub(r"\s+%s$" % word, "", found.group("name")), code
+
+
 def foreign_guide_channel(market, epg_id):
     """True when a guide channel's own iptv-org id places it outside the market: its country suffix
     ("beINSports1.qa@MENA" in a French guide) or its feed name ("DAZN2.uk@GermanyHD" in a UK guide)."""

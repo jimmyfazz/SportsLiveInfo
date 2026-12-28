@@ -1,5 +1,7 @@
 # Current implementation and verification status
 
+**28 December 2026 · 0.3.61 prepared (`claude/sli-club-spellings`), not merged or installed; merging the version bump deploys it.** Boxing and MMA find their channel, one listing per match, club spellings both ways, "@", "at" and "x" listings, and faster matching. Not yet seen: a live fight, and the time a collection takes on the mini PC.
+
 **25 December 2026 · 0.3.59 prepared (`claude/sli-willow-0359`); merging the version bump deploys it.** One channel spelling: "Willow Cricket 2" is Willow Xtra. 957 unit tests pass.
 
 **25 December 2026 · 0.3.57 merged, deployed 25 Dec 14:29 UTC after App backup `0a8e7efe`.** **0.3.58 prepared (`claude/sli-slot-names-0358`); merging the version bump deploys it.** Big Bash short names in "BBL" channel names, Super League extra words, one club spelling. **NOT RUN:** a TV, and KIPTV with these name rules.

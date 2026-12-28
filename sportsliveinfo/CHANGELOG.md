@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.3.61 — Boxing finds its channel, and one listing per match
+
+Matching only. No new sports or guide request, no new feed field, and nothing for the TV apps to change.
+
+### Boxing and MMA
+
+- **The fault.** Open Boxing gives a date and no time, and an event without a time was never looked for in the guides, so a world title fight could not get a channel. TheSportsDB names the fighters only in the title ("Daniel Dubois vs Joseph Parker") and writes midnight when the time is not known, so its fights were looked for by nobody or at the wrong hour.
+- **The rule** (`combat.py`). The two fighters are read from the title. A date-only bout is looked for in the guides over that day and night, by both names on either side of a "v". Weigh-ins, press conferences, countdowns, old fights and programmes under 75 minutes are refused, and later repeats are left out.
+- One bout from two sources is one event.
+- **Private feed only:** a date-only bout that a guide lists gets that programme's start as an `estimated` time. The public feed keeps the date alone.
+- "Boxing Day Goals" is no longer boxing.
+
+### Football
+
+- **One listing per match.** Two sources that share no usable word for a club ("Stade Brestois 29 v Olympique de Marseille" and "Brest v Marseille") used to give two events, and each then lost its short spellings. Twelve matches in the feed of 28 December were listed twice.
+- **Club spellings work both ways.** A match called "Plymouth" or "Accrington ST" now also publishes "Plymouth Argyle" and "Accrington Stanley", and the abbreviations British listings use: "Bristol R", "Notts", "Cambridge U", "Sheff U".
+- A title that names another listed club is refused: "Dundee United v Celtic" no longer links to Dundee v Celtic.
+- German listings are read: "EFL: FC Millwall - Wolverhampton Wanderers, 25. Spieltag", "Inter Mailand", "AS Rom", "SSC Neapel".
+
+### Other sports
+
+- **Other joining words.** Only "A v B" was read. "Giants @ Lions", "Radford at Maryland" and "Gil Vicente x Arouca" are now read too; "@" was meant to be, but the text clean-up removed it first.
+- US college listings name the school alone ("South Dakota at Iowa").
+- "Como 1907" and "Parma Calcio 1913" were taken for repeats from that year and thrown away.
+- A channel found only by the looser guide listing check was lost as soon as another channel matched strictly. It is now kept beside it in the private feed; it never binds and is never published. A channel that joins late is kept only in a long match, up to 75 minutes in.
+- Nicknames alone link inside the NFL, NBA, WNBA, NHL, MLB, Big Bash and The Hundred ("NFL - Bengals v Ravens").
+- Guide-only listings: the ice hockey World Juniors and US college football are no longer filed as football, Test match days are named after the two sides, and studio shows ("NBA Today", "NFL Total Access") are left out.
+
+- **Refused on purpose** (found in review, each with a test): the women's, youth, futsal, handball or basketball match of the same two clubs; "Oxford City" for Oxford United; Tommy Fury for Tyson Fury; an earlier meeting or a repeat of the fight; a press conference. A fight's time read from a guide stays in the private feed even when the source approvals change, and a fight known only by its date never binds a channel in the public feed.
+
+### Speed
+
+- The matcher looks up the programmes that carry a word of the team's name instead of reading every programme in the slot, and channel recognition compares schedules with less work. Both give the same answers as before on the 23 guides of 28 December: matching 39 s to 25 s, channel recognition 13 s to 6.5 s (cloud machine; the mini PC is not measured yet).
+
+**Measured** with those guides, the live channel dictionary and the private feed of 28 December: 225 to 392 channel links, 110 to 144 matches with a channel. No boxing was listed that week, so the boxing rules are proven by tests and by the way real guides write fights, not yet by a live fight.
+
+**New guide:** Norway (`epgshare_no`, about 1.3 MB), switched on once on installs that already read the overseas sports guides. Its channel names carry the country ("V sport Premier League Norway (NO,nb-NO)"), so none was recognised before; now 96 are, and it lists the Premier League on V Sport Premier League. **Looked at and not added:** eleven more countries, which add links to only a handful of matches for up to 9 MB a download.
+
 ## 0.3.60 — Grounds keep their name when suppliers word it differently
 
 Names only. No new sports provider request, and no change to scores, channels or how often anything is read.
