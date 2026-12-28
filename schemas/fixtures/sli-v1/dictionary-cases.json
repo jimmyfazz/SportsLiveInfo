@@ -704,6 +704,10 @@
      "replacement": "spectrum sportsnet"
     },
     {
+     "pattern": "^spectrum sportsnet - la$",
+     "replacement": "spectrum sportsnet la"
+    },
+    {
      "pattern": "^(?:sny )?sportsnet new york(?: \\(sny\\))?$",
      "replacement": "sportsnet new york"
     }

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.62 — TVs find more linked channels
+
+No new source or request, and nothing the TV apps must change.
+
+### Channel spellings
+
+- **The fault.** SportsLiveInfo linked the right channel, but a TV finds it by the name the provider gives it, and the feed listed names for curated services only. "Fox Sports 1", a German "DAZN 1" or an Italian "Sky Sports Uno" was linked and never offered.
+- **The rule** (`spellings.py`). `channels.services` gains rows for open sports channels, and for other channels once linked, worked out at each collection from the public-domain channel dictionary. A spelling is published only when the dictionary reads it back as that one channel in that country. Never published: a name two channels share, a former name that says only a brand ("Eleven Sports"), and a 4K channel's name without its 4K.
+- A name another country's own channel has is published without spaces, so a section that states no country still reads "Sky Sports Cricket" as the UK channel.
+- New rows carry `label`, the channel's proper name for display. Off when the channel dictionary is off.
+
+### Nicknames
+
+- "Sharks @ Jets" names San Jose at Winnipeg even while a college team called Sharks plays. A spelling is now withheld only when another match of the same competition could claim it, or when both sides could be confused.
+
+### Wrong fixtures
+
+- OpenLigaDB is edited by its community, and listed eight La Liga matches for 3 January that do not exist. A match only OpenLigaDB has is left out when football-data.org covers that league within three days of it. Leagues it does not cover, such as 3. Liga, are unchanged.
+
 ## 0.3.61 — Boxing finds its channel, and one listing per match
 
 Matching only. No new sports or guide request, no new feed field, and nothing for the TV apps to change.

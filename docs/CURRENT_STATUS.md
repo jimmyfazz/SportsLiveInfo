@@ -1,6 +1,8 @@
 # Current implementation and verification status
 
-**28 December 2026 · 0.3.61 prepared (`claude/sli-club-spellings`), not merged or installed; merging the version bump deploys it.** Boxing and MMA find their channel, one listing per match, club spellings both ways, "@", "at" and "x" listings, and faster matching. Not yet seen: a live fight, and the time a collection takes on the mini PC.
+**28 December 2026 · 0.3.62 prepared (`claude/sli-channel-spellings`), not merged or installed; merging the version bump deploys it.** TVs find more of the linked channels (published spellings), nicknames work across competitions, and community fixtures the official list does not have are left out. Measured on a private channel list with the TV's own rules: every upcoming linked football match can be opened (it was 57 of 64). Not yet seen on a TV, nor the extra time a collection takes on the mini PC (about 5 seconds here).
+
+**28 December 2026 · 0.3.61 installed; its first collection (17:00) published both feeds.** Boxing and MMA find their channel, one listing per match, club spellings both ways, "@", "at" and "x" listings, and faster matching. Not yet seen: a live fight, and the time a collection takes on the mini PC.
 
 **25 December 2026 · 0.3.59 prepared (`claude/sli-willow-0359`); merging the version bump deploys it.** One channel spelling: "Willow Cricket 2" is Willow Xtra. 957 unit tests pass.
 

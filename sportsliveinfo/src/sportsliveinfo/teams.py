@@ -257,8 +257,10 @@ def side_names(name, short=None, sport=None):
 def match_names(events):
     """``{event id: {"sides": [[...], [...]], "exclude": [...]}}`` for two-sided events with a confirmed start.
 
-    A spelling that another event starting within SLOT could also claim is dropped from both, so a reader that finds one
-    spelling of each side inside the slot has at most one candidate event."""
+    A spelling that another event of the same competition starting within SLOT could also claim is dropped from both. An
+    event of another competition blocks it only when a spelling of the opponents is shared as well: "Sharks @ Jets" is San
+    Jose at Winnipeg however many college teams called Sharks play that evening. A reader needs one spelling of each side,
+    so it still finds at most one event."""
     rows = []
     for event in events:
         names = event.get("participants") or []
@@ -285,8 +287,10 @@ def match_names(events):
         for side, values in enumerate(sides):
             fullest = values[0]
             kept.append([value for value in values if value == fullest or not any(
-                other != index and abs(rows[other][0] - start) <= SLOT
-                and value not in (rows[other][2][s][0],) for other, s in claims[(event.get("sport"), value)])
+                other != index and abs(rows[other][0] - start) <= SLOT and value not in (rows[other][2][s][0],)
+                and (rows[other][1].get("competition_id") == event.get("competition_id")
+                     or set(rows[other][2][1 - s]) & set(sides[1 - side]))
+                for other, s in claims[(event.get("sport"), value)])
                 and value not in sides[1 - side]])
         text = " ".join(norm(n) for n in event["participants"]) + " " + norm(event.get("competition"))
         if _WOMEN.search(text) or event.get("competition_id") in taxonomy._WOMENS_CATEGORIES:
