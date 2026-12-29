@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.63 — Guide channels read by their own country and number
+
+Matching only. No new source or request, and nothing the TV apps must change.
+
+- **A country written in front of a name is that country.** A Spanish guide also carries "PT | DAZN 3", "DE | Sky Sport Mix" and "UK | Sky Sports F1". They were read as Spanish channels, so Hull City v Leeds United was linked to Spain's DAZN 3 when only Portugal's shows it, and the UK, German and Portuguese Sport TV rows were not used at all.
+- **"Sky Sport" is not "Sky Sport 4K".** One Italian guide gives the numbered channels Sky Sport 251 to 259 the same name, and all were taken for the 4K channel, which was then linked to five matches at once. The guide's own ids now tell them apart. A name without 4K never means a channel that is only the 4K version ("TSN" is not "TSN 4K").
+
 ## 0.3.62 — TVs find more linked channels
 
 No new source or request, and nothing the TV apps must change.

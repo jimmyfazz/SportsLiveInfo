@@ -596,11 +596,16 @@ _FEED_COUNTRIES = {"germany": "DE", "austria": "AT", "switzerland": "CH", "italy
 # "TV3 Sport Denmark (DK,DA)". The Swedish one puts a short code in front: "[VIASPHD] V Sport 1 HD".
 _NAMED_COUNTRY = re.compile(r"^(?P<name>.+?)\s+\((?P<code>[A-Z]{2}),[\w,-]+\)\s*$")
 _CODE_PREFIX = re.compile(r"^\[(?P<code>[A-Z0-9]{3,8})\]\s*(?=\S)")
+_COUNTRY_MARK = re.compile(r"^\s*([A-Z]{2})\s*\|\s*(?=\S)")
+_MARKED_COUNTRIES = {"UK": "GB", **{code: code for code in ("GB", "IE", "DE", "PT", "ES", "FR", "IT", "NL", "CA", "US", "AU")}}
 _NAMED_COUNTRIES = {"NO": "Norway", "SE": "Sweden", "DK": "Denmark", "FI": "Finland", "GB": "UK"}
 
 
 def named_country(source_id, name, market):
     """(channel name, market) of a guide channel whose name carries its country; unchanged for every other guide."""
+    marked = _COUNTRY_MARK.match(str(name or ""))
+    if marked and marked.group(1) in _MARKED_COUNTRIES:      # "PT | DAZN 3" in a Spanish guide is Portugal's DAZN 3
+        return str(name)[marked.end():], _MARKED_COUNTRIES[marked.group(1)]
     if source_id not in ("epgshare_no", "epgshare_se", "epgshare_dk", "epgshare_fi"):
         return name, market
     text = _CODE_PREFIX.sub("", str(name or ""))
