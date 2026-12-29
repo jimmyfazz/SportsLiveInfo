@@ -33,6 +33,34 @@ class ClubChannelTests(unittest.TestCase):
                      "EPL | TNT Sports 1 4K", "Sky Sports Main Event", "", None):
             self.assertIsNone(self.names(text), text)
 
+    def test_a_name_tidied_by_the_tv_is_still_the_club(self):
+        """The TV app drops a "|" standing alone and the quality before it reads the name."""
+        for text in ("EFL CH Lake City (Stream 2)", "EFL L1 Lake City", "SPFL Lake City Player TV"):
+            self.assertIn("lake city", self.names(text) or [], text)
+        for text in ("SPFL 01 (Live Event Only)", "EFL Hub", "EFL Championship"):
+            self.assertIsNone(self.names(text), text)
+
+    def test_american_team_channels(self):
+        for text, team, competition in (
+                ("NFL | Chicago Bears FHD", "chicago bears", "american_football.nfl"), ("NFL Buffalo Bills", "buffalo bills", "american_football.nfl"),
+                ("US NFL New York Giants (HD)", "new york giants", "american_football.nfl"), ("NHL | St. Louis Blues SD", "st louis blues", "ice_hockey.nhl"),
+                ("NHL Utah Hockey Club", "utah", "ice_hockey.nhl"), ("US (MLB) New York Yankees", "new york yankees", "baseball.mlb"),
+                ("MLB Toronto Blue Jays (TOR) (F)", "toronto blue jays", "baseball.mlb"), ("MLB Oakland Athletics (OAK)", "athletics", "baseball.mlb"),
+                ("NBA | Miami Heat FHD", "miami heat", "basketball.nba"), ("NBA (MIA) Miami Heat", "miami heat", "basketball.nba")):
+            club = club_channels.club_of(text)
+            self.assertEqual((club["names"][0], club["competitions"]), (team, [competition]), text)
+
+    def test_a_leagues_other_channels_are_not_teams(self):
+        for text in ("NFL | NFL Network HD", "NFL RedZone", "NBA | ESPN", "NBA | NBA TV FHD", "NHL Network", "MLB Strike Zone", "MLB Big Inning",
+                     "NFL 01: 8:15PM Chicago Bears vs Miami Dolphins", "NFL Chicago Bears 2", "Sky Sports NFL", "NBA Miami Heat Classics"):
+            self.assertIsNone(self.names(text), text)
+
+    def test_a_team_channel_finds_its_game_in_its_own_league_only(self):
+        club = club_channels.club_of("NFL | Chicago Bears FHD")
+        game = match(1, "Miami Dolphins", "Chicago Bears", competition="american_football.nfl", sport="american_football")
+        self.assertEqual(club_channels.next_match(club, [game], NOW)[0]["id"], "evt_1")
+        self.assertIsNone(club_channels.next_match(club, [dict(game, competition_id="american_football.ncaa")], NOW))
+
     def test_next_match_and_when(self):
         club = club_channels.club_of("EFL CH | Lake City (Stream 1)")
         first, later = match(1, "Lake City", "Eastport"), match(2, "Hill Town", "Lake City", "2026-12-29T19:45:00Z")

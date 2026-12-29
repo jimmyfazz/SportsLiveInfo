@@ -2166,8 +2166,12 @@ def _guide_sport(text, channel_name):
     return None
 
 
+# "Eagles v 49ers, Week 17 (Sunday Night Football)", "Mariners v City (Kick-off 8.00am)": not part of a side's name.
+_LISTING_NOTE = re.compile(r"\s*(?:,\s*week \d{1,2}\b.*|\(\s*(?:kick[- ]?off|k\.?o\.?)\b[^()]*\)\s*)$", re.I)
+
+
 def _strip_live(value):
-    value = _clean_listing(value)
+    value = _LISTING_NOTE.sub("", _clean_listing(value))
     value = re.sub(r"^\s*\[?\s*(?:live|en direct|direct)\s*\]?\s*:?\s*", "", value, flags=re.I).strip(" :|-")
     value = _LEADING_TAG.sub("", value)
     value = re.sub(r"\s+", " ", value).strip(" :|-")

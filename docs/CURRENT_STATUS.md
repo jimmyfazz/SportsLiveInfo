@@ -1,6 +1,8 @@
 # Current implementation and verification status
 
-**29 December 2026 · 0.3.63 prepared (`claude/sli-guide-channel-names`); merging the version bump deploys it.** Guide channels are read by the country in front of their name, and channels sharing one name by the guide's own ids. With nine of today's guides, 31 links to the wrong country's DAZN and 8 to Sky Sport 4K are gone and no match loses its last channel. The suite also passes with the clock set to 1 January 2027.
+**29 December 2026 · 0.3.64 prepared (`claude/sli-team-channels`); merging the version bump deploys it.** Team channels of the American leagues, EFL and Scottish club channels as the TV writes them, grounds for Portugal and Australia, and room in the channel dictionary. Simulated on a private channel list with the TV's own rules: 144 EFL, 12 Scottish, 78 NFL and 63 NHL channels find their team's next match (none did); baseball starts in spring. Not yet seen on a TV.
+
+**29 December 2026 · 0.3.63 installed (10:19).** Guide channels are read by the country in front of their name, and channels sharing one name by the guide's own ids. With nine of today's guides, 31 links to the wrong country's DAZN and 8 to Sky Sport 4K are gone and no match loses its last channel. The suite also passes with the clock set to 1 January 2027.
 
 **28 December 2026 · 0.3.62 installed; its first collection (04:00 on 29 December) published both feeds.** TVs find more of the linked channels (published spellings), nicknames work across competitions, and community fixtures the official list does not have are left out. Simulated on a private channel list with the TV's own rules: 63 of 64 upcoming linked football matches can be opened (64 with the provider's original names; it was 57). Not yet seen on a TV, nor the extra time a collection takes on the mini PC (about 5 seconds here).
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.64 — Club and team channels, more grounds
+
+No new source, and nothing the TV apps must change: the channel rules are data in the feed.
+
+- **EFL and Scottish club channels work on the TV.** The rules looked for the "|" in "EFL CH | Club" and "SPFL | Club", but the TV app tidies names and drops it, so none of these channels was offered for its club's match.
+- **American team channels.** "NFL | Chicago Bears" and "NHL Boston Bruins" are offered for that team's next game; baseball too, from spring. Every team is named in the rule, so "NFL Network", "NBA TV" or "ESPN" is no longer read as a team.
+- **Grounds for Portugal and Australia.** Complete rounds of the Primeira Liga and the A-League are read from TheSportsDB, within the same daily limit.
+- **Room in the channel dictionary.** Web addresses and launch dates, which name no channel, are no longer published: about a sixth of a file that was at 82% of its size limit.
+- A guide's "Week 17 (…)" or "(Kick-off 8.00am)" is no longer read as part of a team's name.
+
 ## 0.3.63 — Guide channels read by their own country and number
 
 Matching only. No new source or request, and nothing the TV apps must change.

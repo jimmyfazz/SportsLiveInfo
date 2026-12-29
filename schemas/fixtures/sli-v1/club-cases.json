@@ -359,6 +359,132 @@
      "pl2"
     ]
    }
+  },
+  {
+   "id": "evt_0000000000000007",
+   "sport": "american_football",
+   "competition_id": "american_football.nfl",
+   "start_utc": "2026-12-27T20:00:00Z",
+   "expected_end_utc": "2026-12-27T22:00:00Z",
+   "status_normalized": "scheduled",
+   "participants": [
+    "Miami Dolphins",
+    "Chicago Bears"
+   ],
+   "start_precision": "exact",
+   "match_names": {
+    "sides": [
+     [
+      "miami dolphins",
+      "dolphins",
+      "miami"
+     ],
+     [
+      "chicago bears",
+      "chicago",
+      "bears"
+     ]
+    ],
+    "exclude": [
+     "women",
+     "womens",
+     "ladies",
+     "wfc",
+     "u18",
+     "u19",
+     "u20",
+     "u21",
+     "u23",
+     "under 21",
+     "under 18",
+     "youth",
+     "academy",
+     "reserves",
+     "legends",
+     "highlights",
+     "replay",
+     "repeat",
+     "classic",
+     "rewind",
+     "preview",
+     "review",
+     "build up",
+     "countdown",
+     "goal rush",
+     "radio",
+     "commentary",
+     "wsl",
+     "jong",
+     "u16",
+     "u17",
+     "futsal",
+     "esports",
+     "pl2"
+    ]
+   }
+  },
+  {
+   "id": "evt_0000000000000008",
+   "sport": "ice_hockey",
+   "competition_id": "ice_hockey.nhl",
+   "start_utc": "2026-12-28T20:00:00Z",
+   "expected_end_utc": "2026-12-28T22:00:00Z",
+   "status_normalized": "scheduled",
+   "participants": [
+    "Utah Mammoth",
+    "Boston Bruins"
+   ],
+   "start_precision": "exact",
+   "match_names": {
+    "sides": [
+     [
+      "utah mammoth",
+      "mammoth",
+      "utah"
+     ],
+     [
+      "boston bruins",
+      "boston",
+      "bruins"
+     ]
+    ],
+    "exclude": [
+     "women",
+     "womens",
+     "ladies",
+     "wfc",
+     "u18",
+     "u19",
+     "u20",
+     "u21",
+     "u23",
+     "under 21",
+     "under 18",
+     "youth",
+     "academy",
+     "reserves",
+     "legends",
+     "highlights",
+     "replay",
+     "repeat",
+     "classic",
+     "rewind",
+     "preview",
+     "review",
+     "build up",
+     "countdown",
+     "goal rush",
+     "radio",
+     "commentary",
+     "wsl",
+     "jong",
+     "u16",
+     "u17",
+     "futsal",
+     "esports",
+     "pl2"
+    ]
+   }
   }
  ],
  "cases": [
@@ -473,6 +599,72 @@
    "event_id": "evt_0000000000000001",
    "side": 1,
    "when": "now"
+  },
+  {
+   "name": "NFL | Chicago Bears FHD",
+   "club": [
+    "chicago bears"
+   ],
+   "event_id": "evt_0000000000000007",
+   "side": 1,
+   "when": "later"
+  },
+  {
+   "name": "US (MLB) St. Louis Cardinals",
+   "club": [
+    "st louis cardinals"
+   ],
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "NHL | Utah Hockey Club",
+   "club": [
+    "utah"
+   ],
+   "event_id": "evt_0000000000000008",
+   "side": 0,
+   "when": "later"
+  },
+  {
+   "name": "NBA Miami Heat (MIA)",
+   "club": [
+    "miami heat"
+   ],
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "MLB Oakland Athletics (OAK)",
+   "club": [
+    "athletics"
+   ],
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "NFL | NFL Network HD",
+   "club": null,
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "NBA | ESPN",
+   "club": null,
+   "event_id": null,
+   "side": null,
+   "when": null
+  },
+  {
+   "name": "NFL 01: 8:15PM Chicago Bears vs Miami Dolphins",
+   "club": null,
+   "event_id": null,
+   "side": null,
+   "when": null
   }
  ]
 }

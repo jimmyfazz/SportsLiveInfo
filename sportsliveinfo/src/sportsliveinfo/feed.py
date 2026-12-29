@@ -637,7 +637,11 @@ def dictionary_document(store, conf):
         return None
     snapshot = store.snapshot("channel-dictionary")
     document = (snapshot or {}).get("data", {}).get("document") if snapshot else None
-    return document if isinstance(document, dict) and document.get("channels") else None
+    if not isinstance(document, dict) or not document.get("channels"):
+        return None
+    # Web addresses and launch dates name no channel and were a sixth of an asset near its size limit (0.3.64).
+    return dict(document, channels=[{key: value for key, value in channel.items() if key not in ("website", "launched")}
+                                    for channel in document["channels"]])
 
 
 CREST_REF = re.compile(r"^[a-z][a-z-]{1,30}/teams/[1-9][0-9]{0,11}$")

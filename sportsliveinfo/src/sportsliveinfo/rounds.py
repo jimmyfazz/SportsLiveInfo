@@ -52,6 +52,7 @@ COMPETITIONS = {
     "4332": ("Football · Serie A", "league"),
     "4331": ("Football · Bundesliga", "league"),
     "4334": ("Football · Ligue 1", "league"),
+    "4344": ("Football · Primeira Liga", "league"),              # these two for their grounds (since 0.3.64)
     "4414": ("Rugby union · Premiership Rugby", "league"),
     "4446": ("Rugby union · United Rugby Championship", "league"),
     "4550": ("Rugby union · European Champions Cup", "cup"),
@@ -63,6 +64,7 @@ COMPETITIONS = {
     "4391": ("American football · NFL", "league"),
     "4380": ("Ice hockey · NHL", "league"),
     "4387": ("Basketball · NBA", "days"),
+    "4356": ("Football · A-League", "league"),                   # last: it waits when the day's requests run short
 }
 
 

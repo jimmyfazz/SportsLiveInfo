@@ -130,6 +130,8 @@ class GuideListedEventTests(unittest.TestCase):
 
     def test_display_titles_drop_dates_tags_and_repeated_titles(self):
         self.assertEqual(linking._guide_listing("Live Synthetic Racing", "14/11/2026")[0], "Synthetic Racing")
+        for title in ("Lake City v Hill Town, Week 17 (Sunday Night Football)", "Lake City v Hill Town (Kick-off 8.00am)"):
+            self.assertEqual(linking._guide_listing(title, "")[2], ["Lake City", "Hill Town"], title)
         self.assertEqual(linking._guide_listing("Live Darts", "Darts Masters D1 S1")[0], "Darts Masters D1 S1")
         self.assertEqual(linking._guide_listing("Live Tennis", "Synthetic Finals Day 2")[0], "Synthetic Finals Day 2")
         self.assertEqual(linking._guide_listing("Live: Synthetic Open Badminton", "Finals")[0],
