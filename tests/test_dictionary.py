@@ -307,7 +307,11 @@ class DictionaryRefreshTests(unittest.TestCase):
                                                         "meta": {"channels": 11}})
         self.assertIsNone(feed.dictionary_document(self.store, self.store.config()))
         self.store.configure({"dictionary": {"iptvorg": True}})
-        self.assertTrue(feed.dictionary_document(self.store, self.store.config())["channels"])
+        published = feed.dictionary_document(self.store, self.store.config())["channels"]
+        self.assertTrue(published)
+        self.assertFalse([c for c in published if "website" in c or "launched" in c])            # room for names (0.3.64)
+        kept = self.store.snapshot("channel-dictionary")["data"]["document"]["channels"]
+        self.assertEqual([c["id"] for c in published], [c["id"] for c in kept])
         with self.assertRaises(ValueError):
             self.store.configure({"dictionary": {"other": True}})
 

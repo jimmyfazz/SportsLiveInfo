@@ -578,7 +578,9 @@ def service_name_cases():
 
 CLUB_NAMES = ["EFL CH | Lake City (Stream 1)", "EFL L1 | Hill Town (Stream 2)", "SPFL | Glenmoor Rovers Player TV", "SPFL | Glenmoor Rovers (Moor TV)",
               "LAKE CITY F.C (MATCH-TIME ONLY)", "A.F.C NORTHTOWN (MATCH-TIME ONLY)", "RC PUERTO AZUL (Sun 17:30 UK)", "League Pass 01 (MATCH-TIME ONLY)",
-              "SPFL | Lake City vs Hill Town", "SPFL 1 (Live Events Only)", "UK | Lake City TV", "EFL CH | Hill Town (Stream 1)", "EFL CH | Eastport (Stream 1)"]
+              "SPFL | Lake City vs Hill Town", "SPFL 1 (Live Events Only)", "UK | Lake City TV", "EFL CH | Hill Town (Stream 1)", "EFL CH | Eastport (Stream 1)",
+              "NFL | Chicago Bears FHD", "US (MLB) St. Louis Cardinals", "NHL | Utah Hockey Club", "NBA Miami Heat (MIA)", "MLB Oakland Athletics (OAK)",
+              "NFL | NFL Network HD", "NBA | ESPN", "NFL 01: 8:15PM Chicago Bears vs Miami Dolphins"]
 
 
 def club_cases():
@@ -594,7 +596,9 @@ def club_cases():
               match(3, "football.fa_cup", "2026-12-27T15:00:00Z", "Hill Town", "Glenmoor Rovers"),
               match(4, "football.scottish_premiership", "2026-12-26T15:00:00Z", "Glenmoor Rovers", "St Example", "postponed"),
               match(5, "football.la_liga", "2026-12-27T20:00:00Z", "RC Puerto Azul", "Sierra CF"),
-              match(6, "football.premier_league", "2027-01-20T20:00:00Z", "AFC Northtown", "Southport")]
+              match(6, "football.premier_league", "2027-01-20T20:00:00Z", "AFC Northtown", "Southport"),
+              dict(match(7, "american_football.nfl", "2026-12-27T20:00:00Z", "Miami Dolphins", "Chicago Bears"), sport="american_football"),
+              dict(match(8, "ice_hockey.nhl", "2026-12-28T20:00:00Z", "Utah Mammoth", "Boston Bruins"), sport="ice_hockey")]
     names = teams.match_names(events)
     events = [dict(event, match_names=names[event["id"]]) for event in events]
     now = datetime.fromisoformat("2026-12-26T14:50:00+00:00")

@@ -15,12 +15,47 @@ from datetime import datetime, timedelta, timezone
 from . import event_slots, teams
 
 EFL = ["football.championship", "football.league_one", "football.league_two"]
+# The "|" is optional: a reader may tidy names first, and the TV app drops a "|" standing alone (seen 29 Dec 2026: no EFL or
+# Scottish club channel was recognised on the TV).
 # First pattern found in the name wins; group 1 is the club. Competitions are the league matches such a channel carries:
 # cup ties and other clubs of the same name (women, youth) are left out because these services do not promise them.
+# The American leagues' teams are listed one by one: "NFL | Network", "NBA ESPN" and "MLB Strike Zone" are ordinary channels.
+_TEAMS = {
+    "NBA": "atlanta hawks|boston celtics|brooklyn nets|charlotte hornets|chicago bulls|cleveland cavaliers|dallas mavericks|denver nuggets|"
+           "detroit pistons|golden state warriors|houston rockets|indiana pacers|(?:la|los angeles) clippers|(?:la|los angeles) lakers|"
+           "memphis grizzlies|miami heat|milwaukee bucks|minnesota timberwolves|new orleans pelicans|new york knicks|oklahoma city thunder|"
+           "orlando magic|philadelphia 76ers|phoenix suns|portland trail ?blazers|sacramento kings|san antonio spurs|toronto raptors|"
+           "utah jazz|washington wizards",
+    "NFL": "arizona cardinals|atlanta falcons|baltimore ravens|buffalo bills|carolina panthers|chicago bears|cincinnati bengals|"
+           "cleveland browns|dallas cowboys|denver broncos|detroit lions|green bay packers|houston texans|indianapolis colts|"
+           "jacksonville jaguars|kansas city chiefs|las vegas raiders|los angeles chargers|los angeles rams|miami dolphins|"
+           "minnesota vikings|new england patriots|new orleans saints|new york giants|new york jets|philadelphia eagles|"
+           "pittsburgh steelers|san francisco 49ers|seattle seahawks|tampa bay buccaneers|tennessee titans|washington commanders",
+    "NHL": "anaheim ducks|boston bruins|buffalo sabres|calgary flames|carolina hurricanes|chicago blackhawks|colorado avalanche|"
+           "columbus blue jackets|dallas stars|detroit red wings|edmonton oilers|florida panthers|los angeles kings|minnesota wild|"
+           "montreal canadiens|nashville predators|new jersey devils|new york islanders|new york rangers|ottawa senators|"
+           "philadelphia flyers|pittsburgh penguins|san jose sharks|seattle kraken|st\\.? louis blues|tampa bay lightning|"
+           "toronto maple leafs|utah mammoth|utah(?= hockey club)|vancouver canucks|vegas golden knights|washington capitals|winnipeg jets",
+    "MLB": "arizona diamondbacks|athletics|atlanta braves|baltimore orioles|boston red sox|chicago cubs|chicago white sox|cincinnati reds|"
+           "cleveland guardians|colorado rockies|detroit tigers|houston astros|kansas city royals|los angeles angels|los angeles dodgers|"
+           "miami marlins|milwaukee brewers|minnesota twins|new york mets|new york yankees|philadelphia phillies|pittsburgh pirates|"
+           "san diego padres|san francisco giants|seattle mariners|st\\.? louis cardinals|tampa bay rays|texas rangers|toronto blue jays|"
+           "washington nationals",
+}
+
+
+def _team_rule(league, competition):
+    """"NFL | Chicago Bears FHD", "US (MLB) Chicago Cubs", "NBA Miami Heat (MIA)": the whole name, so nothing else is a team."""
+    return {"id": league.lower() + "_team", "competitions": [competition],
+            "pattern": r"^\s*(?:US\s*[|:-]?\s*)?\(?%s\)?\s*[|:-]?\s*(?:\([A-Z]{2,3}\)\s*)?(?:oakland (?=athletics))?(%s)(?: hockey club)?"
+                       r"(?:\s+(?:\([^()]*\)|hd|fhd|uhd|sd|4k|hevc))*\s*$" % (league, _TEAMS[league])}
+
+
 RULES = [
-    {"id": "nba_team", "pattern": r"^\s*(?:US\s+)?NBA\b\s*(?:\([A-Z]{2,3}\))?\s+(.+)$", "competitions": ["basketball.nba"]},
-    {"id": "efl", "pattern": r"^\s*EFL\s+(?:CH|L1|L2)\s*\|\s*(.+)$", "competitions": EFL},
-    {"id": "spfl", "pattern": r"^\s*SPFL\s*\|\s*(.+)$", "competitions": ["football.scottish_premiership"]},
+    _team_rule("NBA", "basketball.nba"), _team_rule("NFL", "american_football.nfl"),
+    _team_rule("NHL", "ice_hockey.nhl"), _team_rule("MLB", "baseball.mlb"),
+    {"id": "efl", "pattern": r"^\s*EFL\s+(?:CH|L1|L2)(?:\s*\|)?\s+(.+)$", "competitions": EFL},
+    {"id": "spfl", "pattern": r"^\s*SPFL(?:\s*\|)?\s+(.+)$", "competitions": ["football.scottish_premiership"]},
     {"id": "match_time_only", "pattern": r"^\s*([^|:]+?)\s*\(\s*match[- ]time only\s*\)\s*$",
      "competitions": ["football.premier_league", "football.la_liga", *EFL, "football.scottish_premiership"]},
     # Spanish club channels carry the club's own next kick-off: "LAKE CITY CF (Sun 17:30 UK)".
