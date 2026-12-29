@@ -1011,6 +1011,15 @@ def is_fast_guide(source_id):
     return str(source_id or "").startswith(FAST_GUIDE_PREFIXES)
 
 
+_ULTRA_HD = re.compile(r"\b(?:4k|uhd)\b", re.I)
+
+
+def _adds_4k(resolver, hit, name):
+    """True when a name that says nothing of 4K was read as a channel that is only the 4K version."""
+    return not _ULTRA_HD.search(str(name)) and any(
+        _ULTRA_HD.search(str((resolver.channels.get(entry[0]) or {}).get("name") or "")) for entry in hit.get("ids") or [] if entry)
+
+
 def _dictionary_hit(resolver, source_id, display_name, channel_id=None):
     display_name, market = named_country(source_id, display_name, COUNTRY_BY_SOURCE.get(source_id))
     if resolver is None or not market or is_fast_guide(source_id) or foreign_guide_channel(market, channel_id):
@@ -1018,6 +1027,14 @@ def _dictionary_hit(resolver, source_id, display_name, channel_id=None):
     hit = resolver.resolve(display_name, market)
     if not hit or hit.get("confidence") != "high":
         return None
+    if _adds_4k(resolver, hit, display_name):
+        # "Sky Sport" is not "Sky Sport 4K". One guide names seven numbered channels that way, and only its ids
+        # ("SkySport251.it@SD") tell them apart.
+        own_id = str(channel_id or "").split("@", 1)[0]
+        channel = resolver.channels.get(own_id)
+        if not channel or channel.get("closed") or COUNTRY_BY_SOURCE.get(source_id) != market:
+            return None
+        return own_id, tuple(channel.get("categories", []))
     if {"ts1", "ts2"} & name_signature(display_name)[0]:
         return None                       # a timeshift feed must never resolve to its base channel id
     # One channel; a regional feed keeps its region ("France3.fr@Alsace"), a timeshift feed gives nothing.
