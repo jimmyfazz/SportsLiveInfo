@@ -100,6 +100,9 @@ def utcnow():
 # 22 Dec 2026: "yes, build 0.3.51" to a list that included SuperSport's guide, and "it has to be automatic".
 # epgshare_no: Norway, for the Premier League on V Sport Premier League (part of the wider matching asked for on 28 Dec 2026).
 REQUESTED_GUIDES = ("mjh_dstv_za", "epgshare_no")
+# Complete rounds added after an install saved its list of competitions: Primeira Liga and A-League, for their grounds.
+# 0.3.64 added them to the catalogue only, so an existing install never read them.
+REQUESTED_ROUNDS = ("4344", "4356")
 
 
 class Store:
@@ -126,6 +129,21 @@ class Store:
         if not self._get("config"):
             self._put("config", DEFAULT)
         self._add_requested_guides()
+        self._add_requested_rounds()
+
+    def _add_requested_rounds(self):
+        """Add, once, competitions that a saved list could not contain. An empty list stays empty, and one unticked in
+        Sources afterwards stays off."""
+        done = self._get("requested_rounds") or []
+        new = [league for league in REQUESTED_ROUNDS if league not in done]
+        if not new:
+            return
+        stored = self._get("config") or {}
+        chosen = (stored.get("options") or {}).get("thesportsdb_rounds")
+        if chosen:
+            stored["options"]["thesportsdb_rounds"] = chosen + [league for league in new if league not in chosen]
+            self._put("config", stored)
+        self._put("requested_rounds", done + new)
 
     def _add_requested_guides(self):
         """Switch on, once, a guide the owner asked for in words (REQUESTED_GUIDES). Only on an install that already reads
