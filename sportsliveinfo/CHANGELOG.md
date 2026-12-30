@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.65 — One listing per game, and the missing grounds
+
+No new source, and nothing the TV apps must change.
+
+- **One listing per game.** Basketball, ice hockey, handball, volleyball and rugby games were listed twice when one source wrote "Paris v Crvena Zvezda" and another "Paris Basketball v Crvena zvezda". They are now joined, but only with the same league, start time and home side, when each name is the other's with words added, and when exactly one game fits.
+- Men's and women's, youth and second teams stay apart. So do US colleges, where an extra word is another school and the men and women of two colleges often play at the same hour.
+- **The Primeira Liga and A-League rounds are really read.** 0.3.64 added them to the catalogue, but an install keeps its own saved list of competitions, so an existing one never asked for them. They are now added to that list once; unticked in Sources, they stay off.
+
 ## 0.3.64 — Club and team channels, more grounds
 
 No new source, and nothing the TV apps must change: the channel rules are data in the feed.

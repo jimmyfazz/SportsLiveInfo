@@ -200,7 +200,7 @@ def tokens(text):
 
 
 def team_key(name):
-    return frozenset(t for t in tokens(name) if t not in _STOP)
+    return frozenset(t for t in tokens(re.sub(r"(?<=\d)\.(?=\d{3}\b)", "", str(name or ""))) if t not in _STOP)      # "Forlì 2.015"
 
 
 # US college sides: one source writes the school ("Boise State", "Dayton W"), another adds the team's nickname ("Boise State
@@ -333,6 +333,37 @@ def _club_direction(a, b):
         return any(x and x == y for x, y in pairs) and all(x == y or not x or not y for x, y in pairs)
     straight, swapped = fits((0, 1)), fits((1, 0))
     return None if straight == swapped else 1 if straight else -1
+
+
+# Team sports where one source writes the town ("Paris v Crvena Zvezda") and another the full name ("Paris Basketball v ...").
+_SHORT_NAME_SPORTS = {"basketball", "ice_hockey", "handball", "volleyball", "rugby"}
+# As an extra word these name another club or squad, never the same one: "Lyon" is not "Lyon Nord".
+_OTHER_CLUB_WORDS = {"state", "tech", "northern", "southern", "eastern", "western", "central", "north", "south", "east", "west",
+                     "new", "nord", "sud", "est", "ouest", "sur", "norte", "city", "united", "real", "old", "junior", "youth"}
+
+
+def _short_names(a, b):
+    """True when two sources list one match, one of them with short club names.
+
+    Both sides must agree in the same order, each being the other's name or that name with words added, at the same time and in
+    the same league. "W", "U18" and "II" still make another team, and US colleges are left out: there an extra word is another
+    school ("Michigan", "Michigan State") and the men and women of two colleges often play at the same hour."""
+    if (_sport_family(a.get("sport")) not in _SHORT_NAME_SPORTS or _sport_family(a["sport"]) != _sport_family(b["sport"])
+            or _college_event(a) or _college_event(b) or abs((a["_start"] - b["_start"]).total_seconds()) > 300
+            or "date_only" in (a.get("start_precision"), b.get("start_precision"))
+            or a.get("competition_id") != b.get("competition_id") or len(a["_teams"]) != 2 or len(b["_teams"]) != 2):
+        return False
+    first, second = (set(tokens(row.get("competition"))) for row in (a, b))
+    if str(a.get("competition_id") or "other").endswith("other") and not (first and second and (first <= second or second <= first)):
+        return False                                       # "CBA" and "WCBA", or two leagues nobody has named
+
+    def side(x, y):
+        x, y = (frozenset(word for word in name if not re.fullmatch(r"\d{2,4}", word)) or name for name in (x, y))
+        if same_team(x, y):
+            return True
+        small, large = sorted((x, y), key=len)
+        return not (large - small) & _OTHER_CLUB_WORDS and _anchored_side(small, large)
+    return side(a["_teams"][0], b["_teams"][0]) and side(a["_teams"][1], b["_teams"][1])
 
 
 def _source_rank(source_id):
@@ -494,7 +525,8 @@ def _detail_orientation(primary, source):
     family = _sport_family(primary.get("sport", ""))
     generic = _GENERIC | _RUGBY_GENERIC if family == "rugby" else _GENERIC
     blocked = frozenset() if family == "rugby" else _RUGBY_GENERIC
-    return _orientation(primary.get("_teams") or [], source.get("_teams") or [], generic, blocked) or _club_direction(primary, source)
+    return _orientation(primary.get("_teams") or [], source.get("_teams") or [], generic, blocked) or _club_direction(primary, source) \
+        or (1 if _short_names(primary, source) else None)
 
 
 def _swap_indexed_pair(value):
@@ -717,6 +749,24 @@ def merge_events(events, grounds=None):
                     continue
                 if prepared[i]["source_id"] != prepared[j]["source_id"] and _same_event(prepared[i], prepared[j]):
                     parent[find(j)] = find(i)
+    # Short club names last, and only when exactly one match fits on each side: two that fit are left as they are.
+    short = defaultdict(set)
+    for (sport, bucket), members in buckets.items():
+        if sport in _SHORT_NAME_SPORTS:
+            neighbours = members + buckets.get((sport, bucket + 1), [])
+            for i in members:
+                for j in neighbours:
+                    if (j > i and find(i) != find(j) and prepared[i]["source_id"] != prepared[j]["source_id"]
+                            and _short_names(prepared[i], prepared[j])):
+                        short[find(i)].add(find(j))
+                        short[find(j)].add(find(i))
+    supplied = defaultdict(set)
+    for index, row in enumerate(prepared):
+        supplied[find(index)].add(row["source_id"])
+    for i, fits in short.items():
+        j = next(iter(fits))
+        if i < j and len(fits) == 1 and len(short[j]) == 1 and not supplied[i] & supplied[j]:
+            parent[find(j)] = find(i)
     # A bout known only by its date can be many hours from the same bout with a time, so the 3-hour buckets miss it.
     bouts = [i for i, row in enumerate(prepared) if row["sport"] in combat.SPORTS]
     for position, i in enumerate(bouts):
