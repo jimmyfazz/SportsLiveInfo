@@ -21,11 +21,14 @@ SOURCE = "football_data"
 LONDON = ZoneInfo("Europe/London")
 STORE_KEY = "season-fixtures"
 COUNTER = "fixtures:football_data"
-DAILY_BUDGET = 8            # calls per UTC day (own counter), inside the source's daily limit
+DAILY_BUDGET = 12           # calls per UTC day (own counter), inside the source's daily limit
 RESERVE = 10                # of football_data's daily calls, kept for the fixture lane
 RETRY_AFTER = timedelta(hours=2)
 SKIP_DAYS = 3
 MAX_AGE_DAYS = 7
+OVER = timedelta(hours=2, minutes=15)     # a match is over this long after kick-off
+RESULT_RETRY = timedelta(hours=4)         # a result the source did not have yet is asked for again after this
+RESULT_DAYS = timedelta(days=3)           # an abandoned match is not chased for longer
 MAX_BYTES = 6_000_000
 MAX_MATCHES = 700
 FORM_MATCHES = 5
@@ -189,6 +192,23 @@ def _age(value, now):
         return timedelta(days=999)
 
 
+def unsettled(document, now, after=OVER):
+    """Matches of the last days that are over but have no result in this document."""
+    out = []
+    for match in (document or {}).get("matches") or []:
+        age = _age(match.get("start_utc"), now)
+        if after <= age <= RESULT_DAYS and match.get("status") not in ("finished", "postponed", "cancelled"):
+            out.append(match)
+    return out
+
+
+def behind(document, now):
+    """True when reading this competition again should bring results: a match ended after it was read, or the source had
+    no result yet and some hours have passed. Before 0.3.67 a league read every three days missed results for as long."""
+    read = _age((document or {}).get("observed_at"), now)
+    return any(read > _age(match["start_utc"], now) - OVER or read >= RESULT_RETRY for match in unsettled(document, now))
+
+
 def collect(engine, conf, now=None):
     """Refresh the due competitions within the budget. Returns a summary, or None when there was nothing to do."""
     from .engine import QuotaExhausted, SAFE_ERRORS, _sports_failure      # engine imports this module
@@ -202,7 +222,7 @@ def collect(engine, conf, now=None):
         read = (held.get(cid) or {}).get("observed_at")
         try:
             read_day = datetime.fromisoformat(str(read).replace("Z", "+00:00")).astimezone(LONDON).date()
-            fresh = (now.astimezone(LONDON).date() - read_day).days < days
+            fresh = (now.astimezone(LONDON).date() - read_day).days < days and not behind(held.get(cid), now)
         except (TypeError, ValueError):
             fresh = False
         if (fresh or _age(tried.get(cid), now) < RETRY_AFTER

@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from sportsliveinfo import engine as engine_module
-from sportsliveinfo import feed, providers, rounds, season_rounds, selfcheck
+from sportsliveinfo import feed, providers, result_tables, rounds, season_rounds, selfcheck
 from sportsliveinfo.engine import Engine
 from sportsliveinfo.storage import Store
 from test_feed import validate
@@ -105,7 +105,8 @@ class PlanTests(Case):
         before = done
         self.once()
         self.assertLessEqual(len(self.source.calls) - before, season_rounds.CALLS)
-        self.assertEqual({number for _, number in self.source.calls[done:]}, {20})
+        cups = {league for league, _, _ in season_rounds.CUPS.values()}
+        self.assertEqual({number for league, number in self.source.calls[done:] if league not in cups} - {20}, set())
         with patch.object(season_rounds, "DAILY_BUDGET", 999), patch.object(season_rounds, "KEEP_ROUTINE", -999):
             for _ in range(60):
                 self.once(minutes=1)
@@ -115,6 +116,87 @@ class PlanTests(Case):
         calls = len(self.source.calls)
         self.assertFalse(self.once())
         self.assertEqual(len(self.source.calls), calls)                    # a complete season asks for nothing
+
+
+class CupTests(Case):
+    FA = ("4482", "football.fa_cup")
+    EFL = ("4570", "football.efl_cup")
+
+    def row(self, number, home, away, code, day="2027-01-09", status="Not Started", score=(None, None), league="4482"):
+        return {"idEvent": str(number), "idLeague": league, "strLeague": "Cup", "strSport": "Soccer", "strSeason": "2026-2027",
+                "intRound": str(code), "strHomeTeam": TEAMS[home], "strAwayTeam": TEAMS[away], "idHomeTeam": str(home + 1),
+                "idAwayTeam": str(away + 1), "strEvent": "x", "dateEvent": day, "strTimestamp": day + "T15:00:00",
+                "strVenue": "Park", "strStatus": status, "intHomeScore": score[0], "intAwayScore": score[1]}
+
+    def serve(self, rounds_by_league):
+        normal = self.source.rows
+        cups = {league for league, _, _ in season_rounds.CUPS.values()}
+        patcher = patch.object(self.source, "rows", lambda league, number, now: rounds_by_league.get((league, number))
+                               if league in cups else normal(league, number, now))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def document(self, cid, public=False):
+        docs = season_rounds.documents(self.store, self.store.config(), self.now, public=public, approved=("thesportsdb",))
+        return next((doc for doc in docs if doc["competition_id"] == cid), None)
+
+    def test_a_drawn_round_is_published_with_its_stage_and_later_rounds_wait_for_the_draw(self):
+        self.serve({("4482", 64): [self.row(1, 0, 1, 64), self.row(2, 2, 3, 64)]})
+        self.run_until_ready()
+        for _ in range(6):
+            self.once()
+        doc = self.document("football.fa_cup")
+        validate(doc, SCHEMA, SCHEMA)
+        self.assertEqual([(m["stage"], m["home"]["name"]) for m in doc["matches"]], [("THIRD_ROUND", "Ashford"), ("THIRD_ROUND", "Colwick")])
+        self.assertNotIn("matchday", doc["matches"][0])
+        self.assertFalse(doc["complete"])
+        self.assertNotIn("clubs", doc)
+        asked = [number for league, number in self.source.calls if league == "4482"]
+        self.assertEqual(asked, [64, 32, 16])                              # two undrawn rounds ahead, once
+        self.assertIsNone(self.document("football.efl_cup"))               # nothing held: no empty document
+
+    def test_an_undrawn_round_is_asked_again_after_two_days(self):
+        rows = {("4482", 64): [self.row(1, 0, 1, 64, day="2027-02-20")]}
+        self.serve(rows)
+        self.run_until_ready()
+        for _ in range(6):
+            self.once()
+        rows[("4482", 32)] = [self.row(3, 1, 2, 32, day="2027-02-27")]
+        self.now += timedelta(days=2, hours=1)
+        for _ in range(12):
+            self.once()
+        self.assertIn("FOURTH_ROUND", [m["stage"] for m in self.document("football.fa_cup")["matches"]])
+
+    def test_extra_time_and_penalties_follow_the_contract(self):
+        rows = [self.row(1, 0, 1, 64, "2026-12-19", "FT", ("2", "0")), self.row(2, 2, 3, 64, "2026-12-19", "AET", ("2", "1")),
+                self.row(3, 4, 5, 64, "2026-12-19", "PEN", ("1", "1"))]
+        matches, _ = season_rounds.decode_cup("4482", 64, "THIRD_ROUND", json.dumps({"events": rows}).encode())
+        self.assertEqual([(m.get("score"), m.get("result")) for m in matches],
+                         [({"home": 2, "away": 0}, "home"), (None, "home"), (None, None)])
+
+    def test_only_two_legged_ties_are_taken_from_the_round_without_a_number(self):
+        rows = [self.row(1, 0, 1, 0, "2026-08-01", league="4570"), self.row(2, 2, 3, 0, "2027-01-12", league="4570"),
+                self.row(3, 3, 2, 0, "2027-02-02", league="4570")]
+        matches, _ = season_rounds.decode_cup("4570", 0, "SEMI_FINALS", json.dumps({"events": rows}).encode())
+        self.assertEqual([m["id"] for m in matches], ["thesportsdb:2", "thesportsdb:3"])
+
+    def test_last_seasons_rounds_are_dropped(self):
+        self.serve({("4482", 64): [self.row(1, 0, 1, 64)]})
+        self.run_until_ready()
+        for _ in range(6):
+            self.once()
+        self.assertIsNotNone(self.document("football.fa_cup"))
+        self.now = datetime(2027, 8, 20, 9, 0, tzinfo=timezone.utc)
+        self.assertIsNone(self.document("football.fa_cup"))
+        self.assertEqual(season_rounds._cup_due(season_rounds._held(self.store)["football.fa_cup"], "football.fa_cup", self.now)[0], (False, 64))
+
+    def test_cup_scores_stay_out_of_the_public_feed(self):
+        self.serve({("4482", 64): [self.row(1, 0, 1, 64, "2026-12-19", "FT", ("2", "0"))]})
+        self.run_until_ready()
+        for _ in range(6):
+            self.once()
+        self.assertIn("score", self.document("football.fa_cup")["matches"][0])
+        self.assertNotIn("score", self.document("football.fa_cup", public=True)["matches"][0])
 
     def test_results_are_read_soon_after_the_final_whistle_and_only_then(self):
         self.run_until_ready()
@@ -264,9 +346,32 @@ class DocumentTests(Case):
         manifest, files = feed.build_feed(self.store, private=True)
         kinds = {a["kind"]: a["path"] for a in manifest["assets"]}
         self.assertTrue({"fixtures:" + cid for cid in season_rounds.COMPETITIONS} <= set(kinds))
+        self.assertFalse(any(kind.startswith("standings:") for kind in kinds))          # rounds are still missing: no table
         rows = [e for a in manifest["assets"] if a["kind"].startswith("events") for e in json.loads(files[a["path"]])["events"]]
         league_one = [e for e in rows if e.get("season_ref", {}).get("competition_id") == "football.league_one"]
         self.assertTrue(league_one)
+
+    def test_a_whole_season_gives_a_table_in_the_private_feed_only(self):
+        self.now = datetime.now(timezone.utc).replace(microsecond=0)
+        shift, day = self.now - NOW, self.source.day
+        self.source.day = lambda number: (day(number) + shift).replace(minute=0, second=0)
+        with patch.object(season_rounds, "DAILY_BUDGET", 999), patch.object(season_rounds, "KEEP_ROUTINE", -999):
+            for _ in range(45):
+                self.once(minutes=0)
+        self.store.configure({"publication_approvals": ["thesportsdb"]})
+        with patch.dict(result_tables.COMPETITIONS, {"football.league_one": 6}):
+            manifest, files = feed.build_feed(self.store, private=True)
+            public, _ = feed.build_feed(self.store)
+        asset = next(a for a in manifest["assets"] if a["kind"] == "standings:football.league_one")
+        table = json.loads(files[asset["path"]])
+        self.assertEqual((table["teams"], table["calculated"], table["source"]), (6, True, "thesportsdb"))
+        self.assertEqual({row["played"] for row in table["groups"][0]["rows"]}, {20})
+        self.assertIn("thesportsdb", [row["source"] for row in manifest["rights"]["standings"]["sources"]])
+        self.assertFalse(any(a["kind"].startswith("standings:") for a in public["assets"]))
+        self.store.configure({"publish_standings": False})
+        with patch.dict(result_tables.COMPETITIONS, {"football.league_one": 6}):
+            manifest, _ = feed.build_feed(self.store, private=True)
+        self.assertFalse(any(a["kind"].startswith("standings:") for a in manifest["assets"]))
 
     def test_the_self_check_does_not_report_a_league_held_here(self):
         self.store.job("thesportsdb", "ok", "x")

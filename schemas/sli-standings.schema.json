@@ -24,16 +24,18 @@
             "position": {"type": "integer", "minimum": 1},
             "participant": {"type": "string", "description": "Team name as the source writes it (football-data.org: Arsenal FC); match to events by normalised name"},
             "participant_short": {"type": "string", "description": "Short name, when it differs"},
-            "participant_id": {"type": "string", "description": "fd:<football-data.org team id> or as:<API-Sports team id>; events do not carry ids yet"},
+            "participant_id": {"type": "string", "description": "fd:<football-data.org team id>, as:<API-Sports team id> or tsdb:<TheSportsDB team id>; events do not carry ids yet"},
             "played": {"type": "integer", "minimum": 0}, "won": {"type": "integer", "minimum": 0},
             "drawn": {"type": "integer", "minimum": 0}, "lost": {"type": "integer", "minimum": 0},
             "goals_for": {"type": "integer", "minimum": 0}, "goals_against": {"type": "integer", "minimum": 0},
             "goal_diff": {"type": "integer"}, "points": {"type": "integer", "minimum": 0},
+            "points_deducted": {"type": "integer", "minimum": 1, "description": "Calculated tables only: points taken away by the league, already off points"},
             "form": {"type": "string", "description": "Optional, oldest to newest, letters W D L (at most 10)"}}}}}}},
     "teams": {"type": "integer", "minimum": 0, "description": "Rows across all groups"},
     "expected_teams": {"type": "integer", "minimum": 1, "description": "Rows a complete table of this competition has"},
+    "calculated": {"type": "boolean", "description": "Since 0.3.67: true for a table SportsLiveInfo worked out from results, because no source gives one; absent otherwise"},
     "table_complete": {"type": "boolean", "description": "teams == expected_teams, positions 1..n in every group, no dropped row"},
     "observed_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
-    "source": {"type": "string", "description": "football_data or api_sports (attribution in rights.standings.sources)"}
+    "source": {"type": "string", "description": "football_data, api_sports or, for a calculated table, the source of the results (attribution in rights.standings.sources)"}
   }
 }

@@ -1,6 +1,8 @@
 # Current implementation and verification status
 
-**1 January 2027 · 0.3.66 prepared (`claude/sli-tidy-and-racing`); merging the version bump deploys it.** General guide entries leave the main list, British race meetings get their channels, more fixture spellings, overseas and Irish channels are labelled by country, and a postponed guide retry is not called a repair. Measured on 67 guides of 31 December: 183 events with a channel instead of 167, none lost one, and 287 general entries moved. Not yet seen: its first collection, and a TV.
+**1 January 2027 · 0.3.67 on `main`; the version bump deploys it.** Seven calculated league tables, the FA Cup and EFL Cup from the third round, late results read sooner, badges on guide-only football matches, and the Irish label beside a British programme on the same channel. Not checked on a TV.
+
+**1 January 2027 · 0.3.66 installed at 08:04 and checked after its 12:00 collection.** General guide entries leave the main list, British race meetings get their channels, more fixture spellings, overseas and Irish channels are labelled by country, and a postponed guide retry is not called a repair. Measured on 67 guides of 31 December: 183 events with a channel instead of 167, none lost one, and 287 general entries moved. Not yet seen: its first collection, and a TV.
 
 **30 December 2026 · 0.3.65 installed (00:45); its collections published both feeds and the missing grounds arrived.** Games listed twice under short and full club names are joined (10 pairs in the feed of 29 December, nothing else), and the Primeira Liga and A-League rounds reach installs that had saved their list of competitions.
 

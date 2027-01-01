@@ -1704,6 +1704,7 @@ class Engine:
                 continue
             if london_today <= local_day <= london_today + timedelta(days=7):
                 event = taxonomy.classify(event)
+                teams.recall_crests(memory, [event])      # since 0.3.67: a match only the guides know has badges too
                 if linking.general_listing(event, held):
                     event["general_listing"] = True
                 eligible.append(event)

@@ -268,6 +268,11 @@ def uk_blackout(event):
             and event.get("start_precision") not in linking.UNCONFIRMED_START_PRECISIONS and _blackout(event))
 
 
+def irish_service(event, channel):
+    """True when ``event`` can only be on the Irish service of ``channel``, whose id is the UK one."""
+    return str(channel).startswith(IRISH_FEED_CHANNELS) and uk_blackout(event)
+
+
 def rights_holder_prior(event, tables=None):
     """Candidate channel ids that usually hold the rights for ``event``'s competition in the owner's market.
 

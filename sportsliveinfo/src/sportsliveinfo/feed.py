@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, nations, picture_list, providers, season_fixtures, season_rounds, spellings, standings, taxonomy, teams, venue_art
+from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, nations, picture_list, providers, result_tables, season_fixtures, season_rounds, spellings, standings, taxonomy, teams, venue_art
 from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -200,7 +200,8 @@ STANDINGS_RULE = ("Take a competition's table only from its standings:<competiti
                   "observed_at is older than rights.standings.max_age_days. Show the attribution lines. Rows are in "
                   "position order within each group; group.name is null for a single league table (league phase "
                   "included) and the group's name for cup groups. Match rows to events by participant name, or by "
-                  "participant_id (fd:<football-data team id>, as:<API-Sports team id>).")
+                  "participant_id (fd:<football-data team id>, as:<API-Sports team id>, tsdb:<TheSportsDB team id>). calculated "
+                  "true: worked out from results, not taken from a source.")
 
 
 SEASON_FIXTURES_RULE = ("fixtures:<competition_id> is a competition's whole season: every fixture to come and every result. Use "
@@ -1363,7 +1364,7 @@ def build_feed(store, now=None, previous_revision=None, private=False, report=No
     # CA-17: a tennis row nobody has settled (no evidence it finished) is dropped once it is past its expected end plus
     # the settle grace, evaluated at the collection time like the display state. It is never published as finished.
     selected = [e for e in selected if not tennis_lapsed(e, state_at)]
-    policy = policy._replace(clashes=linking.double_booked(selected))
+    policy = policy._replace(clashes=linking.double_booked(selected, hints.irish_service))
     # One catalogue for the whole build, so an event's picture and the catalogue published with it always agree.
     pictures = picture_list.current(store, conf) if private else None
     events = [_event_public(e, private, observed_fallback, score_sources, crests_apisports, at=state_at, policy=policy,
@@ -1531,6 +1532,9 @@ def build_feed(store, now=None, previous_revision=None, private=False, report=No
     # A results letter is a score: the form is derived only while football_data's scores may be published.
     standings_docs = season_fixtures.add_form(standings.documents(store, conf, now),
                                               fixture_docs if season_fixtures.SOURCE in score_sources else [])
+    # Leagues no source has a table for: worked out from the results this feed may carry (result_tables.py).
+    if standings.enabled(conf):
+        standings_docs = result_tables.fill(standings_docs, fixture_docs, now, season_rounds.checked(store))
     for doc in standings_docs:
         add("standings:" + doc["competition_id"], doc, "sli.standings/1", False, competition_id=doc["competition_id"],
             records=doc["teams"])

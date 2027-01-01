@@ -23,6 +23,7 @@ MAX_TRIES = 3                            # per gap and London day
 MAX_REPAIRS = 6                          # per pass
 SLOT_GUARD = 15                          # minutes before a scheduled collection in which nothing is started
 AHEAD = timedelta(days=6)
+RESULT_LATE = timedelta(hours=8)         # a match without a result this long after kick-off
 LOST = timedelta(days=3)                 # a source or guide without success for longer is not a passing fault
 IMPORTANT = {"football.premier_league": "Premier League", "football.champions_league": "Champions League",
              "football.championship": "Championship"}
@@ -94,6 +95,11 @@ def findings(store, conf, now):
             skipped = (store._get("fixtures_skip:" + cid) or "") > now.isoformat(timespec="seconds")
             if not skipped and season_fixtures._age((held.get(cid) or {}).get("observed_at"), now) > timedelta(days=days + 1):
                 add("season:" + cid, "%s season fixtures out of date" % label, ("season", cid), cid in IMPORTANT)
+
+            late = [] if skipped else season_fixtures.unsettled(held.get(cid), now, RESULT_LATE)
+            if late:
+                add("results:" + cid, "%d %s result%s missing" % (len(late), label, "" if len(late) == 1 else "s"), ("season", cid),
+                    cid in IMPORTANT)
 
     latest = {}
     for row in store.recent_jobs(400):

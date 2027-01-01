@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.67 — Seven more league tables, and the cups
+
+No new source, and nothing the TV apps must change.
+
+- **League tables.** League One, League Two, the National League, the Scottish Premiership and Championship, the Women's Super League and the Bundesliga have a table, worked out from the results and marked `calculated`. The same arithmetic gives every row of six official tables; in the seventh, the Championship, only Southampton's four-point deduction differs. A points deduction no source reports can still be missing. Private feed only where the scores are private.
+- **FA Cup and EFL Cup.** Fixtures and results from the third round on, with the name of each round. New rounds appear within about two days of the draw.
+- **Late results.** A league read every three days could miss a result for as long. It is now read again at the next collection once a match has ended, and the self-check fetches results that are still missing.
+- **Badges.** Football matches known only from TV guides get their clubs' badges; Greenock Morton, Ayr United and two more spellings are recognised.
+- **Irish label.** Premier Sports 1 lost its Irish label for a 3 pm Premier League match when the British service showed rugby at the same time.
+
 ## 0.3.66 — A tidier main list, and channels for British racing
 
 No new source, and nothing the TV apps must change.

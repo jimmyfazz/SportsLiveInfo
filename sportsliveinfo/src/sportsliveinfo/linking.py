@@ -2161,8 +2161,11 @@ def _same_fixture(a, b):
     return bool(words[0] & words[1])
 
 
-def double_booked(events):
-    """{(event id, channel id)} of strong links that put one channel on two different overlapping events."""
+def double_booked(events, other_feed=None):
+    """{(event id, channel id)} of strong links that put one channel on two different overlapping events.
+
+    ``other_feed(event, channel id)`` says that the event is on another country's service of that channel (Liverpool v
+    Coventry on the Irish Premier Sports 1 while the UK one shows rugby): the two do not clash."""
     booked, out = {}, set()
     for event in events:
         for candidate in event.get("broadcast_candidates") or []:
@@ -2170,10 +2173,13 @@ def double_booked(events):
                 booked.setdefault(str(candidate["canonical_channel_id"]), {})[event["id"]] = event
     for channel, rows in booked.items():
         rows = sorted(rows.values(), key=lambda e: _dt(e["start_utc"]))
+        elsewhere = {e["id"]: bool(other_feed and other_feed(e, channel)) for e in rows}
         for i, first in enumerate(rows):
             for second in rows[i + 1:]:
                 if _dt(second["start_utc"]) - _dt(first["start_utc"]) >= DOUBLE_BOOKED:
                     break
+                if elsewhere[first["id"]] != elsewhere[second["id"]]:
+                    continue
                 if not _same_fixture(first, second):
                     out |= {(first["id"], channel), (second["id"], channel)}
     return out

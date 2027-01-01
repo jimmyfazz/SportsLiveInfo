@@ -5,6 +5,9 @@ although the source holds every round of all of them. The scheduled collection a
 source refuses a home address after about ten calls. This lane asks for at most ``CALLS`` rounds every ten minutes between
 the collections and keeps what it read, so one refused or interrupted run no longer empties a league.
 
+The FA Cup and the EFL Cup are read the same way from their third round on (since 0.3.67): their round numbers are codes,
+not a sequence, and a later round is empty until it is drawn.
+
 Order of work: the current and the next round of every league, rounds whose results are due, then the rest of the season
 nearest first. Rounds near today are added to the normal events at once. The season is published as
 ``fixtures:<competition_id>`` like the football-data.org ones (contract 4.8). Scores: private feed only.
@@ -13,7 +16,7 @@ Kill switch: config ``publish_fixtures``. Network IO only in ``collect``; the re
 from datetime import datetime, timedelta, timezone
 from functools import partial
 
-from . import providers, rounds, season_fixtures
+from . import providers, rounds, season_fixtures, standings
 
 SOURCE = "thesportsdb"
 STORE_KEY = "season-rounds"
@@ -41,6 +44,19 @@ COMPETITIONS = {
     "football.scottish_championship": ("4395", "Scottish Championship"),
 }
 BY_LEAGUE = {league: cid for cid, (league, _) in COMPETITIONS.items()}
+
+# competition_id -> (TheSportsDB league id, label, ((round code, stage), ...)) in playing order. Codes checked against the
+# 2025-26 season on 1 Jan 2027. Earlier rounds are left out: the free key returns at most 50 matches of a round. Code 0 is
+# the source's "no round"; only two-legged ties are taken from it, which in the EFL Cup are the semi-finals.
+CUPS = {
+    "football.fa_cup": ("4482", "FA Cup", ((64, "THIRD_ROUND"), (32, "FOURTH_ROUND"), (16, "FIFTH_ROUND"),
+                                            (125, "QUARTER_FINALS"), (150, "SEMI_FINALS"), (200, "FINAL"))),
+    "football.efl_cup": ("4570", "EFL Cup", ((32, "THIRD_ROUND"), (16, "FOURTH_ROUND"), (125, "QUARTER_FINALS"),
+                                             (0, "SEMI_FINALS"), (150, "SEMI_FINALS"), (200, "FINAL"))),
+}
+STAGES = {(cid, number): stage for cid, (_, _, stages) in CUPS.items() for number, stage in stages}
+DRAWN = timedelta(days=2)            # how often an undrawn round is asked for
+UNDRAWN = 2                          # rounds after the last drawn one that are asked for
 
 
 def active(conf):
@@ -126,9 +142,35 @@ def _unread(league):
     return sorted((n for n in range(1, last + 1) if str(n) not in have), key=lambda n: (abs(n - current), -n))
 
 
+def _cup_season(now):
+    start = standings.season_start_year(now)
+    return "%d-%d" % (start, start + 1)
+
+
+def _cup_due(cup, cid, now):
+    """``[(urgent, round code)]`` of one cup: results and close matches first, then the next rounds to be drawn."""
+    if not _older(cup.get("failed_at"), RETRY, now):
+        return []
+    have = (cup.get("rounds") or {}) if cup.get("season") == _cup_season(now) else {}
+    out, undrawn = [], 0
+    for number, _ in CUPS[cid][2]:
+        entry = have.get(str(number))
+        if entry and entry["matches"]:
+            level = need(entry, now)
+            if level is not None:
+                out.append((level == 0, number))
+            continue
+        if not entry or _older(entry["read"], DRAWN, now):
+            out.append((False, number))
+        undrawn += 1
+        if undrawn >= UNDRAWN:
+            break
+    return sorted(out, key=lambda row: not row[0])
+
+
 def plan(held, now):
     """``[(urgent, competition_id, round or None)]`` in the order to ask; None asks which round is current."""
-    first, results, rest, routine = [], [], [], []
+    first, results, cups, rest, routine = [], [], [], [], []
     for order, cid in enumerate(COMPETITIONS):
         league = held.get(cid) or {}
         if not _older(league.get("failed_at"), RETRY, now):
@@ -145,7 +187,10 @@ def plan(held, now):
         results += [(True, cid, n) for n, level in sorted(due.items()) if level == 0 and n not in (current, current + 1)]
         rest += [(abs(n - current), order, cid, n) for n in _unread(league) if n not in (current, current + 1)]
         routine += [(False, cid, n) for n, level in sorted(due.items()) if level == 1]
-    return first + results + [(False, cid, n) for _, _, cid, n in sorted(rest)] + routine
+    for cid in CUPS:
+        for urgent, number in _cup_due(held.get(cid) or {}, cid, now):
+            (results if urgent else cups).append((urgent, cid, number))
+    return first + results + cups + [(False, cid, n) for _, _, cid, n in sorted(rest)] + routine
 
 
 def fresh(store, league_id, now):
@@ -187,6 +232,24 @@ def decode_round(league_id, number, data):
     return matches, events
 
 
+def decode_cup(league_id, number, stage, data):
+    """As ``decode_round``, for a cup: a stage instead of a matchday. The source's score of a match that went on after 90
+    minutes includes extra time, so only the winner is kept, and after penalties not even that (the source has none)."""
+    matches, events = decode_round(league_id, number, data)
+    status = {"thesportsdb:%s" % row.get("idEvent"): str(row.get("strStatus") or "").upper() for row in rounds._payload_events(data)}
+    if not number:
+        pairs = [(match["home"]["id"], match["away"]["id"]) for match in matches]
+        matches = [match for match, (home, away) in zip(matches, pairs) if (away, home) in pairs]
+    for match in matches:
+        match.pop("matchday")
+        match["stage"] = stage
+        if status.get(match["id"]) in ("AET", "AP", "PEN"):
+            match.pop("score", None)
+            if match.get("result") == "draw" or status[match["id"]] != "AET":
+                match.pop("result", None)
+    return matches, events
+
+
 def _near(events, now):
     """What a viewer sees of these events: used to decide whether a pass is worth publishing."""
     return {event["id"]: (event["start_utc"], event.get("status_normalized"), event.get("venue"))
@@ -218,8 +281,10 @@ def _read(engine, held, now, stamp, limit):
         if not queue:
             break
         urgent, cid, number = queue[0]
-        league_id, label = COMPETITIONS[cid]
+        league_id, label = (CUPS.get(cid) or COMPETITIONS[cid])[:2]
         league = held[cid] = dict(held.get(cid) or {"rounds": {}})
+        if cid in CUPS and league.get("season") != _cup_season(now):
+            league.update(season=_cup_season(now), rounds={})            # last season's rounds are not this season's
         try:
             if store.usage().get(SOURCE, 0) >= limit - (KEEP_URGENT if urgent else KEEP_ROUTINE):
                 _say_limit(store, now, notes)                             # the rest of the day belongs to the collections
@@ -234,7 +299,8 @@ def _read(engine, held, now, stamp, limit):
                 address, decode = rounds._url("eventsnextleague.php", id=league_id), rounds.decode_pointer
             else:
                 address = rounds._url("eventsround.php", id=league_id, r=number, s=league["season"])
-                decode = partial(decode_round, league_id, number)
+                decode = (partial(decode_cup, league_id, number, STAGES[cid, number]) if cid in CUPS
+                          else partial(decode_round, league_id, number))
             answer = engine._request(SOURCE, {"url": address, "headers": {}, "decode": decode,
                                               "max_bytes": rounds.MAX_BYTES}, limit)
         except QuotaExhausted as exc:
@@ -265,7 +331,8 @@ def _read(engine, held, now, stamp, limit):
             league["rounds"] = dict(league["rounds"], **{str(number): dict(before, read=stamp)})
             continue
         league["rounds"] = dict(league["rounds"], **{str(number): {"read": stamp, "matches": matches}})
-        settle(league, now)
+        if cid not in CUPS:
+            settle(league, now)
         found.update((event["id"], event) for event in rounds.keep(events, now.date()))
     return found, calls, notes
 
@@ -292,13 +359,19 @@ def collect(engine, now=None):
     if ready:
         held["changed"] = False
     store.save_snapshot(STORE_KEY, held)
-    have = [held.get(cid) or {} for cid in COMPETITIONS]
+    have = [held.get(cid) or {} for cid in (*COMPETITIONS, *CUPS)]
     store.job(COUNTER, "partial" if notes else "ok", "%d calls; %d of %d leagues, %d rounds held, %d matches%s" % (
         calls, sum(bool(league.get("rounds")) for league in have), len(have), sum(len(league.get("rounds") or {}) for league in have),
         sum(len(entry["matches"]) for league in have for entry in (league.get("rounds") or {}).values()),
         "; " + "; ".join(notes[:2]) if notes else ""))
     engine._log_job(COUNTER)
     return ready
+
+
+def checked(store):
+    """{competition_id: when this league was last looked at}: with no match due, nothing newer could have been read."""
+    return {cid: league["pointer_at"] for cid, league in _held(store).items()
+            if cid in COMPETITIONS and isinstance(league, dict) and league.get("pointer_at")}
 
 
 # ---- publishing ------------------------------------------------------------------------------------------------------
@@ -309,11 +382,16 @@ def documents(store, conf, now=None, *, public, approved=()):
     if not active(conf) or (public and SOURCE not in approved):
         return []
     now, held, out = (now or datetime.now(timezone.utc)).astimezone(timezone.utc), _held(store), []
-    for cid, (_, label) in COMPETITIONS.items():
+    for cid, (_, label, *cup) in [*COMPETITIONS.items(), *CUPS.items()]:
         league = held.get(cid) or {}
         have = league.get("rounds") or {}
-        if (_older(league.get("pointer_at"), timedelta(days=season_fixtures.MAX_AGE_DAYS), now)
-                or not (have.get(str(league.get("current"))) or {}).get("matches")):
+        if cup:
+            read = max((entry["read"] for entry in have.values()), default=None)
+            if league.get("season") != _cup_season(now) or not any(entry["matches"] for entry in have.values()):
+                continue
+        else:
+            read = league.get("pointer_at") if (have.get(str(league.get("current"))) or {}).get("matches") else None
+        if _older(read, timedelta(days=season_fixtures.MAX_AGE_DAYS), now):
             continue
         by_id = {}
         for entry in sorted(have.values(), key=lambda entry: entry["read"]):
@@ -323,8 +401,8 @@ def documents(store, conf, now=None, *, public, approved=()):
                    for match in sorted(by_id.values(), key=lambda match: (match["start_utc"], match["id"]))]
         doc = {"schema": season_fixtures.SCHEMA, "competition_id": cid, "competition": label, "season": providers._season_label(league["season"]),
                "source": SOURCE, "observed_at": max(entry["read"] for entry in have.values()).replace("+00:00", "Z"),
-               "complete": not _unread(league), "matches": matches}
-        if all(str(number) in have for number in range(1, league["current"])):
+               "complete": not cup and not _unread(league), "matches": matches}
+        if not cup and all(str(number) in have for number in range(1, league["current"])):
             doc["clubs"] = season_fixtures.clubs(doc)
         out.append(doc)
     return out

@@ -268,9 +268,10 @@ class SeasonFixtureTests(Case):
             calls.append(url.rsplit("/", 2)[1])
             return json.dumps({"matches": self.ROWS}).encode()
         with patch.object(providers, "fetch", side_effect=fetch):
-            season_fixtures.collect(self.engine, self.store.config(), NOW)
+            with patch.object(season_fixtures, "DAILY_BUDGET", 8):
+                season_fixtures.collect(self.engine, self.store.config(), NOW)
             self.assertEqual(calls[:3], ["PL", "CL", "ELC"])
-            self.assertEqual(len(calls), season_fixtures.DAILY_BUDGET)
+            self.assertEqual(len(calls), 8)
             calls.clear()
             with patch.object(season_fixtures, "DAILY_BUDGET", 99):
                 season_fixtures.collect(self.engine, self.store.config(), NOW + timedelta(days=1))
