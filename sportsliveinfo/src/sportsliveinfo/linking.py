@@ -53,7 +53,8 @@ _ABBR = {"man": "manchester", "utd": "united", "spurs": "tottenham", "wolves": "
          "mailand": "milan", "rom": "roma", "neapel": "napoli", "naples": "napoli", "genua": "genoa", "barcelone": "barcelona",
          "toulonnais": "toulon", "lyonnais": "lyon", "psg": "paris saint germain",
         
-         "cymru": "wales", "rsa": "south africa", "eng": "england", "aus": "australia", "nzl": "new zealand", "ind": "india", "lloegr": "england", "rep": "republic", "ny": "new york"}
+         "cymru": "wales", "rsa": "south africa", "eng": "england", "aus": "australia", "nzl": "new zealand", "ind": "india", "lloegr": "england", "rep": "republic", "ny": "new york",
+         "usa": "united states", "gbr": "great britain"}
 # Alias expansion is deliberately exact and small. Feed-provided short names are
 # also considered below; arbitrary fuzzy/substring team matching is not safe.
 _TEAM_ALIASES = {
@@ -2140,6 +2141,8 @@ _WEAK_WORDS = frozenset("club united city town real sporting athletic atletico r
 def _broadcast_country(canonical_id):
     """Two-letter country a channel id broadcasts to, "" when unsure. A dictionary id's feed can be another country's
     ("beINSports3.qa@Australia" is Australia's channel); a feed that is neither a country nor a picture quality is unsure."""
+    if _COUNTRY_FEED.search(str(canonical_id or "")):
+        return channel_market(canonical_id)          # "DAZN1.uk@Germany": a brand registered in the UK, a German channel
     base, _, feed_name = str(canonical_id or "").partition("@")
     market, feed_name = channel_market(base), taxonomy.norm(feed_name)
     if not feed_name or market == "gb" or feed_name in ("sd", "hd", "fhd", "uhd", "4k"):
@@ -2281,12 +2284,31 @@ _CRICKET_CODES = {"RSA": "South Africa", "ENG": "England", "AUS": "Australia", "
                   "SCO": "Scotland", "SL": "Sri Lanka", "WI": "West Indies"}
 
 
+# "Night 2 USA v KAZ" (New Zealand's guides, team tennis): read only when both sides are codes written in capitals.
+_NATION_CODES = {"ARG": "Argentina", "AUS": "Australia", "BEL": "Belgium", "CAN": "Canada", "CRO": "Croatia", "CZE": "Czechia",
+                 "DEN": "Denmark", "ESP": "Spain", "FRA": "France", "GBR": "Great Britain", "GER": "Germany", "GRC": "Greece",
+                 "GRE": "Greece", "HUN": "Hungary", "ITA": "Italy", "KAZ": "Kazakhstan", "NED": "Netherlands", "NOR": "Norway",
+                 "POL": "Poland", "SRB": "Serbia", "SUI": "Switzerland", "USA": "United States"}
+_DAY_PREFIX = re.compile(r"^\s*(?:day|night)\s+\d{1,2}\s+(?=[A-Z]{3}$)", re.I)
+
+
 # "D2 Night Session Italy v Denmark 2027": the day, the session and the year are not part of a side's name.
 _SESSION_PREFIX = re.compile(r"^\s*(?:d(?:ay\s*)?\d{1,2}\s+)?(?:day|night|morning|afternoon|evening)\s+session\s*[:-]?\s+(?=\S)", re.I)
 _YEAR_SUFFIX = re.compile(r"(?<=\w)\s+20[2-9]\d\s*$")
 # A round or a session in the place of a side ("Viertelfinale - Session 1") means the listing names no teams.
 _NOT_A_SIDE = re.compile(r"^(?:(?:achtel|viertel|halb)?finals?e?|(?:quarter|semi)[ -]?finals?|(?:day|night|morning|afternoon|evening)? ?session|"
                          r"round|runde|tag|day|last \d+)(?: ?\d+)?$", re.I)
+
+
+# A listing without sides: "United Cup Tennis \u00b7 D6 Day Session Quarter Finals 2027 - 2", and a guide's own genre list
+# ("Tennis,Sports") in the place of a subtitle.
+_SESSION_IN_TITLE = re.compile(r"\s*\u00b7\s*d(?:ay\s*)?\d{1,2}\s+(?:day|night|morning|afternoon|evening)\s+session\b\s*(.*?)"
+                               r"\s*(?:\b20[2-9]\d)?(?:\s+-\s+\d+)?\s*$", re.I)
+
+
+def _is_genre_list(text):
+    parts = [taxonomy.norm(part) for part in str(text).split(",")]
+    return len(parts) > 1 and all(part and set(part.split()) <= _GENERIC_CORE for part in parts)
 
 
 _SPORT_LABEL = re.compile(r"\s*:\s*(?:fu(?:ss|\u00df)ball|eishockey|handball|basketball|volleyball)\s*$", re.I)
@@ -2332,10 +2354,14 @@ def _guide_listing(raw_title, raw_subtitle, sport=None):
                     continue
                 home, away = _SESSION_PREFIX.sub("", home), _YEAR_SUFFIX.sub("", away)
                 home, away = (re.sub(r"^#\d{1,2}\s+(?=\S)", "", side) for side in (home, away))     # a college ranking
+                if sport == "tennis" and _DAY_PREFIX.sub("", home) in _NATION_CODES and away in _NATION_CODES:
+                    home, away = _NATION_CODES[_DAY_PREFIX.sub("", home)], _NATION_CODES[away]
                 if sport == "cricket":                     # "England 2nd Test Day 4": the match day is not part of the name
                     away = _CRICKET_DAY.sub("", away).strip() or away
                     home, away = _CRICKET_CODES.get(home, home), _CRICKET_CODES.get(away, away)
                 return "%s v %s" % (home, away), competition[:120], [home[:80], away[:80]]
+    title = _SESSION_IN_TITLE.sub(lambda m: " \u00b7 " + m[1] if m[1] else "", title)
+    subtitle = "" if title and _is_genre_list(subtitle) else subtitle
     core = set(taxonomy.norm(title).split()) - _GENERIC_CORE
     if subtitle and not core:                         # "Live Tennis" + "ATP Finals Day 1"
         return subtitle[:120], title[:120], []
@@ -2516,9 +2542,13 @@ def _guide_live_events(by_start, programme_starts, matched_rows, now, timed=()):
         # and its title would be shown as it is on an English screen.
         if not participants and any(c.isalpha() and not unicodedata.name(c, "").startswith("LATIN") for c in title):
             continue
-        digest = hashlib.sha1(("%s|%s|%s" % (key[0], taxonomy.norm(title), start.isoformat())).encode()).hexdigest()[:16]
         guides = sorted({source for c in candidates for source in c["epg_sources"]})
         feed_event = _feed_event_for(key, start, timed)
+        if participants and not feed_event:
+            # One match, two countries' guides: the owner's channels say when it begins here ("Day 3 GER v SUI" from 01:50
+            # in New Zealand, from 05:00 on Sky Sports).
+            start = min((m[1][0] for m in members if channel_market(m[1][5]) in HOME_MARKETS), default=start)
+        digest = hashlib.sha1(("%s|%s|%s" % (key[0], taxonomy.norm(title), start.isoformat())).encode()).hexdigest()[:16]
         if owners:
             if not feed_event or feed_event["id"] not in owners:
                 continue
@@ -2542,7 +2572,35 @@ def _guide_live_events(by_start, programme_starts, matched_rows, now, timed=()):
             "epg_sources": guides, "fixture_confidence": "guide_listed", "corroboration": len(guides),
             "broadcast_verified": False, "broadcast_status": "guide_listed", "broadcast_candidates": candidates,
         })
-    return events
+    return _one_per_id(events)
+
+
+def _one_per_id(events):
+    """One entry per id. The id is the sport, the title and the start, so two groups with one id are the same entry, which
+    guides described in different words. Its channels are put together. Feed fixtures are joined by their own id elsewhere."""
+    out, held = [], {}
+    for event in events:
+        first = None if event["_feed_event_id"] else held.get(event["id"])
+        if first is None:
+            out.append(event)
+            if not event["_feed_event_id"]:
+                held[event["id"]] = event
+            continue
+        channels = {c["canonical_channel_id"]: c for c in first["broadcast_candidates"]}
+        for candidate in event["broadcast_candidates"]:
+            same = channels.get(candidate["canonical_channel_id"])
+            if same is None:
+                first["broadcast_candidates"].append(candidate)
+                continue
+            same["epg_sources"] = [*same["epg_sources"], *(s for s in candidate["epg_sources"] if s not in same["epg_sources"])]
+            same["epg_live_flag"] = same["epg_live_flag"] or candidate["epg_live_flag"]
+            same["programme_start_utc"] = min(same["programme_start_utc"], candidate["programme_start_utc"])
+            same["programme_end_utc"] = max(same["programme_end_utc"], candidate["programme_end_utc"])
+        first["broadcast_candidates"] = rank_candidates(first["broadcast_candidates"])
+        first["epg_sources"] = sorted({*first["epg_sources"], *event["epg_sources"]})
+        first["corroboration"] = len(first["epg_sources"])
+        first["end_utc"] = max(first["end_utc"], event["end_utc"])
+    return out
 
 
 # Team sports: a listing that names its league but no teams ("NBA Basketball", "NHL Hockey") adds nothing beside that league's

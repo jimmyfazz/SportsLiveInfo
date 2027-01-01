@@ -1,6 +1,8 @@
 # Current implementation and verification status
 
-**1 January 2027 · 0.3.68 on `main`; the version bump deploys it.** Recordings, rolling overseas racing blocks and session names are no longer matches, and a club channel's own guide may confirm its match (contract 4.0d, a change for the TV app). Measured on 67 guides of 31 December: no event lost a channel, four gained one, and 56 fewer guide entries. Not checked on a TV.
+**1 January 2027 · 0.3.69 on `main`; the version bump deploys it.** An entry known only from TV guides appears once with all its channels, "USA" and "United States" are one team, and a brand's foreign channel (`DAZN1.uk@Germany`) is confirmed in its own country. Measured on 67 guides of 31 December: no event lost a channel, entries with the same title and start fell from 32 to none. Not checked on a TV.
+
+**1 January 2027 · 0.3.68 installed at 16:01; its first collection (17:00) was checked in both feeds.** Recordings, rolling overseas racing blocks and session names are no longer matches, and a club channel's own guide may confirm its match (contract 4.0d, a change for the TV app). Measured on 67 guides of 31 December: no event lost a channel, four gained one, and 56 fewer guide entries. Not checked on a TV.
 
 **1 January 2027 · 0.3.67 installed at 15:00; its tables and cups were in the private feed at 15:19.** Seven calculated league tables, the FA Cup and EFL Cup from the third round, late results read sooner, badges on guide-only football matches, and the Irish label beside a British programme on the same channel. Not checked on a TV.
 

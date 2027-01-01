@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.69 — Each guide listing once, and the right country
+
+No new source, and nothing the TV apps must change.
+
+- **One entry.** An event known only from TV guides appears once, with all its channels, when guides describe it in different words. Two entries could share one id before. "USA" and "United States" are the same team, and codes such as "GER v SUI" are read in tennis when both sides are codes.
+- **Start time.** When such a match is in several countries' guides, a British channel's time is the one shown.
+- **Plain titles.** "D6 Day Session Quarter Finals 2027 - 2: Tennis,Sports" is "Quarter Finals".
+- **Country.** DAZN's German, Portuguese and Spanish channels are no longer said to be confirmed in the United Kingdom.
+
 ## 0.3.68 — No recordings, racing blocks or session names as matches
 
 No new source.
