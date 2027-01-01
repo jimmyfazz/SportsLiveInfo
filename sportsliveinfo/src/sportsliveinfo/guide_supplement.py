@@ -38,6 +38,7 @@ SCHEMA = "sli.guide-supplement/1"
 KIND = "guide_supplement"
 SNAPSHOT = "guide-supplement:"
 REPORT = "guide-supplement"
+ADULT = "ADULT"                             # the one file that is no country's (``adult_guide``)
 WINDOW = timedelta(hours=48)
 KEEP_TEXT = timedelta(hours=72)             # a guide that is unchanged upstream is not read again for up to a day
 MAX_BYTES = 4_000_000
@@ -67,6 +68,10 @@ TERMS = ("epgshare_", "iptv_epg_", "farleyflex", "uk_freeview", "mjh_", "m3upt_"
 
 def enabled(conf):
     return conf.get("publish_guide_supplement", True) is True and bool((conf.get("private_feed") or {}).get("enabled"))
+
+
+def adult_enabled(conf):
+    return enabled(conf) and conf.get("publish_adult_guide", True) is True
 
 
 def withheld(source_id):
@@ -680,7 +685,7 @@ def agreement(one, other):
 AGREES = 0.8
 
 
-def choose(candidates):
+def choose(candidates, agree=agreement):
     """The candidate with the most programmes among those that agree: ``(candidate or None, reason)``.
 
     ``candidates``: dicts with ``rows``, ``family`` and ``source``. Guides of one publisher count once in a vote."""
@@ -688,7 +693,7 @@ def choose(candidates):
     groups = []
     for candidate in best_first:
         for group in groups:
-            value = agreement(group[0]["rows"], candidate["rows"])
+            value = agree(group[0]["rows"], candidate["rows"])
             if value is None or value >= AGREES:
                 group.append(candidate)
                 break
@@ -783,10 +788,11 @@ def source_names(names_enabled):
     return use, left
 
 
-def build(guide_names, load, now, *, document=None, aliases=None, rows=()):
+def build(guide_names, load, now, *, document=None, aliases=None, rows=(), also=None):
     """``({market: (bytes, document)}, report)``. ``load(name)`` returns one stored guide; one is held at a time.
 
-    ``rows``: published service rows (``channels.services``), whose names are accepted spellings as well."""
+    ``rows``: published service rows (``channels.services``), whose names are accepted spellings as well.
+    ``also(name, guide)`` is called with each guide while it is held; it changes nothing here."""
     start, end = now.replace(microsecond=0), now.replace(microsecond=0) + WINDOW
     names = Names(document, aliases)
     use, left = source_names(guide_names)
@@ -794,6 +800,8 @@ def build(guide_names, load, now, *, document=None, aliases=None, rows=()):
     report = {"guides": {}, "left_out": left, "markets": {}}
     for source_id in use:
         guide = load(source_id) or {}
+        if also:
+            also(source_id, guide)
         channels = {}
         for channel_id, name in (guide.get("channels") or {}).items():
             name = on_screen(name, COUNTRY_BY_SOURCE.get(source_id))
@@ -1006,17 +1014,26 @@ def save(store, files, report, now):
     return result
 
 
-def refresh(store, conf, guide_names, now, *, document=None, aliases=None, rows=()):
-    """Build and keep the files after a collection. Never raises: the sports feed does not depend on it."""
+def refresh(store, conf, guide_names, now, *, document=None, aliases=None, rows=(), adult=None):
+    """Build and keep the files after a collection. Never raises: the sports feed does not depend on it.
+
+    ``adult``: an ``adult_guide.Reader``, or None."""
     if not enabled(conf):
         return None
     try:
         files, report = build(guide_names, lambda name: (store.snapshot("epg:" + name) or {}).get("data"), now,
-                              document=document, aliases=aliases, rows=rows)
+                              document=document, aliases=aliases, rows=rows, also=adult.read if adult else None)
+        countries, channels = len(files), sum(row.get("channels", 0) for row in report["markets"].values())
+        made = adult.file({pair.partition(" (")[0] for pair in report["doubtful"]}) if adult else None
+        if made:
+            files[ADULT], report["markets"][ADULT] = made[:2], made[2]
         result = save(store, files, report, now)
         store.job(REPORT, "ok", "%d channels in %d countries; %d files new, %d unchanged, %d waiting (at most %d a day each)" % (
-            sum(row.get("channels", 0) for row in report["markets"].values()), len(files), result["new"], result["unchanged"],
+            channels, countries, result["new"], result["unchanged"],
             result["waiting"], MAX_VERSIONS))
+        if adult:
+            store.job("adult-guide", "failed" if adult.failed else "ok", "%d stations, %d programmes%s" % (
+                made[2]["channels"] if made else 0, made[2]["programmes"] if made else 0, "" if made else "; the last file stays"))
         return report
     except Exception as exc:
         LOGGER.exception("Guide listings for the TVs were not refreshed")
@@ -1030,6 +1047,8 @@ def assets(store, conf, now):
         return []
     out = []
     for market in sorted((store.snapshot(REPORT) or {}).get("data", {}).get("markets") or {}):
+        if market == ADULT and not adult_enabled(conf):
+            continue
         kept = (store.snapshot(SNAPSHOT + market) or {}).get("data") or {}
         if kept.get("json") and str(kept.get("to_utc") or "") > _stamp(now):
             out.append((market, kept["json"].encode("utf-8"), int(kept.get("records") or 0)))

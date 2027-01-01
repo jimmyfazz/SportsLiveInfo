@@ -137,6 +137,8 @@ Terms read on 1 January 2027. "Nothing found" is not permission. A guide that is
 | farleyflex, dobleM | Nothing found | Yes |
 | i.mjh.nz, the French and Arabic grab, iptv-epg.org | No terms to read at the data address | Yes, except iptv-epg.org Spain and France. The Pluto TV, Samsung TV Plus, Plex and Roku files are left out: they list the platform's own channels |
 
+The file of adult stations (`guide_supplement:ADULT`, since 0.3.71) uses the same guides under the same owner decision: private family use, not a licence. No source was added for it. Its own switch is `publish_adult_guide`.
+
 Kill switch: "Fill gaps in the TVs' guide" on Scheduler (`publish_guide_supplement`), or the private feed's own switch.
 
 ---

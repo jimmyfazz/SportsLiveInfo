@@ -638,8 +638,10 @@ def _sig(key):
     return identity, tokens
 
 
-def refresh(store, *, now=None, fetch=None, regions=()):
-    """Fetch (conditionally, at most daily) and rebuild the dictionary snapshot. Returns a status string."""
+def refresh(store, *, now=None, fetch=None, regions=(), also=None):
+    """Fetch (conditionally, at most daily) and rebuild the dictionary snapshot. Returns a status string.
+
+    ``also``: (snapshot, function of the channels file) for a second, private extract of the same download."""
     regions = sorted(regions or ())
     fetch = fetch or providers.fetch
     now = now or datetime.now(timezone.utc)
@@ -648,6 +650,8 @@ def refresh(store, *, now=None, fetch=None, regions=()):
     kept = previous                           # last good document, kept whenever a rebuild fails
     if previous and meta.get("regions", []) != regions:
         previous, meta = None, {}             # scope changed: rebuild from full downloads now
+    if previous and also and not store.snapshot(also[0]):
+        previous = None                       # never made yet: needs the full files once
     if previous and meta.get("checked_at"):
         try:
             if now - datetime.fromisoformat(meta["checked_at"]) < REFRESH_EVERY:
@@ -686,4 +690,6 @@ def refresh(store, *, now=None, fetch=None, regions=()):
                  "channels": len(document["channels"]),
                  "feeds": sum(len(c.get("feeds", [])) for c in document["channels"])},
     })
+    if also:
+        store.save_snapshot(also[0], also[1](bodies["channels"]))
     return "updated"

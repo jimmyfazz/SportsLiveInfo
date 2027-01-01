@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import combat, coverage, dictionary, feed, guide_supplement, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, racing, rounds, season_fixtures, season_rounds, selfcheck, spellings, standings, taxonomy, teams
+from . import adult_guide, combat, coverage, dictionary, feed, guide_supplement, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, racing, rounds, season_fixtures, season_rounds, selfcheck, spellings, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -546,9 +546,10 @@ class Engine:
             return
         document = ((self.store.snapshot("channel-dictionary") or {}).get("data") or {}).get("document")
         guide_map = (self.store.snapshot("guide-map") or {}).get("data") or {}
+        now = datetime.now(timezone.utc)
         guide_supplement.refresh(self.store, conf, [n for n, on in conf["epg"].items() if on and n in providers.EPG],
-                                 datetime.now(timezone.utc), document=document, aliases=guide_map.get("service_aliases"),
-                                 rows=feed.service_spellings(self.store, conf))
+                                 now, document=document, aliases=guide_map.get("service_aliases"),
+                                 rows=feed.service_spellings(self.store, conf), adult=adult_guide.reader(self.store, conf, now, document))
 
     def _collect_standings(self, conf):
         """League tables (optional ``standings`` asset): own budgets and reserves, never fails a collection."""
@@ -1463,7 +1464,8 @@ class Engine:
         try:
             switches = self.store.config().get("dictionary", {})
             regions = [key for key in dictionary.REGIONS if switches.get(key)]
-            status = dictionary.refresh(self.store, regions=regions)
+            status = dictionary.refresh(self.store, regions=regions, also=(adult_guide.DIRECTORY, adult_guide.directory)
+                                        if guide_supplement.adult_enabled(self.store.config()) else None)
             if status != "fresh":
                 meta = (self.store.snapshot("channel-dictionary") or {}).get("data", {}).get("meta", {})
                 scope = " + ".join(["UK and Europe"] + [dictionary.REGIONS[k][0] for k in meta.get("regions", [])])

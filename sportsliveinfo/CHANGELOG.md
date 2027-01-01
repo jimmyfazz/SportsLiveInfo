@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.71 — A guide file for adult sections
+
+No new source. The public feed and the countries' guide files are unchanged.
+
+- **Adult stations.** The private feed gets one more optional guide file, `guide_supplement:ADULT`, which the TVs use only in their adult sections (contract 4.11). Stations are found by exact name or database id in the guides already collected, in any country's. Left out: names two stations could claim, guides that disagree on the hours, and a "schedule" of one repeated title. Switch: Scheduler, "Also make a guide file of adult stations". It needs the channel database; after the update that is downloaded once more in full.
+- **Numbers only.** The page shows how many stations and programmes there are, never a title.
+
 ## 0.3.70 — Guide files for the TVs, and more channel names
 
 No new source. The public feed has no programme listings, as before.
