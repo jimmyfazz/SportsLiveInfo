@@ -93,7 +93,7 @@ NICKNAMES = {
 # stored under keys made from that table.
 CLUB_FORMS = (
     # England and Scotland: the abbreviations British listings use ("EFL: Bristol R v Walsall", "Notts v Cambridge U").
-    ("accrington stanley", "accrington st"), ("bristol rovers", "bristol r"), ("bristol city", "bristol c"),
+    ("accrington stanley", "accrington st", "acc stanley"), ("bristol rovers", "bristol r"), ("bristol city", "bristol c"),
     ("cambridge united", "cambridge u"), ("notts county", "notts co", "notts c", "notts"), ("oxford united", "oxford u"),
     ("peterborough united", "peterborough u"), ("sheffield united", "sheff u", "sheffield u"),
     ("sheffield wednesday", "sheff w", "sheffield w"), ("dundee united", "dundee u"), ("preston north end", "preston ne"),
@@ -117,7 +117,7 @@ CLUB_FORMS = (
 
 # A programme with one of these words is a different match or not live, unless the fixture's own names contain it.
 EXCLUDE = ("women", "womens", "ladies", "wfc", "u18", "u19", "u20", "u21", "u23", "under 21", "under 18", "youth",
-           "academy", "reserves", "legends", "highlights", "replay", "repeat", "classic", "rewind", "preview", "review",
+           "academy", "reserves", "legends", "highlights", "replay", "repeat", "recorded", "classic", "rewind", "preview", "review",
            "build up", "countdown", "goal rush", "radio", "commentary", "wsl", "jong", "u16", "u17", "futsal", "esports", "pl2")
 _WOMEN = re.compile(r"\b(?:women|womens|ladies|wfc|wsl)\b")
 _TWO_WORD_NICKNAMES = ("maple leafs", "red wings", "blue jackets", "golden knights", "trail blazers", "red sox", "white sox",

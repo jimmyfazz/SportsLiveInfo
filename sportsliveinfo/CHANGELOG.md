@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.68 — No recordings, racing blocks or session names as matches
+
+No new source.
+
+- **Recordings.** A programme marked "(Recorded)" is no longer offered as the live match, by SportsLiveInfo or by the TV apps, which get the word with each match.
+- **Racing blocks.** Overseas channels' rolling programmes that name no meeting ("Sky Racing 1 Early Morning", "Race Day Sunday") are no longer events. Named meetings and the British and Irish channels stay.
+- **Plain titles.** "D2 Day Session France v Great Britain 2027" is "France v Great Britain", a round or a session is never a team, and a tie listed once by its name and once by its tournament is one event.
+- **Clubs.** "Acc Stanley" is Accrington Stanley. Racing Santander is a football club, not a race meeting, and two sides called "Athletic Club" are recognised as the same, so Premier Sports 1 is found for their match.
+- **For the TV apps, optional.** A club channel whose own guide names its club and the opponent may be confirmed for that match (contract 4.0d).
+
 ## 0.3.67 — Seven more league tables, and the cups
 
 No new source, and nothing the TV apps must change.
