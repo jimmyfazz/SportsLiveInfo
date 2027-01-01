@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import combat, coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, rounds, season_fixtures, season_rounds, selfcheck, spellings, standings, taxonomy, teams
+from . import combat, coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, racing, rounds, season_fixtures, season_rounds, selfcheck, spellings, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -1685,6 +1685,7 @@ class Engine:
             if event["id"] in gaps:
                 event["broadcast_gap"] = gaps[event["id"]]
             combat.time_from_guide(event)             # after ``reuse``: the public copy keeps its date only
+            racing.time_from_guide(event)
         for event in eligible_public:
             key = reuse.get(event["id"]) or "public:" + event["id"]
             status, candidates = links.get(key, ("none", []))
@@ -1694,6 +1695,7 @@ class Engine:
             if key in gaps:
                 event["broadcast_gap"] = gaps[key]
         eligible = [event for event in eligible if not linking.replaced_by_sessions(event, guide_listed)]
+        held = {taxonomy.classify(event).get("competition_id") for event in eligible if len(event.get("participants") or []) == 2}
         # Live sport listed in the guides that no event source has: private, never published.
         for event in guide_listed:
             try:
@@ -1701,7 +1703,10 @@ class Engine:
             except (ValueError, KeyError, TypeError):
                 continue
             if london_today <= local_day <= london_today + timedelta(days=7):
-                eligible.append(taxonomy.classify(event))
+                event = taxonomy.classify(event)
+                if linking.general_listing(event, held):
+                    event["general_listing"] = True
+                eligible.append(event)
         self._measure_source_contribution(eligible, sources, guides)
         today = linking.build_today(eligible, now, use_saved_candidates=True)
         generated_at = now.isoformat(timespec="seconds")

@@ -97,7 +97,8 @@ def findings(store, conf, now):
 
     latest = {}
     for row in store.recent_jobs(400):
-        if not row["state"].startswith("test_"):
+        # "deferred": a retry that was put off by a source's daily limit. It read nothing, so the failure before it stands.
+        if not row["state"].startswith("test_") and row["state"] != "deferred":
             latest.setdefault(row["provider"], row)
     for name, on in sports.items():
         row = latest.get(name)

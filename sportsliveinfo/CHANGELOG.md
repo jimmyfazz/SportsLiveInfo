@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.66 — A tidier main list, and channels for British racing
+
+No new source, and nothing the TV apps must change.
+
+- **Main list.** Guide entries that only name a league ("NBA Basketball", "NHL Hockey") move to the secondary list while that league's own matches are listed. So do the rolling programmes of overseas racing channels. Darts, skiing, tennis days and RedZone stay.
+- **British racing.** Meetings had a date and a course, but no channel or time. Racing TV, Sky Sports Racing and ITV name the day's courses in their guide descriptions: only the course names are read, never kept as text. Afternoon meetings also get the time coverage starts (private feed).
+- **More matches recognised.** Club names German, Welsh and French guides use ("FC Venedig", "Bae Colwyn", "LOU Rugby"), and three more ways of writing a fixture.
+- **Right country.** "DAZN3.uk@Spain" is a Spanish channel, no longer counted as UK television. Premier Sports 1 on a Saturday 3 pm Premier League match is marked as the Irish service.
+- **Honest self-check.** A guide retry put off by a daily limit is no longer reported as repaired.
+- **Two dead guides off.** XMLTV France and Kayo stopped updating in December; other guides cover both countries. Switched off once; ticked again in Sources, they stay on.
+
 ## 0.3.65 — One listing per game, and the missing grounds
 
 No new source, and nothing the TV apps must change.
