@@ -168,6 +168,8 @@ def tennis_lapsed(event, at):
 
 def event_tier(event):
     """'core' or 'extra' (contract sli/1.6 §3)."""
+    if event.get("general_listing"):
+        return "extra"             # "NBA Basketball" beside the NBA's own matches (linking.general_listing)
     if event.get("origin") == "guide_listing":
         return "core"              # private feed: live sport the owner's guides list on a recognised channel
     if event.get("sport") == "tennis":
@@ -920,6 +922,9 @@ def _broadcast_links(event, private=False, policy=None):
                          and linking.link_binds(event, candidate, rule is not None, policy.binds_rule))
         if blackout and link["canonical_channel_id"].startswith(hints.IRISH_FEED_CHANNELS):
             link["binds"] = False       # the Irish service of a channel with a UK id (hints.uk_blackout)
+            link["home_market"] = False
+            if linking.confirmed_in(event, candidate, policy.clashes):
+                link["confirmed_in"] = "IE"
         else:
             country = linking.confirmed_in(event, candidate, policy.clashes)
             if country:

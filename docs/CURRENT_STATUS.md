@@ -1,6 +1,8 @@
 # Current implementation and verification status
 
-**30 December 2026 · 0.3.65 prepared (`claude/sli-one-listing`); merging the version bump deploys it.** Games listed twice under short and full club names are joined (10 pairs in the feed of 29 December, nothing else), and the Primeira Liga and A-League rounds reach installs that had saved their list of competitions. Not yet seen: the grounds in the live feed.
+**1 January 2027 · 0.3.66 prepared (`claude/sli-tidy-and-racing`); merging the version bump deploys it.** General guide entries leave the main list, British race meetings get their channels, more fixture spellings, overseas and Irish channels are labelled by country, and a postponed guide retry is not called a repair. Measured on 67 guides of 31 December: 183 events with a channel instead of 167, none lost one, and 287 general entries moved. Not yet seen: its first collection, and a TV.
+
+**30 December 2026 · 0.3.65 installed (00:45); its collections published both feeds and the missing grounds arrived.** Games listed twice under short and full club names are joined (10 pairs in the feed of 29 December, nothing else), and the Primeira Liga and A-League rounds reach installs that had saved their list of competitions.
 
 **29 December 2026 · 0.3.64 installed (11:22); its first collection (12:00) published both feeds.** Its grounds for Portugal and Australia did not arrive; see 0.3.65. Team channels of the American leagues, EFL and Scottish club channels as the TV writes them, grounds for Portugal and Australia, and room in the channel dictionary. Simulated on a private channel list with the TV's own rules: 144 EFL, 12 Scottish, 78 NFL and 63 NHL channels find their team's next match (none did); baseball starts in spring. Not yet seen on a TV.
 

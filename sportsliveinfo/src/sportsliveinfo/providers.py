@@ -14,7 +14,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 
-from . import combat, taxonomy
+from . import combat, racing, taxonomy
+from .guide import COUNTRY_BY_SOURCE
 
 # Sources whose terms have not been verified for public republication are LOCAL ONLY.
 # Every EPG source is disabled by default; URLs marked "verify" must pass the
@@ -788,6 +789,12 @@ def _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels):
                         full = _DSTV_MATCH.match((node.findtext("desc") or "").strip())
                         if full:
                             subtitle, live = full.group(1), live or bool(full.group(2))
+                    if COUNTRY_BY_SOURCE.get(source) in racing.MARKETS and re.search(r"(?i)\brac(?:ing|e ?day)\b", title + " " + subtitle):
+                        # Racing channels name the day's courses only in the description. The course names are all that is read.
+                        courses = racing.courses_named(title, subtitle, node.findtext("desc") or "")
+                        if courses:
+                            named = ", ".join(course.title() for course in courses)
+                            subtitle, live = (subtitle + ": " + named if subtitle else named), True
                     programmes.append({
                         "channel_id": node.get("channel", "")[:180],
                         "start_utc": start, "end_utc": end,
