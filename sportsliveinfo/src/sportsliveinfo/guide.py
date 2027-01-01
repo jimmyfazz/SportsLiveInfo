@@ -84,6 +84,12 @@ SERVICES = {
         "rmc sport 1": "fr.rmc.sport.1", "rmc sport 2": "fr.rmc.sport.2",
         "eurosport 1": "fr.eurosport.1", "eurosport 2": "fr.eurosport.2",
         "l'equipe": "fr.lequipe", "l equipe": "fr.lequipe", "lequipe": "fr.lequipe",
+        # French versions the channel database has only under another country, another language or not at all.
+        "euronews": "fr.euronews", "euronews french": "fr.euronews", "euronews francais": "fr.euronews",
+        "i24news": "fr.i24news", "i24 news": "fr.i24news", "i24news french": "fr.i24news", "i24news francais": "fr.i24news",
+        "cartoonito": "fr.cartoonito", "cartoon network": "fr.cartoon.network", "e!": "fr.e", "e! entertainment": "fr.e",
+        "stingray classica": "fr.stingray.classica", "stingray djazz": "fr.stingray.djazz", "djazz tv": "fr.stingray.djazz",
+        "france tv docs": "fr.francetv.docs",
     },
     "US": {
         "espn": "us.espn", "espn2": "us.espn2", "fs1": "us.fox.fs1", "nfl network": "us.nfl.network",
@@ -311,6 +317,15 @@ DECORATION = re.compile(r"\s*[\[(](?:vip|sd|hd|fhd|uhd|4k|uhd/4k|4k/uhd|hdr|hevc
 # Provider annotations that never change the service. Exact forms only: a bracketed market
 # code or a city in brackets is market/location identity and must survive.
 ANNOTATION = re.compile(r"\s*\((?:uk|gb|x|d|m|from [^)]*|(?:live )?events? only|live event only)\)\s*", re.I)
+# Marks a playlist adds to a name that say nothing about which channel it is, and its own prefixes (upper case only, so that no
+# channel's name is touched). Published in ``channels.normalisation.name_marks``, so that a reader needs no update for a new one.
+NAME_MARKS = (r"[\[(]\s*(?:match[- ]time only|events?|sp\d{1,2}|iz|c\+fr|c\+pl|m\+)\s*[\])]",)
+NAME_PREFIXES = (r"^\s*TRK\s*[|:]?\s+(?=\S)", r"^\s*MG\s+[A-Z]{2}\s*:\s*", r"^\s*[A-Z]{2}-F\s*\|\s*", r"^\s*C\+(?:FR|PL)\s*[|:]\s*",
+                 r"^\s*IS\s*\|\s*")
+MARKET_PREFIXES = {"CA": (r"^\s*F\s*(?:\|\s*|\s)(?=\S)",)}         # "F " marks the French channels of Canadian lists
+_NAME_MARKS = re.compile("|".join(NAME_MARKS), re.I)
+_NAME_PREFIXES = re.compile("|".join(NAME_PREFIXES))
+_MARKET_PREFIXES = {market: re.compile("|".join(patterns)) for market, patterns in MARKET_PREFIXES.items()}
 IRISH_FEED = re.compile(r"\s*\((?:ie|roi)\)\s*", re.I)
 TRAILING_JUNK = re.compile(r"\s+(?:vip|backup|raw|50 ?fps|60 ?fps)$", re.I)
 QUALITY_SUFFIX = re.compile(r"\s+(?:hd|fhd|sd|sd\+|uhd|4k|4k ultra|ultra hd|uhd/4k|hdr|hevc|h265|h264|2160p|1080p|720p|vip|backup|raw|50 ?fps|60 ?fps)$", re.I)
@@ -365,6 +380,14 @@ def repair_text(text):
     return _EXPORT_JUNK.sub("", value)
 
 
+def without_marks(value, market=None):
+    """A provider's name without the marks and prefixes above; unchanged when nothing else would be left."""
+    new = _NAME_PREFIXES.sub("", _NAME_MARKS.sub(" ", value), count=1)
+    if market in _MARKET_PREFIXES:
+        new = _MARKET_PREFIXES[market].sub("", new, count=1)
+    return new if new.strip(" |:-") else value
+
+
 def _strip_leading_markers(value):
     for _ in range(4):
         new = _LEADING_MARKERS.sub("", value, count=1)
@@ -387,7 +410,7 @@ def normalized_name(name):
 
 @lru_cache(maxsize=200_000)     # pure; called hundreds of thousands of times per guide match
 def _normalized_name(name):
-    value = _strip_leading_markers(repair_text(html.unescape(str(name))))
+    value = _strip_leading_markers(without_marks(repair_text(html.unescape(str(name)))))
     value = _LANGUAGE_TAG.sub(" ", value)
     value = unicodedata.normalize("NFKD", value)
     value = "".join(ch for ch in value if not unicodedata.combining(ch))
@@ -476,7 +499,7 @@ def market_key(name, market):
     """
     market = str(market or "").upper()
     codes = BARE_MARKET_CODES.get(market, ())
-    value = repair_text(html.unescape(str(name)))
+    value = without_marks(repair_text(html.unescape(str(name))), market)
     for attempt in range(4):
         before = value
         match = re.match(r"^\s*([A-Z]{2,5}|Carib|Latin)\s+(?=\S)", value) if attempt == 0 else None

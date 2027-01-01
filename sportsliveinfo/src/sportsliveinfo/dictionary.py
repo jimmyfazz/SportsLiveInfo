@@ -122,7 +122,7 @@ ALIASES = {
         (r"^nat geo\b", "national geographic"), (r"^national geo channel$", "national geographic"),
         (r"^nick (?:jr|junior)$", "nickelodeon junior"), (r"^rmc sports\b", "rmc sport"),
         (r"^discovery inves$", "discovery investigation"), (r"^euro sport\b", "eurosport"),
-        (r"^beinsports?\b", "bein sports"), (r"\bxtra$", "extra"),
+        (r"^beinsports?\b", "bein sports"), (r"\bxtra$", "extra"), (r"^id$", "investigation discovery"),
     ],
     "FR": [
         (r"^hd1$", "tf1 series films"), (r"^automoto(?: tv)?$", "automoto la chaine"),
@@ -130,6 +130,24 @@ ALIASES = {
         (r"^lci - la chaine info$", "lci"), (r"^lcp public senat$", "lcp"),
         (r"^planete\+ aventure experience$", "planete+ aventure"), (r"^discovery$", "discovery channel"),
         (r"^canal\+ cinema$", "canal+ cinemas"),
+        # Renamed: Syfy (2026), Discovery Science to TLC and Nickelodeon Teen to Nicktoons. RTS 1 and 2 are Swiss.
+        (r"^syfy$", "scifi"), (r"^discovery science$", "tlc"), (r"^nickelodeon teen$", "nicktoons"),
+        (r"^rts un$", "rts 1"), (r"^rts deux$", "rts 2"), (r"^la chaine l'equipe$", "l'equipe"),
+        (r"^8 mont[ -]blanc$", "tv8 mont blanc"), (r"^melody tv$", "melody"), (r"^lucky jack(?: tv)?$", "lucky jack.tv"),
+        (r"^(?:via vosges|vosges television)$", "vosges tv"), (r"^tv rennes(?: 35)?$", "tvr"), (r"^top sante$", "top sante tv"),
+        (r"^planete\+ crime investigation$", "planete+ crime"),
+        (r"^france 3(?: -)? centre$", "france 3 centre-val de loire"), (r"^france 3(?: -)? languedoc$", "france 3 languedoc-roussillon"),
+        (r"^france 3(?: -)? pays de(?: la)? loire$", "france 3 pays de la loire"),
+        (r"^france 3(?: -)? (?:corse|(?:corse )?via stella)$", "france 3 corse via stella"),
+        (r"^france 3(?: -)? (?:nouvelle[ -]aquitaine|noa)$", "france 3 nouvelle-aquitaine et noa"),
+    ],
+    "IE": [(r"^discovery$", "discovery channel"), (r"^(alibi|dave|drama|eden|gold|yesterday)$", r"u and \1"),
+           (r"^sy ?fy$", "sky sci-fi")],
+    "AU": [(r"^discovery$", "discovery channel")], "NZ": [(r"^discovery$", "discovery channel")],
+    "ES": [
+        (r"^m\+ (?=laliga|liga|deportes|golf|estrenos|accion|clasicos|comedia|drama|cine)", "movistar "),
+        (r"^m\+ (vamos|documentales|indie|originales)$", r"\1 por movistar plus+"),
+        (r"^movistar plus$", "movistar plus+"), (r"^discovery$", "discovery channel"),
     ],
     "DE": [(r"^pro ?7\b", "prosieben"), (r"^kabel ?1\b", "kabel eins")],
     # Providers' own spellings of Now TV (Hong Kong): "Now HK PL 1", "NowHK Sports 688", "NowHK beIN 2".
@@ -141,7 +159,7 @@ ALIASES = {
     # Greek guide all 530 listings of Magenta Sport 1-9 equal those of Cosmote Sport 1-9 (24 Dec 2026).
     "BE": [(r"^(?:dazn|eleven) pro league (\d)(?: \(?(?:nl|fr)\)?)?$", r"dazn pro league \1"),
            (r"^(?:dazn|eleven) sports (\d)$", r"dazn \1"), (r"^voo ?sport world (\d)\b.*$", r"voosport world \1")],
-    "GR": [(r"^magenta sport (\d|highlights)$", r"cosmote sport \1")],
+    "GR": [(r"^magenta sport (\d|highlights)$", r"cosmote sport \1"), (r"^mega$", "mega channel"), (r"^alpha$", "alpha tv")],
     "NO": [(r"^(v sport \w+)(?: f?hd)? \(t\)$", r"\1"), (r"^eurosport n(?:orge)?(?: hd\+?)?$", "eurosport")],
     "IN": [(r"^sony ten (\d)\b", r"sony sports ten \1"), (r"\btamill$", "tamil")],
     "PK": [(r"^ten sports$", "ten sports pakistan")],
@@ -157,7 +175,10 @@ ALIASES = {
                (r"^(?:super ?sport|ss) laliga$", "ss la liga"), (r"^(?:super ?sport|ss) motorsports$", "ss motorsport"),
                (r"^(?:super ?sport|ss) maximo 1$", "ss maximo"),
                (r"^(?:super ?sports?|ss) (variety|ott) (\d)$", r"supersport \1 \2"), (r"^super ?sports? schools?$", "ss schools")],
-    "GB": [(r"^sky sports action ?/ ?nfl$", "sky sports action")],
+    "GB": [
+        (r"^discovery$", "discovery channel"), (r"^sky sports action ?/ ?nfl$", "sky sports action"),
+        # UKTV put "U&" in front of its names in 2024; playlists still use the short ones. SYFY became Sky Sci-Fi in 2022.
+        (r"^(alibi|dave|drama|eden|gold|yesterday)$", r"u and \1"), (r"^sy ?fy$", "sky sci-fi")],
     # Rebrands the database lists only under the new name (viju: 1 Mar 2023).
     "RU": [(r"^viasat (explore|history|nature)$", r"viju \1"), (r"^viasat sport$", "viju+ sport")],
 }

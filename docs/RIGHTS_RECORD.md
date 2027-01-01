@@ -53,6 +53,12 @@ This clears the rights gate for private same-app use. The 11 December 2026 intak
 
 ---
 
+## Owner statement 1 January 2027 — guide listings on the owner's own TVs
+
+The owner decided that programme listings from the free guides SportsLiveInfo already reads may be put in the **private** feed, for private family use on the owner's own TVs, to fill gaps in their guide. This is the owner's decision. It is **not a licence** from any publisher or broadcaster, and it does not allow public republication. Guides whose terms forbid passing listings on are left out (§4a).
+
+---
+
 ## Legend
 
 - **Public feed**: world-readable `LiveSports-EPG` (`sli/1.x`). Events reach it only from sources in `publication_approvals`.
@@ -114,7 +120,24 @@ Not implemented, so not published: SportsAPI, SportAPI.ai, Boxerbook (repo: "per
 
 | Source | What we publish | Publication channel | Recorded permission | Terms URL (in repo) | Date checked | Owner action needed | Kill-switch location |
 |---|---|---|---|---|---|---|---|
-| EPG programme rows (`providers.EPG`, 27 candidate guides across about 15 markets, all disabled by default) | **Programme text: not published.** Manifest says `epg_programmes: not_published`. Guide-listed events (`origin: guide_listing`) are built from programme text. | Public: **not published**. Private feed: guide-listed events (personal use). | NOT RECORDED. The repo's own notes: EPGTalk is "personal use only, no republishing without written permission" (FEED_CONTRACTS §6.1). Other guides are "rights unverified" (SOURCE_REGISTRY) | farleyflex: https://github.com/farleyflex/epg-guide (repo states GPLv3 code, not a licence for programme data) · Freeview-EPG (dp247): https://github.com/dp247/Freeview-EPG (personal-use reference) · Matt Huisman i.mjh.nz: data URL only, no terms in repo · EPG Share, EPGTalk, iptv-epg.org, XMLTV France: **none in repo** | Repo text 20 Nov 2026; terms NOT READ | Owner to decide the private-feed use for each guide. No public programme text without written permission. | EPG sources on Sources & API keys: each guide is off until ticked. Private feed toggle on Publishing. |
+| EPG programme rows (`providers.EPG`, 27 candidate guides across about 15 markets, all disabled by default) | **Programme text: not published.** Manifest says `epg_programmes: not_published`. Guide-listed events (`origin: guide_listing`) are built from programme text. | Public: **not published**. Private feed: guide-listed events (personal use) and, since 0.3.70, the guide files of §4a. | NOT RECORDED. The repo's own notes: EPGTalk is "personal use only, no republishing without written permission" (FEED_CONTRACTS §6.1). Other guides are "rights unverified" (SOURCE_REGISTRY) | farleyflex: https://github.com/farleyflex/epg-guide (repo states GPLv3 code, not a licence for programme data) · Freeview-EPG (dp247): https://github.com/dp247/Freeview-EPG (personal-use reference) · Matt Huisman i.mjh.nz: data URL only, no terms in repo · EPG Share, EPGTalk, iptv-epg.org, XMLTV France: **none in repo** | Repo text 20 Nov 2026; terms NOT READ | Owner to decide the private-feed use for each guide. No public programme text without written permission. | EPG sources on Sources & API keys: each guide is off until ticked. Private feed toggle on Publishing. |
+
+---
+
+### 4a. Guide files for the owner's TVs (private feed only, since 0.3.70)
+
+Terms read on 1 January 2027. "Nothing found" is not permission. A guide that is not listed here is not used.
+
+| Guide | What its publisher says | Used in the private files |
+|---|---|---|
+| EPGTalk (all files) | "Personal use is free"; republishing is not permitted without written permission | **No** |
+| EPG Share | Free EPG "for LEGAL use only"; nothing found on passing listings on | Yes, except Spain and France (unreliable times) |
+| Freeview-EPG (dp247) | GPLv3 code; describes personal use; nothing found against it | Yes |
+| M3UPT | MIT licence for its code; nothing about listings | Yes |
+| farleyflex, dobleM | Nothing found | Yes |
+| i.mjh.nz, the French and Arabic grab, iptv-epg.org | No terms to read at the data address | Yes, except iptv-epg.org Spain and France. The Pluto TV, Samsung TV Plus, Plex and Roku files are left out: they list the platform's own channels |
+
+Kill switch: "Fill gaps in the TVs' guide" on Scheduler (`publish_guide_supplement`), or the private feed's own switch.
 
 ---
 

@@ -542,6 +542,10 @@
     {
      "pattern": "\\bxtra$",
      "replacement": "extra"
+    },
+    {
+     "pattern": "^id$",
+     "replacement": "investigation discovery"
     }
    ],
    "FR": [
@@ -580,6 +584,122 @@
     {
      "pattern": "^canal\\+ cinema$",
      "replacement": "canal+ cinemas"
+    },
+    {
+     "pattern": "^syfy$",
+     "replacement": "scifi"
+    },
+    {
+     "pattern": "^discovery science$",
+     "replacement": "tlc"
+    },
+    {
+     "pattern": "^nickelodeon teen$",
+     "replacement": "nicktoons"
+    },
+    {
+     "pattern": "^rts un$",
+     "replacement": "rts 1"
+    },
+    {
+     "pattern": "^rts deux$",
+     "replacement": "rts 2"
+    },
+    {
+     "pattern": "^la chaine l'equipe$",
+     "replacement": "l'equipe"
+    },
+    {
+     "pattern": "^8 mont[ -]blanc$",
+     "replacement": "tv8 mont blanc"
+    },
+    {
+     "pattern": "^melody tv$",
+     "replacement": "melody"
+    },
+    {
+     "pattern": "^lucky jack(?: tv)?$",
+     "replacement": "lucky jack.tv"
+    },
+    {
+     "pattern": "^(?:via vosges|vosges television)$",
+     "replacement": "vosges tv"
+    },
+    {
+     "pattern": "^tv rennes(?: 35)?$",
+     "replacement": "tvr"
+    },
+    {
+     "pattern": "^top sante$",
+     "replacement": "top sante tv"
+    },
+    {
+     "pattern": "^planete\\+ crime investigation$",
+     "replacement": "planete+ crime"
+    },
+    {
+     "pattern": "^france 3(?: -)? centre$",
+     "replacement": "france 3 centre-val de loire"
+    },
+    {
+     "pattern": "^france 3(?: -)? languedoc$",
+     "replacement": "france 3 languedoc-roussillon"
+    },
+    {
+     "pattern": "^france 3(?: -)? pays de(?: la)? loire$",
+     "replacement": "france 3 pays de la loire"
+    },
+    {
+     "pattern": "^france 3(?: -)? (?:corse|(?:corse )?via stella)$",
+     "replacement": "france 3 corse via stella"
+    },
+    {
+     "pattern": "^france 3(?: -)? (?:nouvelle[ -]aquitaine|noa)$",
+     "replacement": "france 3 nouvelle-aquitaine et noa"
+    }
+   ],
+   "IE": [
+    {
+     "pattern": "^discovery$",
+     "replacement": "discovery channel"
+    },
+    {
+     "pattern": "^(alibi|dave|drama|eden|gold|yesterday)$",
+     "replacement": "u and \\1"
+    },
+    {
+     "pattern": "^sy ?fy$",
+     "replacement": "sky sci-fi"
+    }
+   ],
+   "AU": [
+    {
+     "pattern": "^discovery$",
+     "replacement": "discovery channel"
+    }
+   ],
+   "NZ": [
+    {
+     "pattern": "^discovery$",
+     "replacement": "discovery channel"
+    }
+   ],
+   "ES": [
+    {
+     "pattern": "^m\\+ (?=laliga|liga|deportes|golf|estrenos|accion|clasicos|comedia|drama|cine)",
+     "replacement": "movistar "
+    },
+    {
+     "pattern": "^m\\+ (vamos|documentales|indie|originales)$",
+     "replacement": "\\1 por movistar plus+"
+    },
+    {
+     "pattern": "^movistar plus$",
+     "replacement": "movistar plus+"
+    },
+    {
+     "pattern": "^discovery$",
+     "replacement": "discovery channel"
     }
    ],
    "DE": [
@@ -638,6 +758,14 @@
     {
      "pattern": "^magenta sport (\\d|highlights)$",
      "replacement": "cosmote sport \\1"
+    },
+    {
+     "pattern": "^mega$",
+     "replacement": "mega channel"
+    },
+    {
+     "pattern": "^alpha$",
+     "replacement": "alpha tv"
     }
    ],
    "NO": [
@@ -754,8 +882,20 @@
    ],
    "GB": [
     {
+     "pattern": "^discovery$",
+     "replacement": "discovery channel"
+    },
+    {
      "pattern": "^sky sports action ?/ ?nfl$",
      "replacement": "sky sports action"
+    },
+    {
+     "pattern": "^(alibi|dave|drama|eden|gold|yesterday)$",
+     "replacement": "u and \\1"
+    },
+    {
+     "pattern": "^sy ?fy$",
+     "replacement": "sky sci-fi"
     }
    ],
    "RU": [

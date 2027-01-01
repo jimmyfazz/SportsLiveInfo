@@ -712,6 +712,10 @@ def reconcile_cases():
     guide_map["guides"].append(RECONCILE_GUIDE)
     entries += [{"category": c, "name": n, "tvg_id": t} for c, n, t in RECONCILE_WITH_ID]
     now = datetime.fromisoformat(SLOT_NOW)
+    # Since 0.3.70: another country's id on this country's own channel; and the marks of channels.normalisation.name_marks.
+    entries += [{"category": "MY | Sports", "name": "MY | SPOTV FHD", "tvg_id": "SPOTV.id"},
+                {"category": "MY | Sports", "name": "MY | SPOTV 2 [EVENTS]", "tvg_id": "SPOTV2.id"},
+                {"category": "ID | Sports", "name": "ID | SPOTV", "tvg_id": "SPOTV.id"}]
     cases = []
     for entry in entries:
         for enabled in ([None, ["guide_a", "guide_b"]] if rng.random() < 0.2 else [None]):

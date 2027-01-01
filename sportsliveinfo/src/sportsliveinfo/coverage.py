@@ -422,7 +422,8 @@ def reconcile_channel(entry, *, resolver=None, guide_map=None, enabled=None, now
     provider ``tvg-id`` (a guide channel id, whose service is the identity, else a dictionary id; exact, then
     ``fold_id``); dictionary name rules in the channel's market (``service_identity``: regions kept, +1 and
     ambiguous refused), then the curated service names (``registry_service``). When the name and the id name two
-    different services and the id does not read like the name, the name wins and the id is not used. Then event-slot name for event feeds and unidentified channels;
+    different services and the id does not read like the name, the name wins and the id is not used; so it does when the id
+    is another country's channel and this country has its own of that name. Then event-slot name for event feeds and unidentified channels;
     then ``choose_guide_channels``. A user's manual mapping on the TV is applied before this and wins.
     Conformance: ``schemas/fixtures/sli-v1/reconcile-cases.json``.
     """
@@ -463,11 +464,21 @@ def reconcile_channel(entry, *, resolver=None, guide_map=None, enabled=None, now
             curated = channel_dictionary.registry_service(name, market)
             if curated and aliases.get(named) != curated:
                 named, named_by = curated, "registry"
+        # The id of another country's channel ("X.id" on a Malaysian "X"): this country's own channel of that name decides.
+        abroad = bool(identity and entry.get("tvg_id") and foreign_guide_channel(market, entry.get("tvg_id")))
+        at_home = None
+        if abroad:
+            at_home = channel_dictionary.registry_service(name, market)
+            if not at_home and named and resolver:
+                country = (resolver.channels.get(named.partition("@")[0]) or {}).get("country")
+                at_home = named if country in channel_dictionary.MARKET_COUNTRIES.get(market, ())[:1] else None
         if not identity:
             if named:
                 identity, method = named, named_by
             elif hit:
                 ambiguous = True
+        elif at_home and _service(at_home, aliases) != _service(identity, aliases):
+            identity, method, tvg = at_home, "name_over_id", ""
         elif named and _service(named, aliases) != _service(identity, aliases) \
                 and not id_agrees_with_name(tvg, name, market):
             identity, method, tvg = named, "name_over_id", ""

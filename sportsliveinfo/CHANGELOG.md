@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.70 — Guide files for the TVs, and more channel names
+
+No new source. The public feed has no programme listings, as before.
+
+- **Guide files.** The private feed gets one optional file per country with the next 48 hours of programmes, so that the TVs can fill channels that have no guide of their own (contract 4.11). Only channels identified with confidence, one guide per channel; "+1" and regional channels never appear under the plain name. Switch: Scheduler, "Fill gaps in the TVs' guide". The TV app needs an update to show them.
+- **Rights.** EPGTalk is left out because its terms forbid it. For the others, using the listings is the owner's decision for private family use, not a licence.
+- **India's guide.** It had grown past the size limit and was refused; it is read again.
+- **Channel names.** Marks such as "[EVENTS]", "[MATCH TIME ONLY]", "(SP2)", "MG DE:" and "IS|" are ignored, on team channels too, and are published as data (contract 4.0). Short names such as "Alibi" and "Dave" are known.
+- **French channels.** Renamed channels (Syfy, Nickelodeon Teen, Discovery Science), Euronews and i24NEWS in French, France 3's regions, and the Belgian and Swiss channels of French lists are recognised.
+- **Another country's id.** A Malaysian "SPOTV" whose guide id names the Indonesian channel is Malaysia's.
+
 ## 0.3.69 — Each guide listing once, and the right country
 
 No new source, and nothing the TV apps must change.

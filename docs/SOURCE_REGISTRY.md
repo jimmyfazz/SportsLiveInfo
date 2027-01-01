@@ -91,6 +91,8 @@ Full audit with precise code paths: [B1 forensic EPG and credentials](archive/B1
 | [FANZO TV guide](https://www.fanzo.com/en/tvguide) | Independent UK live-sport schedule reference | No verified open licensed API |
 | [BBC Sport](https://www.bbc.co.uk/sport) / [ITV](https://www.itv.com/) / [Sky Sports](https://www.skysports.com/) / [TNT Sports](https://www.tntsports.co.uk/) / [Channel 4](https://www.channel4.com/) / [DAZN](https://www.dazn.com/) / [Premier Sports](https://premiersports.com/) | Official channel/event announcements | Prefer official structured programme data where licensed; no general scraping entitlement established |
 
+Since 0.3.70 the free guides also fill the private feed's guide files; which ones, and what their publishers say, is in `RIGHTS_RECORD.md` §4a.
+
 ## Required onboarding worksheet (before activating each provider)
 
 - [ ] Verify full documented endpoint URLs, authentication and example payloads against live schema.

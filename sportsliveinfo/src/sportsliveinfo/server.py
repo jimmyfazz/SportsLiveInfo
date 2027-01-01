@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import __version__, coverage, dictionary, feed, health, linking, metadata, picture_list, providers, rounds, standings, taxonomy
+from . import __version__, coverage, dictionary, feed, guide_supplement, health, linking, metadata, picture_list, providers, rounds, standings, taxonomy
 from .storage import utcnow
 
 LOGGER = logging.getLogger(__name__)
@@ -537,6 +537,7 @@ class UI(BaseHTTPRequestHandler):
                                   "publish_fixtures": value("fixtures") == "on",
                                   "publish_match_details": value("match_details") == "on",
                                   "publish_highlights": value("highlights") == "on",
+                                  "publish_guide_supplement": value("guide_supplement") == "on",
                                   "self_repair": value("self_repair") == "on"})
             return "scheduler", "League tables %s" % ("switched on" if enabled else "switched off")
         if action == "finish":
@@ -2562,6 +2563,12 @@ class UI(BaseHTTPRequestHandler):
                                 "checked" if match_details.enabled(config) else "",
                                 e(when(details_last.get("time"))), e(details_last.get("details") or "not run yet")), 1)
         videos_last = (self.store.recent_jobs(1, provider="highlights") or [{}])[0]
+        listings_last = (self.store.recent_jobs(1, provider=guide_supplement.REPORT) or [{}])[0]
+        form = form.replace('<button type="submit">', '<label><input type="checkbox" name="guide_supplement" value="on" %s> Fill gaps in '
+                            'the TVs&#39; guide from the free guides (private feed only; programme titles, times and short '
+                            'descriptions). Last pass: %s · %s</label><button type="submit">' % (
+                                "checked" if config.get("publish_guide_supplement", True) else "",
+                                e(when(listings_last.get("time"))), e(listings_last.get("details") or "not run yet")), 1)
         repair_last = (self.store.recent_jobs(1, provider="selfcheck") or [{}])[0]
         form = form.replace('<button type="submit">', '<label><input type="checkbox" name="highlights" value="on" %s> Link free '
                             'official highlights videos to matches (private feed only; links, never copies; at most %d requests a '

@@ -21,8 +21,8 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, highlights, hints, link_report, linking, match_details, metadata, nations, picture_list, providers, result_tables, season_fixtures, season_rounds, spellings, standings, taxonomy, teams, venue_art
-from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
+from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, guide_supplement, highlights, hints, link_report, linking, match_details, metadata, nations, picture_list, providers, result_tables, season_fixtures, season_rounds, spellings, standings, taxonomy, teams, venue_art
+from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, MARKET_PREFIXES, NAME_MARKS, NAME_PREFIXES, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
 # 1.3: optional event `broadcast_links` (owner decision D8); 1.4: dictionary `regions`, `group_markets`,
@@ -544,6 +544,11 @@ def channels_document(spelled=()):
             "provider_annotations_ignored_for_matching": ["trailing *", "(UK)", "(GB)", "(From hh:mm UK)", "(Live Event Only)",
                                                          "(Events Only)", "(X)", "(D)", "(M)", "' - HEVC' / ' - 4K'",
                                                          "50fps/60fps/HDR/VIP/RAW/backup in the trailing run"],
+            # Since 0.3.70, before the steps above. ``anywhere`` ignores case, the others do not.
+            "name_marks": {"rule": "replace every 'anywhere' match with a space, then remove one 'leading' match and, in that "
+                                   "market, one 'leading_by_market' match; keep the name when nothing would be left",
+                           "anywhere": list(NAME_MARKS), "leading": list(NAME_PREFIXES),
+                           "leading_by_market": {market: list(rules) for market, rules in MARKET_PREFIXES.items()}},
         },
         "display_variants": {
             "rule": "never merge or hide a provider channel for display; show base name plus variant tags in this order; "
@@ -1286,11 +1291,12 @@ def head_document(manifest):
             "generated_at": manifest.get("generated_at"), "manifest": "%s/manifest.json" % ROOT}
 
 
-def build_feed(store, now=None, previous_revision=None, private=False, report=None):
+def build_feed(store, now=None, previous_revision=None, private=False, report=None, guides=True):
     """Return (manifest_dict, {path: bytes}) without any network IO.
 
     ``private=True`` builds the owner's personal-use feed for a private repository:
     every collected event (no publication approval needed) and guide-listed live sport.
+    ``guides=False`` leaves the optional guide files out (when their upload failed).
     ``report`` (a dict) receives what the App's own page shows about this build; it is never published.
     """
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -1400,7 +1406,7 @@ def build_feed(store, now=None, previous_revision=None, private=False, report=No
     assets, files, skipped = [], {}, []
 
     def add(kind, obj, schema, required, **extra):
-        data = _json(obj)
+        data = obj if isinstance(obj, bytes) else _json(obj)
         if len(data) > MAX_READER_ASSET_BYTES:
             if required:
                 raise ValueError("required feed asset %s exceeds the reader limit" % kind.split(":")[0])
@@ -1415,6 +1421,8 @@ def build_feed(store, now=None, previous_revision=None, private=False, report=No
     if private:
         roster = venue_art.catalog_document(pictures)
         add("venue_art_catalog", roster, venue_art.SCHEMA, False, records=len(roster["venues"]))
+        for market, data, records in guide_supplement.assets(store, conf, now) if guides else ():
+            add("%s:%s" % (guide_supplement.KIND, market), data, guide_supplement.SCHEMA, False, market=market, records=records)
 
     add("taxonomy", taxonomy_document(), "sli.taxonomy/1", True)
     add("channels", channels_document(service_spellings(store, conf)), "sli.channels/1", True)
@@ -1735,6 +1743,9 @@ def build_feed(store, now=None, previous_revision=None, private=False, report=No
                                       "asset_paths_relative_to": "KIPTV-bundled venue-art archive",
                                       "rotation": "reader_cycles_ordered_refs",
                                       "unknown_art_fallback": "reader_gradient"}
+        if any(a["kind"].startswith(guide_supplement.KIND + ":") for a in assets):
+            manifest["capabilities"].append(guide_supplement.KIND)
+            manifest["rights"][guide_supplement.KIND] = "owner_decision_private_family_use_not_a_licence"
         manifest["notices"] = ["Private personal-use feed: never copy it to a public location."] + manifest["notices"]
     return manifest, files
 

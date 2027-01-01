@@ -72,6 +72,8 @@ DEFAULT = {
     "publish_match_details": True,
     # Links to free official highlights videos (contract 4.10, asset "highlights", private feed only).
     "publish_highlights": True,
+    # Programme listings for the channels SportsLiveInfo knows, for the owner's own TVs (contract 4.11, private feed only).
+    "publish_guide_supplement": True,
     # Fetch again what a collection left out, instead of waiting for the next one (selfcheck.py).
     "self_repair": True,
     # Optional PRIVATE feed for the owner's own TVs (personal use): every collected event plus

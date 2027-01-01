@@ -203,6 +203,7 @@ EPG_DAILY_REQUEST_LIMIT = 4
 DEFAULT_EPG_LIMIT = (14_000_000, 100_000)
 # XML TV Fr lists an expanded France-only file of about 70 MiB.
 EPG_EXPANDED_LIMITS = {
+    "epgshare_in": 110_000_000,                # 89 MB on 1 January 2027: over the default, so India's guide was refused
     "fr_xmltv": 85_000_000, "epgshare_ca": 85_000_000, "epgshare_us": 95_000_000,
     "iptv_epg_gb": 95_000_000, "iptv_epg_ca": 95_000_000, "epgtalk_uk": 115_000_000,
     "mjh_nz": 25_000_000, "mjh_au_sydney": 15_000_000, "mjh_skysportnow_nz": 10_000_000, "mjh_kayo_au": 5_000_000,
@@ -722,8 +723,11 @@ PARSE_WAIT = 600.0            # seconds a parse may queue behind another
 PARSE_GATE = _ParseGate(PARSE_CONCURRENCY)
 
 
-def decode_xmltv(raw, source, max_expanded=None, max_programmes=100_000, max_channels=40_000):
+def decode_xmltv(raw, source, max_expanded=None, max_programmes=100_000, max_channels=40_000, describe=None):
     """Stream bounded XMLTV (plain, gzip or xz) with source-aware programme detail.
+
+    ``describe``: (from, to) as UTC datetimes; programmes on air between them keep a short description, for the private guide
+    files (``guide_supplement``). Without it no description is kept.
 
     One parse at a time process-wide (``PARSE_GATE``). This is private source collection, never licence approval for
     redistribution.
@@ -731,7 +735,7 @@ def decode_xmltv(raw, source, max_expanded=None, max_programmes=100_000, max_cha
     outer = current_deadline()
     PARSE_GATE.acquire(max(1.0, min(PARSE_WAIT, outer.remaining())) if outer is not None else PARSE_WAIT)
     try:
-        return _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels)
+        return _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels, describe)
     finally:
         PARSE_GATE.release()
 
@@ -739,7 +743,8 @@ def decode_xmltv(raw, source, max_expanded=None, max_programmes=100_000, max_cha
 _DSTV_MATCH = re.compile(r"^'(.{5,220}?)'\.(?:\s+(LIVE)\b|\s|$)")
 
 
-def _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels):
+def _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels, describe=None):
+    first, last = (moment.astimezone(timezone.utc).isoformat(timespec="seconds") for moment in describe) if describe else ("", "")
     if not isinstance(raw, bytes) or not raw:
         raise ValueError("Empty XMLTV input")
     if raw[:2] == b"\x1f\x8b":
@@ -800,7 +805,8 @@ def _decode_xmltv(raw, source, max_expanded, max_programmes, max_channels):
                         "start_utc": start, "end_utc": end,
                         "title": title[:240],
                         "subtitle": subtitle[:240],
-                        "description": "",     # never used downstream; not kept (audit C4: slim records)
+                        # Used only by the private guide files; otherwise not kept (audit C4: slim records).
+                        "description": " ".join((node.findtext("desc") or "").split())[:201] if first < end and start < last else "",
                         "categories": [cat.text.strip()[:60] for cat in node.findall("category")
                                        if cat.text and cat.text.strip()][:5],
                         "is_live": live,

@@ -47,8 +47,8 @@ _TEAMS = {
 def _team_rule(league, competition):
     """"NFL | Chicago Bears FHD", "US (MLB) Chicago Cubs", "NBA Miami Heat (MIA)": the whole name, so nothing else is a team."""
     return {"id": league.lower() + "_team", "competitions": [competition],
-            "pattern": r"^\s*(?:US\s*[|:-]?\s*)?\(?%s\)?\s*[|:-]?\s*(?:\([A-Z]{2,3}\)\s*)?(?:oakland (?=athletics))?(%s)(?: hockey club)?"
-                       r"(?:\s+(?:\([^()]*\)|hd|fhd|uhd|sd|4k|hevc))*\s*$" % (league, _TEAMS[league])}
+            "pattern": r"^\s*(?:\(SP\d{1,2}\)\s*)?(?:US\s*[|:-]?\s*)?\(?%s\)?\s*[|:-]?\s*(?:\([A-Z]{2,3}\)\s*)?(?:oakland (?=athletics))?(%s)(?: hockey club)?"
+                       r"(?:\s+(?:\([^()]*\)|\[[^\[\]]*\]|hd|fhd|uhd|sd|4k|hevc))*\s*$" % (league, _TEAMS[league])}
 
 
 RULES = [
@@ -56,14 +56,14 @@ RULES = [
     _team_rule("NHL", "ice_hockey.nhl"), _team_rule("MLB", "baseball.mlb"),
     {"id": "efl", "pattern": r"^\s*EFL\s+(?:CH|L1|L2)(?:\s*\|)?\s+(.+)$", "competitions": EFL},
     {"id": "spfl", "pattern": r"^\s*SPFL(?:\s*\|)?\s+(.+)$", "competitions": ["football.scottish_premiership"]},
-    {"id": "match_time_only", "pattern": r"^\s*([^|:]+?)\s*\(\s*match[- ]time only\s*\)\s*$",
+    {"id": "match_time_only", "pattern": r"^\s*([^|:]+?)\s*[(\[]\s*match[- ]time only\s*[)\]]\s*$",
      "competitions": ["football.premier_league", "football.la_liga", *EFL, "football.scottish_premiership"]},
     # Spanish club channels carry the club's own next kick-off: "LAKE CITY CF (Sun 17:30 UK)".
     {"id": "club_with_time", "pattern": r"^\s*([^|:(]+?)\s*\(\s*(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+\d{1,2}[:.]\d{2}\s*uk\s*\)\s*$",
      "competitions": ["football.la_liga"]},
 ]
 # Removed from the club text, in order, until nothing changes.
-STRIP = [r"\s*\([^()]*\)\s*$", r"\s+(?:hd|fhd|uhd|sd|4k)\s*$", r"\s+(?:player\s+)?tv\s*$"]
+STRIP = [r"\s*\([^()]*\)\s*$", r"\s*\[[^\[\]]*\]\s*$", r"\s+(?:hd|fhd|uhd|sd|4k)\s*$", r"\s+(?:player\s+)?tv\s*$"]
 OPENS_BEFORE = timedelta(minutes=15)       # from here to the expected end the channel may be offered as "on now"
 AHEAD = timedelta(days=8)
 

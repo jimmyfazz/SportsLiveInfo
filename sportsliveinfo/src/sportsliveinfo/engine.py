@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import combat, coverage, dictionary, feed, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, racing, rounds, season_fixtures, season_rounds, selfcheck, spellings, standings, taxonomy, teams
+from . import combat, coverage, dictionary, feed, guide_supplement, health, highlights, identity, linking, live_pace, match_details, picture_list, providers, racing, rounds, season_fixtures, season_rounds, selfcheck, spellings, standings, taxonomy, teams
 from .storage import utcnow
 from .guide import analyze_guide
 
@@ -518,6 +518,8 @@ class Engine:
             LOGGER.error("Combined snapshot update failed (%s)", type(exc).__name__)
             self.store.job("collector", "failed", "Combined snapshot update failed; previous dashboard retained")
             return False
+        if scope in ("both", "epg"):
+            self._refresh_guide_supplement()
         state = "finished" if successes == attempted else "degraded"
         if stuck:
             state = "stuck"
@@ -535,6 +537,17 @@ class Engine:
                 and conf.get("publication_approvals")):
             self._publish_job("automatic")
         return bool(successes)
+
+    def _refresh_guide_supplement(self):
+        """The private feed's guide files (contract 4.11). Never fails a collection."""
+        conf = self.store.config()
+        if not guide_supplement.enabled(conf):
+            return
+        document = ((self.store.snapshot("channel-dictionary") or {}).get("data") or {}).get("document")
+        guide_map = (self.store.snapshot("guide-map") or {}).get("data") or {}
+        guide_supplement.refresh(self.store, conf, [n for n, on in conf["epg"].items() if on and n in providers.EPG],
+                                 datetime.now(timezone.utc), document=document, aliases=guide_map.get("service_aliases"),
+                                 rows=feed.service_spellings(self.store, conf))
 
     def _collect_standings(self, conf):
         """League tables (optional ``standings`` asset): own budgets and reserves, never fails a collection."""
@@ -1503,7 +1516,8 @@ class Engine:
             if raw is None:
                 self.store.job(name, "unchanged", "Guide unchanged upstream; retained the saved programmes")
                 return True
-            parsed = providers.decode_xmltv(raw, name, max_programmes=max_programmes)
+            parsed = providers.decode_xmltv(raw, name, max_programmes=max_programmes,
+                                            describe=guide_supplement.text_window(self.store.config(), name, datetime.now(timezone.utc)))
             if not parsed["programmes"]:
                 self.store.job(name, "empty", "Guide contains no valid programme rows; retaining old data")
                 return False
@@ -2863,8 +2877,18 @@ class Engine:
         manifest, files = feed.build_feed(self.store, previous_revision=state.get("last_revision"), private=True,
                                           report=report)
         self.store._put(picture_list.GAPS_KEY, dict(report.get("picture_gaps") or {}, at=utcnow()))
-        outcome, revision = self._commit_feed(owner, repository, branch, token, manifest, files, state,
-                                              "private_feed_state", "private_publisher", "SportsLiveInfo private feed", private=True)
+        def commit(manifest, files):
+            return self._commit_feed(owner, repository, branch, token, manifest, files, state,
+                                     "private_feed_state", "private_publisher", "SportsLiveInfo private feed", private=True)
+        try:
+            outcome, revision = commit(manifest, files)
+        except RuntimeError as exc:
+            # The guide files are by far the largest upload. When one fails, the matches must still reach the TVs.
+            if "uploading feed files" not in str(exc) or guide_supplement.KIND not in manifest["capabilities"]:
+                raise
+            self.store.job("private_publisher", "retry", "Guide files not uploaded; publishing the feed without them")
+            outcome, revision = commit(*feed.build_feed(self.store, previous_revision=state.get("last_revision"), private=True,
+                                                        guides=False))
         self._private_outcome = outcome
         return revision
 
