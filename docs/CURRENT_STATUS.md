@@ -1,6 +1,6 @@
 # Current implementation and verification status
 
-**1 January 2027 · 0.3.70 built, not on `main`: it waits for the owner's yes.** Guide files per country in the private feed (contract 4.11), more name marks, and this country's own channel over another country's id. Tried on the guides of 1 January; not installed, and no TV app reads the files yet.
+**1 January 2027 · 0.3.70 built, not on `main`: it waits for the owner's yes.** Guide files per country in the private feed (contract 4.11), a daily removal of old copies from that feed's history, more name marks, and this country's own channel over another country's id. Tried on the guides of 1 January; not installed, and no TV app reads the files yet.
 
 **1 January 2027 · 0.3.69 on `main`; the version bump deploys it.** An entry known only from TV guides appears once with all its channels, "USA" and "United States" are one team, and a brand's foreign channel (`DAZN1.uk@Germany`) is confirmed in its own country. Measured on 67 guides of 31 December: no event lost a channel, entries with the same title and start fell from 32 to none. Not checked on a TV.
 

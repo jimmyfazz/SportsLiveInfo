@@ -4,7 +4,8 @@
 
 No new source. The public feed has no programme listings, as before.
 
-- **Guide files.** The private feed gets one optional file per country with the next 48 hours of programmes, so that the TVs can fill channels that have no guide of their own (contract 4.11). Only channels identified with confidence, one guide per channel; "+1" and regional channels never appear under the plain name. Switch: Scheduler, "Fill gaps in the TVs' guide". The TV app needs an update to show them.
+- **Guide files.** The private feed gets one optional file per country with the next 48 hours of programmes, so that the TVs can fill channels that have no guide of their own (contract 4.11). Only channels identified with confidence, one guide per channel; regional channels never appear under the plain name, and a "+1" channel is listed as such, only when its guide really runs an hour behind. Full descriptions for the United Kingdom, Ireland, the USA, Canada and France, shorter ones elsewhere. A file is sent again only when the next 24 hours changed or it runs out. Switch: Scheduler, "Fill gaps in the TVs' guide". The TV app needs an update to show them.
+- **Old copies removed.** Once a day the private feed's history is cut back to the files in use, so its repository stays small. Never the public feed. Removed copies cannot be brought back. Switch: Scheduler, "Once a day, remove old copies".
 - **Rights.** EPGTalk is left out because its terms forbid it. For the others, using the listings is the owner's decision for private family use, not a licence.
 - **India's guide.** It had grown past the size limit and was refused; it is read again.
 - **Channel names.** Marks such as "[EVENTS]", "[MATCH TIME ONLY]", "(SP2)", "MG DE:" and "IS|" are ignored, on team channels too, and are published as data (contract 4.0). Short names such as "Alibi" and "Dave" are known.

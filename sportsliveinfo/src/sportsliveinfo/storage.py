@@ -74,6 +74,7 @@ DEFAULT = {
     "publish_highlights": True,
     # Programme listings for the channels SportsLiveInfo knows, for the owner's own TVs (contract 4.11, private feed only).
     "publish_guide_supplement": True,
+    "trim_private_history": True,             # once a day, old copies leave the private feed's history
     # Fetch again what a collection left out, instead of waiting for the next one (selfcheck.py).
     "self_repair": True,
     # Optional PRIVATE feed for the owner's own TVs (personal use): every collected event plus

@@ -150,6 +150,9 @@ class ListingTests(unittest.TestCase):
         again = [dict(r, start_utc=(datetime.fromisoformat(r["start_utc"]) + timedelta(minutes=3)).isoformat()) for r in once]
         self.assertEqual(len(self.listings(once + again)), len(self.listings(once)))
 
+    def test_at_most_500_programmes(self):
+        self.assertEqual(len(gs.listings(rows("a", minutes=4, count=700), "Invented Toons", NOW, NOW + gs.WINDOW)), 500)
+
     def test_no_real_schedule(self):
         self.assertEqual(self.listings(rows("a", count=2)), [])
         self.assertEqual(self.listings([dict(r, title="To be announced") for r in rows("a")]), [])
@@ -190,18 +193,19 @@ class ChoiceTests(unittest.TestCase):
 
 class FileTests(unittest.TestCase):
     def test_a_file(self):
-        found, files, report = build({"epgshare_uk": guide_of({"a": "Invented Film HD", "b": "Invented Toons", "c": "Invented Film +1", "d": "Nobody"})})
+        found, files, report = build({"epgshare_uk": guide_of({"a": "Invented Film HD", "b": "Invented Toons", "c": "Invented Film +1", "d": "Radio Nobody"})})
         self.assertEqual(sorted(found["GB"]), ["InventedFilm.uk", "InventedToons.uk"])
         document = json.loads(files["GB"][0])
         self.assertEqual(list(document), ["schema", "market", "generated_at", "from_utc", "to_utc", "channels"])
         self.assertEqual((document["schema"], document["market"], document["from_utc"], document["to_utc"]),
                          ("sli.guide-supplement/1", "GB", "2027-01-01T18:00:00Z", "2027-01-03T18:00:00Z"))
-        self.assertEqual(found["GB"]["InventedFilm.uk"]["names"], ["Invented Film", "Old Invented Film"])
+        self.assertEqual(found["GB"]["InventedFilm.uk"]["names"][:2], ["Invented Film", "Old Invented Film"])
         self.assertEqual(report["markets"]["GB"]["kinds"], {"movies": 1, "kids": 1})
 
     def test_an_old_name_with_another_number_is_not_used(self):
         found, _, _ = build({"epgshare_uk": guide_of({"a": "Invented Access 1"})})
-        self.assertEqual(found["GB"]["InventedAccess1.uk"]["names"], ["Invented Access 1", "Invented Access"])
+        self.assertEqual(found["GB"]["InventedAccess1.uk"]["names"][:2], ["Invented Access 1", "Invented Access"])
+        self.assertFalse([name for name in found["GB"]["InventedAccess1.uk"]["names"] if "2" in name])
 
     def test_rights(self):
         guides = {"epgtalk_uk": guide_of({"a": "Invented Film"}), "epgshare_es": guide_of({"a": "Invented Film"}),
@@ -221,13 +225,69 @@ class FileTests(unittest.TestCase):
 
     def test_uhd_only_with_a_schedule_of_its_own(self):
         same = {"a": "Invented Film", "b": "Invented Film UHD"}
-        found, _, report = build({"epgshare_uk": guide_of(same)})
-        self.assertEqual((list(found["GB"]), report["markets"]["GB"]["left_out"]), (["InventedFilm.uk"], {"4k_same_schedule": 1}))
+        found, _, _ = build({"epgshare_uk": guide_of(same)})
+        self.assertEqual(list(found["GB"]), ["InventedFilm.uk"])             # one schedule: one entry, with the names of both
+        self.assertLessEqual({"Invented Film", "Invented Film UHD", "Invented Film 4K"}, set(found["GB"]["InventedFilm.uk"]["names"]))
         found, _, _ = build({"epgshare_uk": guide_of(same, b=rows("b", start=NOW + timedelta(minutes=40), title="Other"))})
         self.assertEqual(found["GB"]["InventedFilm.uk@UHD"]["names"][:2], ["Invented Film UHD", "Invented Film 4K"])
-        self.assertFalse({"Invented Film UHD", "Invented Film 4K"} & set(found["GB"]["InventedFilm.uk"]["names"]))
+        self.assertFalse([name for name in found["GB"]["InventedFilm.uk"]["names"] if gs.is_ultra(name)])
+        self.assertTrue(all(row[2].startswith("Other") for row in found["GB"]["InventedFilm.uk@UHD"]["programmes"]))
         found, _, _ = build({"epgshare_uk": guide_of({"b": "Invented Film UHD"})})
         self.assertEqual(list(found["GB"]), ["InventedFilm.uk@UHD"])
+
+    def test_channels_for_babies_matter_least(self):
+        guides = {"epgshare_uk": guide_of({"a": "Baby Unheard", "b": "Invented Film"}, a=rows("a", minutes=5, count=400))}
+        found, _, _ = build(guides)
+        self.assertTrue(all(len(row) == 3 for row in found["GB"]["gb.baby.unheard"]["programmes"]))
+        self.assertTrue(any(len(row) == 4 for row in found["GB"]["InventedFilm.uk"]["programmes"]))
+        with patch.object(gs, "MAX_BYTES", 3000):
+            self.assertEqual(list(build(guides)[0]["GB"]), ["InventedFilm.uk"])
+
+    def test_a_plus_one_channel_only_as_such_and_only_an_hour_behind(self):
+        hour = timedelta(hours=1)
+        names = {"a": "Invented Film", "b": "Invented Film+1"}
+        found, _, _ = build({"epgshare_uk": guide_of(names, b=rows("b", start=NOW - timedelta(minutes=30) + hour))})
+        later = found["GB"]["InventedFilm.uk@Plus1"]
+        self.assertEqual(later["names"][0], "Invented Film +1")
+        self.assertTrue(all(name.endswith(" +1") for name in later["names"]))
+        self.assertFalse([name for name in found["GB"]["InventedFilm.uk"]["names"] if "1" in name])
+        self.assertEqual(later["programmes"][1][0] - found["GB"]["InventedFilm.uk"]["programmes"][1][0], 3600)
+        for other in (rows("b"), rows("b", start=NOW + hour / 2, title="Other")):           # not an hour behind, or another channel
+            found, _, report = build({"epgshare_uk": guide_of(names, b=other)})
+            self.assertEqual((list(found["GB"]), report["markets"]["GB"]["left_out"]), (["InventedFilm.uk"], {"plus_one_not_an_hour_behind": 1}))
+        self.assertEqual(build({"epgshare_uk": guide_of({"b": "Invented Film+1"})})[0], {})       # nothing to compare it with
+
+    def test_a_channel_no_list_knows_counts_under_its_own_name(self):
+        found, _, _ = build({"epgshare_uk": guide_of({"a": "Wholly Unheard HD"})})
+        self.assertEqual(list(found["GB"]), ["gb.wholly.unheard"])
+        self.assertEqual(found["GB"]["gb.wholly.unheard"]["names"][0], "Wholly Unheard")
+        for cid, name in (("a", "Radio Unheard"), ("a", "Wholly Unheard +1"), ("a", "Wholly Unheard UHD"), ("a", "News"), ("a", "Test 4"),
+                          ("InventedFilm.uk", "Wholly Unheard"), ("WhollyUnheard.fr", "Wholly Unheard"), ("x", "Borrowed Name")):
+            found, _, _ = build({"epgshare_uk": guide_of({cid: name})})
+            self.assertFalse([s for s in found.get("GB", {}) if s.startswith("gb.") and name != "Borrowed Name"], name)
+        self.assertEqual(build({"mjh_plex_us": guide_of({"a": "Wholly Unheard"})})[0], {})                  # a platform's own channels
+
+    def test_canadas_names(self):
+        document = {"channels": [channel("InventedLife.ca", "Invented Life", "CA"), channel("InventedLife.us", "Invented Life", "US"),
+                                 channel("CP24.ca", "CP24", "CA")]}
+        files, _ = gs.build(["epgshare_ca"], {"epgshare_ca": guide_of({"a": "Invented Life HD (Canada)", "b": "CTV Two - Inventown",
+                                                                      "c": "Cable Pulse 24 (CP24) HD"})}.get, NOW, document=document)
+        found = {c["service"]: c["names"] for c in files["CA"][1]["channels"]}
+        self.assertIn("InventedLife.ca", found)
+        self.assertIn("ctv2 inventown", [name.lower() for name in next(v for k, v in found.items() if "inventown" in k)])
+        self.assertIn("CP24", found["CP24.ca"])
+
+    def test_names_are_compared_as_the_tv_app_does(self):
+        same = (("RTL9", "RTL 9 HD"), ("Invented & Co", "invented and co"), ("Inventé TV", "INVENTETV"), ("Invented 4K", "Invented UHD"))
+        for one, other in same:
+            self.assertEqual(gs.reader_key(one), gs.reader_key(other))
+        for one, other in (("Sport 1 1", "Sport 11"), ("Invented", "Invented UHD"), ("Invented", "Invented +1"), ("Invented Raw", "Invented")):
+            self.assertNotEqual(gs.reader_key(one), gs.reader_key(other))
+        self.assertIn("invented network", gs.also_written("The Invented Network"))
+
+    def test_names_are_shared_out_as_the_tv_app_compares_them(self):
+        found = gs._one_service_each({("GB", "a"): ["Invented & Co", "Only A"], ("GB", "b"): ["Invented and Co"], ("FR", "c"): ["Only A"]})
+        self.assertEqual(found, {("GB", "a"): ["Only A"], ("GB", "b"): [], ("FR", "c"): ["Only A"]})
 
     def test_a_name_two_services_claim_goes_in_neither(self):
         chosen = {("GB", "InventedFilm.uk"): {}, ("GB", "InventedToons.uk"): {}}
@@ -251,6 +311,17 @@ class FileTests(unittest.TestCase):
         self.assertLessEqual(len(files["GB"][0]), 3600)
         self.assertEqual(report["markets"]["GB"]["channels"], 2)
         self.assertLess(report["markets"]["GB"]["text_limit"], 200)
+
+    def test_short_descriptions_after_the_first_day_and_in_other_countries(self):
+        long = {"a": "Invented Film"}
+        found, _, _ = build({"epgshare_uk": guide_of(long, a=rows("a", description="word " * 60))})
+        tomorrow = (NOW + timedelta(hours=24)).timestamp()
+        programmes = found["GB"]["InventedFilm.uk"]["programmes"]
+        today, after = [[len(p[3]) for p in programmes if (p[0] < tomorrow) is first] for first in (True, False)]
+        self.assertTrue(150 < max(today) <= 200 and 0 < max(after) <= 80, (today, after))
+        found, _, _ = build({"epgshare_pl": guide_of({"a": "Kanał Zmyślony"}, a=rows("a", description="word " * 60))})
+        text = [len(p[3]) if len(p) > 3 else 0 for c in found["PL"].values() for p in c["programmes"]]
+        self.assertTrue(0 < max(text) <= 90 and min(text) == 0, text)
 
 
 class DescriptionTests(unittest.TestCase):
@@ -315,10 +386,22 @@ class PublishingTests(unittest.TestCase):
     def test_a_new_file_only_when_something_changed(self):
         self.refresh()
         first = self.store.snapshot("guide-supplement:GB")["data"]
-        self.refresh()
+        self.refresh(NOW + timedelta(hours=8))                # only eight more hours at the far end
         self.assertEqual(self.store.snapshot("guide-supplement:GB")["data"], first)
-        self.refresh(NOW + timedelta(hours=8))                # eight more hours of programmes
+        self.refresh(NOW + timedelta(hours=19))               # the file reaches less than 30 hours ahead
         self.assertEqual(self.made(), 2)
+        self.refresh(NOW + timedelta(hours=20), title="Changed")
+        self.assertEqual(self.made(), 3)
+
+    def test_a_change_counts_when_it_is_near(self):
+        def document(title, hours, now=NOW):
+            stamp = lambda when: when.isoformat().replace("+00:00", "Z")
+            first = int(NOW.timestamp()) + 3600
+            return {"from_utc": stamp(now), "to_utc": stamp(now + timedelta(hours=48)), "channels": [{"service": "s", "names": ["S"], "programmes": [
+                [first, 60, "Soon", "text"], [first + hours * 3600, 60, title]]}]}
+        self.assertFalse(gs.changed(document("A", 30), document("B", 30)))
+        self.assertTrue(gs.changed(document("A", 10), document("B", 10)))
+        self.assertTrue(gs.changed(None, document("A", 10)))
 
     def test_at_most_four_a_day(self):
         for n in range(7):

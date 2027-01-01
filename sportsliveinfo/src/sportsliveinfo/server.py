@@ -538,6 +538,7 @@ class UI(BaseHTTPRequestHandler):
                                   "publish_match_details": value("match_details") == "on",
                                   "publish_highlights": value("highlights") == "on",
                                   "publish_guide_supplement": value("guide_supplement") == "on",
+                                  "trim_private_history": value("trim_private_history") == "on",
                                   "self_repair": value("self_repair") == "on"})
             return "scheduler", "League tables %s" % ("switched on" if enabled else "switched off")
         if action == "finish":
@@ -2569,6 +2570,12 @@ class UI(BaseHTTPRequestHandler):
                             'descriptions). Last pass: %s · %s</label><button type="submit">' % (
                                 "checked" if config.get("publish_guide_supplement", True) else "",
                                 e(when(listings_last.get("time"))), e(listings_last.get("details") or "not run yet")), 1)
+        trim_last = (self.store.recent_jobs(1, provider="private_history") or [{}])[0]
+        form = form.replace('<button type="submit">', '<label><input type="checkbox" name="trim_private_history" value="on" %s> Once a '
+                            'day, remove old copies from the private feed&#39;s history so its repository stays small (never the public '
+                            'feed; removed copies cannot be brought back). Last pass: %s · %s</label><button type="submit">' % (
+                                "checked" if config.get("trim_private_history", True) else "",
+                                e(when(trim_last.get("time"))), e(trim_last.get("details") or "not run yet")), 1)
         repair_last = (self.store.recent_jobs(1, provider="selfcheck") or [{}])[0]
         form = form.replace('<button type="submit">', '<label><input type="checkbox" name="highlights" value="on" %s> Link free '
                             'official highlights videos to matches (private feed only; links, never copies; at most %d requests a '

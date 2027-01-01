@@ -5,9 +5,12 @@ a channel is worse than none, so a channel is left out whenever something does n
 
 * a guide channel counts only when its own name, read by the published rules, is exactly one service, and its guide id does not
   say another one. Names that agree only loosely ("Film Network" and "Film TV") are not enough;
-* a +1 channel, a local station and a regional version never supply the plain name, nor does another country's version;
-* a 4K channel with a schedule of its own is a channel of its own; with the same schedule it is left out;
+* a +1 channel, a local station and a regional version never supply the plain name, nor does another country's version. A +1
+  channel counts only under "... +1", and only when its guide really runs an hour behind the main channel's;
+* a 4K channel with a schedule of its own is a channel of its own ("@UHD"), never the plain one; with the plain channel's schedule
+  its names are added to the plain channel;
 * a name that two services of a country could claim goes in neither;
+* a channel nobody has listed here yet counts under exactly the name its own country's guide gives it, and no other;
 * when guides contradict each other about a channel, the majority decides; without a majority the channel is left out.
 
 Rights: the owner decided on 1 January 2027 to copy listings to their own TVs for private family use. That is a decision, not a
@@ -16,10 +19,12 @@ forbid passing listings on (``FORBIDDEN``). Nothing here is ever part of the pub
 
 Kill switch: config ``publish_guide_supplement`` (default true; it also needs the private feed).
 """
+import hashlib
 import html
 import json
 import logging
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
@@ -37,9 +42,15 @@ WINDOW = timedelta(hours=48)
 KEEP_TEXT = timedelta(hours=72)             # a guide that is unchanged upstream is not read again for up to a day
 MAX_BYTES = 4_000_000
 MAX_TEXT = 200
-TEXT_STEPS = (MAX_TEXT, 150, 110, 80, 50, 0)         # descriptions are shortened, all alike, until a file fits
+LATER_TEXT = 80                             # from tomorrow on a shorter one: by then a newer file has the full text
+# Longest description today and from tomorrow on: all are shortened alike until a file fits.
+TEXT_STEPS = ((MAX_TEXT, LATER_TEXT), (150, 80), (120, 60), (100, 40), (90, 0), (70, 0), (50, 0), (35, 0), (0, 0))
+FOCUS = ("GB", "IE", "US", "CA", "FR")      # the owner's countries; the others get shorter descriptions
 MAX_VERSIONS = 4
-MAX_NAMES = 24
+SETTLED = timedelta(hours=24)               # a file is replaced when something in the next 24 hours changed ...
+MIN_AHEAD = timedelta(hours=30)             # ... or when it reaches less far ahead than this
+MAX_NAMES = 40
+MAX_ROWS = 500                              # readers keep no more for one channel
 OLD_NAMES = 8
 
 # Guide families whose publisher forbids passing the listings on, with the reason shown to the owner.
@@ -145,6 +156,7 @@ class Names:
             self.ids[service].add(dictionary_id)
         self._seen = {}
         self._main = None
+        self.known = set(self.aliases.values()) | {s for table in SERVICES.values() for s in table.values()}
 
     def service(self, name, market, *, old_names=True):
         """The service, or None when the name is unknown, unsure, a +1, a bare network or a region under the national id."""
@@ -304,6 +316,157 @@ def identify(source_id, channel_id, name, names):
     if ultra and not is_ultra((names.channel(service) or {}).get("name") or ""):
         service += "@UHD"
     return market, service, ultra
+
+
+_GENERIC = {"info", "promo", "radio", "sport", "sports", "movie", "movies", "film", "films", "news", "music", "kids", "channel", "tv",
+            "local", "national", "cinema", "barker", "preview", "program", "guide", "shopping", "gold", "star", "one"}
+_PLACES = ("north", "south", "east", "west", "wales", "scot", "ireland", "ulster", "london", "midlands", "yorkshire", "granada",
+           "meridian", "anglia", "central", "border", "tynetees", "channelislands", "regional")
+
+
+def own_name(source_id, channel_id, name, names):
+    """(market, service, name) of a guide channel that no list here knows, or None; the name is None for a known service. Only in
+    the one country the guide is for, only under the very name it has there; the service is made of that name
+    ("pt.invented.channel")."""
+    home = COUNTRY_BY_SOURCE.get(source_id)
+    channel_id, name = str(channel_id or ""), html.unescape(str(name or ""))
+    plain, market = named_country(source_id, name, home)
+    if not home or market != home or source_id in _MANY_COUNTRIES or str(source_id).startswith(_FAST):
+        return None
+    if is_later(plain) or is_later(channel_id.replace(".", " ")) or is_ultra(plain) or re.search(r"(?:UHD|4K)(?![a-z])", channel_id) \
+            or re.search(r"radio|\bfm\b", channel_id + " " + plain, re.I) or _MATCH_SLOTS.search(plain) or plain == channel_id:
+        return None
+    if foreign_guide_channel(market, channel_id) or re.match(r"[A-Z]{2}#", channel_id):
+        return None
+    bare = without_country(plain, market)
+    if bare != plain:                                     # "Lifetime (Canada)" is the Canadian Lifetime
+        service = names.service(bare, market, old_names=False)
+        if service and (names.channel(service) or {}).get("country") == dictionary.MARKET_COUNTRIES[market][0]:
+            return market, service, None
+    text = display(plain, market)
+    words = reader_words(text)[0]
+    if not words or len(words) == 1 and words[0] in _GENERIC or re.match(r"test ?\d*$", " ".join(words)) or sum(c.isalpha() for c in "".join(words)) < 3:
+        return None
+    if market in ("US", "CA") and " ".join(words) in _NETWORKS or names.service(text, market) or names.service(plain, market):
+        return None
+    hit = names.resolver.resolve(plain, market) if names.resolver else None
+    found = dictionary.service_identity(hit) if hit else None
+    region = (found or "").partition("@")[2].lower() if found and names.regional(found, market) else ""
+    said, stated = compact(" ".join(words)), compact(channel_id)
+    if region and region not in said or any(place in stated and place not in said for place in _PLACES):
+        return None                                       # the id names a region that the name leaves out
+    entry = names.resolver.channels.get(channel_id.partition("@")[0]) if names.resolver else None
+    if entry and compact(entry.get("name") or "") != said:
+        return None                                       # the guide's id is another channel's
+    latin = all(c.isascii() for c in said)
+    service = "%s.%s" % (market.lower(), ".".join(words) if latin else "name." + hashlib.sha1(said.encode()).hexdigest()[:10])
+    return (market, service, text) if service not in names.known else None
+
+
+# What guides write, and what the channel is called on screen.
+LONG_NAMES = {
+    "CA": {
+        "cablepulse24cp24": "CP24", "thelearningchannel": "TLC", "reseaudessportsrds": "RDS", "reseaudessportsinfo": "RDS Info",
+        "aboriginalpeoplestelevisionnetwork": "APTN", "turnerclassicmovies": "TCM", "crimeplusinvestigation": "Crime & Investigation",
+        "eentertainmenttelevision": "E! Entertainment", "lecanalvie": "Canal Vie", "tv5latelevisioninternationale": "TV5 Canada",
+        "meteomediamm": "Meteo Media", "historytelevision": "History", "historiacanalhistoire": "Historia",
+        "weathernetworkcwea": "The Weather Network"},
+    "GB": {
+        "5": "Channel 5", "animalplnt": "Animal Planet", "cn": "Cartoon Network", "comedycent": "Comedy Central",
+        "crimeplusinv": "Crime+ Investigation", "dischistory": "Discovery History", "discsci": "Discovery Science",
+        "discturbo": "Discovery Turbo", "foodnetwrk": "Food Network", "gromance": "Great! Romance", "gmystery": "Great! Mystery",
+        "id": "Investigation Discovery", "natgeo": "National Geographic", "skyhistoryhd": "Sky History",
+        "skypremiere": "Sky Cinema Premiere", "talkingpictures": "Talking Pictures TV"},
+    "US": {
+        "masnmidatlanticsportsnetwork": "MASN", "masn2midatlanticsportsnetwork2": "MASN2", "discoverylifechannel": "Discovery Life",
+        "discoveryfamilychannel": "Discovery Family", "fyichannel": "FYI", "nesnplusnewenglandsportsnetworkplus": "NESN+"},
+}
+# Further spellings of a channel in use in its country; each still counts only when no other channel there has it.
+ALSO = {
+    "GB": {"Crime+ Investigation": ("Crime and Investigation",), "Investigation Discovery": ("ID",), "Sky Cinema Premiere": ("Sky Premiere",)},
+    "US": {"American Heroes Channel": ("American Heroes Channel (AHC)", "AHC"), "Magnolia Network": ("Magnolia",), "Big Ten Network": ("Big Ten",),
+           "History": ("History Channel", "The History Channel"), "Discovery Life": ("Discovery Life Channel",), "FYI": ("FYI Channel",),
+           "Discovery Family": ("Discovery Family Channel",), "Nat Geo Wild": ("National Geographic Wild",)},
+    "CA": {"RDS": ("RDS 1",), "GameTV": ("Game TV",), "Documentary": ("Documentary Channel",), "Game Show Network": ("GSN",),
+           "History 2": ("H2",), "E! Entertainment": ("E! Canada",), "APTN": ("Aboriginal Peoples Television Network",),
+           "Crime & Investigation": ("Crime Investigation",), "ICI ARTV": ("ICI ART",)},
+    "FR": {"CNews": ("C News",), "franceinfo": ("France Info",), "L'Equipe": ("L'Equipe TV",), "Ushuaia TV": ("Ushuaia",),
+           "CGTN Français": ("CGTN FR",), "CGTN Francais": ("CGTN FR",)},
+}
+
+
+def on_screen(name, market):
+    """A guide's long name as the channel's own: "Cable Pulse 24 (CP24) HD" -> "CP24"."""
+    if market not in LONG_NAMES:
+        return name
+    return LONG_NAMES[market].get(compact(_QUALITY.sub("", without_country(html.unescape(str(name)), market))), name)
+
+
+_PLUS_ONE = re.compile(r"(?P<base>.*\S)\s*\+\s?1\s*(?:F?HD|SD)?$", re.I)
+PLUS_ONE = "@Plus1"
+
+
+def an_hour_later(source_id, channel_id, name, names):
+    """(market, service + "@Plus1", plain name) of a guide's own +1 channel, which has its own listings there. Never the plain channel."""
+    market = COUNTRY_BY_SOURCE.get(source_id)
+    match = _PLUS_ONE.match(html.unescape(str(name or "")).strip())
+    if market not in FOCUS or not match or not is_later(name) or source_id in _MANY_COUNTRIES or str(source_id).startswith(_FAST):
+        return None
+    if foreign_guide_channel(market, channel_id) or re.match(r"[A-Z]{2}#", str(channel_id)) or is_later(match["base"]):
+        return None
+    base, home = named_country(source_id, on_screen(match["base"], market), market)
+    service = names.service(base, market, old_names=False) if home == market else None
+    return (market, service + PLUS_ONE, display(base, market)) if service and "@" not in service else None
+
+
+_COUNTRY_WORD = {"CA": r"canada", "GB": r"uk"}
+
+
+def without_country(name, market):
+    """"AMC Canada HD" -> "AMC HD" in Canada's own guide; other names unchanged."""
+    word = _COUNTRY_WORD.get(market)
+    bare = re.sub(r"(?<=\S)\s*(?:\(%s\)|\b%s\b)(?=\s*(?:(?:F?HD|SD)\s*)?$)" % (word, word), " ", str(name), flags=re.I) if word else str(name)
+    bare = re.sub(r"\s+", " ", bare).strip()
+    return bare if sum(c.isalpha() for c in _QUALITY.sub("", bare)) >= 2 else str(name)
+
+
+def reader_words(name):
+    """(words, whether it says 4K) of a name as the TV app reads it: "+" and "&" spelled out, without quality words."""
+    text = "".join(c for c in unicodedata.normalize("NFKD", str(name)) if not unicodedata.combining(c)).lower()
+    text = re.sub(r"['\u2019]", "", text).replace("+", " plus ").replace("&", " and ")
+    words, quality, ultra = [], False, False
+    for word in re.findall(r"[^\W_]+", text):
+        if word in _READER_ULTRA:
+            quality = ultra = True
+        elif word in _READER_QUALITY:
+            quality = True
+        elif word != "raw" or not quality:                # "Invented HD RAW" is a copy, "Invented Raw" a name
+            words.append(word)
+            quality = False
+    return words, ultra
+
+
+def reader_key(name):
+    """A name as the TV app compares it: without spaces ("Sport 1 1" is not "Sport 11"), a 4K channel's apart from the plain one's."""
+    words, ultra = reader_words(name)
+    return re.sub(r"(?<=\d) (?=\d)", ".", " ".join(words)).replace(" ", "") + ("|uhd" if ultra else "")
+
+
+_THE = ("network", "channel")
+_READER_ULTRA = frozenset("uhd 4k 8k 2160p".split())
+_READER_QUALITY = frozenset("sd hd fhd hevc h264 h265 x264 x265 vip backup 50fps 60fps 720p 1080p 1080i".split())
+
+
+def also_written(name):
+    """Other ways the same name is written: "CTV Two Inventown", "CTV2 Inventown"; "Citytv", "City"; "The Invented Network"."""
+    words, _ = reader_words(name)
+    line = " ".join(words)
+    forms = [re.sub(r"^ctv two\b", "ctv2", line), re.sub(r"^citytv ", "city ", line), line.replace("bein sports", "bein sport")]
+    if line.startswith("the ") and len(words) > 2:
+        forms.append(line[4:])
+    elif len(words) > 1 and words[-1] in _THE:
+        forms.append("the " + line)
+    return [text for text in dict.fromkeys(forms) if text and text != line]
 
 
 def _shortened(channel_id, name, market, names):
@@ -491,7 +654,7 @@ def listings(programmes, channel_name, start, end):
     notice = len({row[2] for row in out}) == 1 and len({tuple(row[3:]) for row in out}) < 3
     if len(out) < 3 or hours < 6 or notice or all(compact(row[2]) in own or own in compact(row[2]) for row in out):
         return []
-    return out
+    return out[:MAX_ROWS]
 
 
 def agreement(one, other):
@@ -570,19 +733,30 @@ def _stamp(moment):
     return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+_BABY = re.compile(r"\bbaby|\bduck ?tv\b|\btoddler", re.I)
+
+
+def is_baby(channel):
+    """Channels for babies matter least (owner, 1 January 2027): titles and times only, and the first to go from a full file."""
+    return bool(_BABY.search(channel["names"][0]))
+
+
 def _fitted(document):
-    """The file's bytes within ``MAX_BYTES``: descriptions are shortened first; then the channels with the fewest programmes go."""
-    for limit in TEXT_STEPS:
+    """Full descriptions for the first 24 hours and short ones after that. The file's bytes within ``MAX_BYTES``: descriptions are shortened first; then the channels with the fewest programmes go."""
+    tomorrow = datetime.fromisoformat(document["from_utc"].replace("Z", "+00:00")).timestamp() + 86400
+    for limit, later in TEXT_STEPS if document["market"] in FOCUS else TEXT_STEPS[4:]:
         for channel in document["channels"]:
+            baby = is_baby(channel)
             for row in channel["programmes"]:
                 if len(row) > 3:
-                    row[3:] = [_text(row[3], limit)] if limit else []
+                    most = 0 if baby else limit if row[0] < tomorrow else later
+                    row[3:] = [_text(row[3], most)] if most else []
         data = encode(document)
         if len(data) <= MAX_BYTES:
             return data, limit, 0
     dropped = 0
     while len(data) > MAX_BYTES and document["channels"]:
-        weakest = min(document["channels"], key=lambda channel: (len(channel["programmes"]), channel["service"]))
+        weakest = min(document["channels"], key=lambda channel: (not is_baby(channel), len(channel["programmes"]), channel["service"]))
         document["channels"].remove(weakest)
         dropped += 1
         data = encode(document)
@@ -616,22 +790,33 @@ def build(guide_names, load, now, *, document=None, aliases=None, rows=()):
     start, end = now.replace(microsecond=0), now.replace(microsecond=0) + WINDOW
     names = Names(document, aliases)
     use, left = source_names(guide_names)
-    found, heard = defaultdict(list), defaultdict(list)
+    found, heard, own = defaultdict(list), defaultdict(list), {}
     report = {"guides": {}, "left_out": left, "markets": {}}
     for source_id in use:
         guide = load(source_id) or {}
         channels = {}
         for channel_id, name in (guide.get("channels") or {}).items():
+            name = on_screen(name, COUNTRY_BY_SOURCE.get(source_id))
             identity = identify(source_id, channel_id, name, names)
+            later = None if identity else an_hour_later(source_id, channel_id, name, names)
+            if later:
+                channels[str(channel_id)] = (later[0], later[1], False)
+                continue
             if identity:
                 channels[str(channel_id)] = identity
+            else:
+                named = own_name(source_id, channel_id, name, names)
+                if named:
+                    channels[str(channel_id)] = (named[0], named[1], False)
+                    if named[2]:
+                        own.setdefault(named[:2], named[2])
         by_channel = defaultdict(list)
         for programme in guide.get("programmes") or []:
             if str(programme.get("channel_id") or "") in channels:
                 by_channel[str(programme["channel_id"])].append(programme)
         used = 0
         for channel_id, (market, service, ultra) in channels.items():
-            name = guide["channels"].get(channel_id) or channel_id
+            name = on_screen(guide["channels"].get(channel_id) or channel_id, COUNTRY_BY_SOURCE.get(source_id))
             schedule = listings(by_channel.get(channel_id, ()), name, start, end)
             if schedule:
                 used += 1
@@ -652,12 +837,25 @@ def build(guide_names, load, now, *, document=None, aliases=None, rows=()):
             skipped[market][why] += 1
         else:
             chosen[market, service] = best
+    copies = set()
     for (market, service), best in list(chosen.items()):
         twin = chosen.get((market, service[:-4])) if service.endswith("@UHD") else None
         if twin and (agreement(twin["rows"], best["rows"]) or 0) >= 0.9:
-            skipped[market]["4k_same_schedule"] += 1     # the plain channel's listings serve the 4K copy
+            copies.add((market, service[:-4]))           # the plain channel's listings serve the 4K copy
             del chosen[market, service]
-    spelled = _spell(chosen, names, rows, heard, now)
+    later = {key: chosen.pop(key) for key in list(chosen) if key[1].endswith(PLUS_ONE)}
+    spelled = _spell(chosen, names, rows, heard, now, own)
+    for (market, service), best in later.items():         # "+1" is always part of the name
+        plain = service[:-len(PLUS_ONE)]
+        if not an_hour_behind((chosen.get((market, plain)) or {}).get("rows"), best["rows"]):
+            skipped[market]["plus_one_not_an_hour_behind"] += 1
+            continue
+        spelled[market, service] = [base + " +1" for base in spelled.get((market, plain)) or ()]
+        chosen[market, service] = best
+    for market, service in copies:
+        spelled[market, service] = spelled.get((market, service), []) + [name + tail for name in spelled.get((market, service), [])[:3]
+                                                                         for tail in (" UHD", " 4K")]
+    spelled = _one_service_each(spelled)
     files = {}
     for market in sorted({market for market, _ in chosen}):
         channels, kinds = [], Counter()
@@ -685,13 +883,22 @@ def build(guide_names, load, now, *, document=None, aliases=None, rows=()):
     return files, report
 
 
+def an_hour_behind(plain, later):
+    """Whether a +1 channel's listings are its main channel's one hour on, for at least six programmes in ten. Without the main
+    channel's own listings nobody can tell, so the answer is no."""
+    on = {(row[0] + 3600, compact(row[2])) for row in plain or ()}
+    return bool(on) and sum((row[0], compact(row[2])) in on for row in later) >= 0.6 * len(later)
+
+
 def kind_of(channel, names):
     service = channel["service"]
-    entry = names.channel(service[:-4] if service.endswith("@UHD") else service) or {}
+    for copy in ("@UHD", PLUS_ONE):
+        service = service.removesuffix(copy)
+    entry = names.channel(service) or {}
     return coverage.genre_of("", channel["names"][0], tuple(entry.get("categories") or ())) or "general"
 
 
-def _spell(chosen, names, rows, heard, now):
+def _spell(chosen, names, rows, heard, now, own=None):
     """{(market, service): names}. A name must read back as the service, and no other service of the country may claim it."""
     published = defaultdict(list)
     for row in rows or ():
@@ -704,6 +911,14 @@ def _spell(chosen, names, rows, heard, now):
     for market, service in chosen:
         ultra = service.endswith("@UHD") or is_ultra((names.channel(service) or {}).get("name") or "")
         plain = service[:-4] if service.endswith("@UHD") else service
+        if (market, service) in (own or {}):
+            text = own[market, service]
+            bare = re.sub(r"\s*\([A-Z]{2,5}\)$", "", without_country(text, market))      # "Invented Network (CINV)"
+            for shown in dict.fromkeys((text, display(bare, market))):
+                if sum(c.isalpha() for c in shown) >= 3:
+                    claims[market, compact(shown)].add(service)
+                    kept[market, service][compact(shown)] = shown
+            continue
         for name in spellings_of(service, market, names, published, heard.get((market, service), ()), before):
             if names.service(name, market) != plain:
                 continue
@@ -713,24 +928,55 @@ def _spell(chosen, names, rows, heard, now):
             for shown in ([re.sub(r"\s+", " ", _ULTRA.sub(" ", text)).strip() + tail for tail in (" UHD", " 4K")] if ultra else [text]):
                 claims[market, compact(shown)].add(service)
                 kept[market, service].setdefault(compact(shown), shown)
-    return {(market, service): [text for key, text in found.items() if len(claims[market, key]) == 1][:MAX_NAMES]
-            for (market, service), found in kept.items()}
+    out = {}
+    for (market, service), found in kept.items():
+        accepted = [text for key, text in found.items() if len(claims[market, key]) == 1]
+        plain = service[:-4] if service.endswith("@UHD") else service
+        for main, others in ALSO.get(market, {}).items():
+            if compact(main) in found:
+                accepted += [text for text in others if compact(text) not in found and len(claims[market, compact(text)]) == 0
+                             and names.service(text, market) in (None, plain)]
+        if market == "GB":                                # "GB News" loses its "GB" in readers that take a country code off first
+            accepted += ["UK " + text for text in accepted if re.match(r"GB\s", text)]
+        if market == "US" and accepted and not re.search(r"@(?!East)", service):
+            accepted += [text + " East" for text in accepted[:4] if not re.search(r"\b(?:east|west)\b", text, re.I)]   # the national feed
+        known = {reader_key(text) for text in accepted}
+        for text in list(accepted):
+            for other in also_written(text):
+                if reader_key(other) not in known and sum(c.isalpha() for c in other) >= 3 and not is_ultra(text):
+                    known.add(reader_key(other))
+                    accepted.append(other)
+        out[market, service] = accepted[:MAX_NAMES]
+    return _one_service_each(out)
+
+
+def _one_service_each(spelled):
+    """Without the names that two services of a country share when they are compared as the TV app does."""
+    claims = defaultdict(set)
+    for (market, service), accepted in spelled.items():
+        for name in accepted:
+            claims[market, reader_key(name)].add(service)
+    return {(market, service): [name for name in accepted if len(claims[market, reader_key(name)]) == 1]
+            for (market, service), accepted in spelled.items()}
 
 
 # ---- Keeping and publishing -------------------------------------------------------------------------------------------
 def _still_ahead(document, start, end):
-    """What a file says about the programmes that begin from now on: names and rows, without those already begun."""
+    """What a file says about the programmes that begin in this time: names, starts, lengths and titles."""
     first, last = int(start.timestamp()), int(end.timestamp())
     return {channel["service"]: (channel["names"], rows) for channel in document.get("channels") or []
-            for rows in [[row for row in channel["programmes"] if first <= row[0] < last]] if rows}
+            for rows in [[row[:3] for row in channel["programmes"] if first <= row[0] < last]] if rows}
 
 
 def changed(old, new):
-    """Whether ``new`` says anything ``old`` does not: programmes that are simply over are no change."""
+    """Whether ``new`` is worth sending to every TV: something in the next 24 hours is different, or ``old`` is running out. What
+    was only added at the far end, or is over, is not. So most days each file is sent once, not at every collection."""
     if not old:
         return True
     start = datetime.fromisoformat(new["from_utc"].replace("Z", "+00:00"))
-    end = datetime.fromisoformat(new["to_utc"].replace("Z", "+00:00"))
+    if datetime.fromisoformat(old["to_utc"].replace("Z", "+00:00")) - start < MIN_AHEAD:
+        return True
+    end = start + SETTLED
     return _still_ahead(old, start, end) != _still_ahead(new, start, end)
 
 

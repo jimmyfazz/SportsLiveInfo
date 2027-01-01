@@ -51,6 +51,7 @@ HIGHLIGHTLY_HIGHLIGHT_DAILY_LIMIT = 8
 OPENBOXING_PROFILE_DAILY_LIMIT = 2
 SAFE_ERRORS = (ValueError, RuntimeError, TimeoutError, OSError, EOFError,
                json.JSONDecodeError, TypeError, KeyError, OverflowError, ET.ParseError)
+HISTORY_KEY = "private_history_trim"
 FEED_RETAIN = 10  # published manifests (and the assets they reference) kept for slow/offline TVs
 # Light live-status lane (contract sli/1.6 §2). API-Sports "live=all" boards, only while the collected feed has an
 # event between its start and expected end, at most every 30 minutes, within a daily budget per product that also
@@ -2964,9 +2965,9 @@ class Engine:
         deletions = sorted({p for h in drop for p in h["assets"]} - live_after)
         kept_ids = {h["revision"] for h in keep}
         deletions += ["%s/manifests/%s.json" % (feed.ROOT, h["revision"]) for h in drop if h["revision"] not in kept_ids]
-        self._github_commit(owner, repository, branch, token, uploads, deletions,
-                            "%s %s (%d events)" % (label, revision, manifest["coverage"]["events"]),
-                            required=files, private=private)
+        commit = self._github_commit(owner, repository, branch, token, uploads, deletions,
+                                     "%s %s (%d events)" % (label, revision, manifest["coverage"]["events"]),
+                                     required=files, private=private)
         self.store._put(state_key, {"last_revision": revision, "revisions": keep, "published_at": utcnow(),
                                     "stats": publish_stats(manifest, files)})
         if not private:
@@ -2980,16 +2981,67 @@ class Engine:
                 LOGGER.warning("Feed growth ledger not updated")
         self.store.job(job, "submitted", "Feed %s committed atomically (%d new files, %d removed); verify the static endpoint" % (
             revision, len(uploads), len(deletions)))
+        if private:
+            self._trim_private_history(owner, repository, branch, token, commit)
         return "committed", revision
 
-    @staticmethod
-    def _github_commit(owner, repository, branch, token, uploads, deletions, message, required=None, private=None):
-        """Single commit via the Git Data API: readers never see a manifest without its assets.
+    def _trim_private_history(self, owner, repository, branch, token, commit):
+        """Once a day, drop the old copies from the PRIVATE feed's history (owner's request, 1 January 2027): every file ever sent
+        stays in a repository's history, and the guide files would add hundreds of MB a month. What the TVs read is untouched.
+        Never the public feed, never the picture repository, and never a reason for a publication to fail."""
+        try:
+            conf = self.store.config()
+            if conf.get("trim_private_history", True) is not True or not isinstance(commit, str) or not commit:
+                return
+            here = (owner + "/" + repository).casefold()
+            others = [conf.get(key) or {} for key in ("github", "pictures")]
+            if here in {("%s/%s" % (o.get("owner") or owner, o.get("repository"))).casefold() for o in others if o.get("repository")}:
+                return
+            last = (self.store._get(HISTORY_KEY) or {}).get("at") or ""
+            if last > (datetime.now(timezone.utc) - timedelta(hours=23)).isoformat():
+                return
+            self.store._put(HISTORY_KEY, {"at": utcnow()})            # also after a refusal: one try a day
+            result = self._github_trim(owner, repository, branch, token, commit)
+            self.store.job("private_history", "ok" if result == "trimmed" else "skipped", {
+                "trimmed": "Old copies removed from the private feed's history; GitHub frees the space in its own time",
+                "nothing": "The private feed's history has no old copies",
+                "moved": "The private feed changed meanwhile; its history is left alone until tomorrow"}[result])
+        except Exception as exc:
+            LOGGER.warning("Private feed history not trimmed (%s)", type(exc).__name__)
+            self.store.job("private_history", "failed", (str(exc) if isinstance(exc, RuntimeError) else
+                           "Unexpected %s" % type(exc).__name__) + "; the feed itself is published")
 
-        The remote tree is the source of truth: any referenced asset missing
-        remotely (reset repo, restored HA backup) is uploaded, and only paths that
-        actually exist are deleted, so a stale local ledger cannot break publishing.
-        """
+    @staticmethod
+    def _github_trim(owner, repository, branch, token, expected):
+        """Replace the branch's history by one commit with exactly the files it has now. Only while ``expected``, the commit just
+        made here, is still the newest one: anything somebody else added in between stays as it is."""
+        api = Engine._github_api(owner, repository, token)
+        info = api("GET", "", step="checking the repository")
+        if (not isinstance(info, dict) or info.get("private") is not True
+                or str(info.get("full_name", "")).casefold() != (owner + "/" + repository).casefold()):
+            raise RuntimeError("The private feed repository could not be confirmed as private; its history is unchanged")
+        ref = urllib.parse.quote(branch, safe="")
+        newest = lambda: api("GET", "/git/ref/heads/" + ref, step="reading the feed branch")["object"]["sha"]
+        try:
+            if newest() != expected:
+                return "moved"
+            current = api("GET", "/git/commits/" + expected, step="reading the latest commit")
+            if not current["parents"]:
+                return "nothing"
+            alone = api("POST", "/git/commits", {"message": str(current["message"]) + "\n\nOlder copies removed from the history.",
+                                                 "tree": current["tree"]["sha"], "parents": []}, step="creating the commit")
+            if alone["tree"]["sha"] != current["tree"]["sha"]:
+                raise RuntimeError("GitHub returned an unexpected repository response")
+            if newest() != expected:
+                return "moved"
+            api("PATCH", "/git/refs/heads/" + ref, {"sha": alone["sha"], "force": True}, step="moving the feed branch")
+        except (KeyError, TypeError):
+            raise RuntimeError("GitHub returned an unexpected repository response") from None
+        return "trimmed"
+
+    @staticmethod
+    def _github_api(owner, repository, token):
+        """A caller for one repository's GitHub API, with retries: ``api(method, path, body=None, step="request")``."""
         base = "https://api.github.com/repos/%s/%s" % (owner, repository)
 
         def api(method, path, body=None, step="request"):
@@ -3013,7 +3065,17 @@ class Engine:
                             step, type(exc).__name__, ": " + reason if reason else "", attempt + 1)) from None
                 LOGGER.info("GitHub request while %s failed; retrying in %ss", step, delay)
                 time.sleep(delay)
+        return api
 
+    @staticmethod
+    def _github_commit(owner, repository, branch, token, uploads, deletions, message, required=None, private=None):
+        """Single commit via the Git Data API: readers never see a manifest without its assets.
+
+        The remote tree is the source of truth: any referenced asset missing
+        remotely (reset repo, restored HA backup) is uploaded, and only paths that
+        actually exist are deleted, so a stale local ledger cannot break publishing.
+        """
+        api = Engine._github_api(owner, repository, token)
         # Re-check the destination on every publish, not only in the connection test: a private feed (every collected
         # event and guide-derived listings) must never land in a repository that was made public or mistyped since.
         if private is not None:
