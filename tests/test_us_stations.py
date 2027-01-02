@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from sportsliveinfo import feed, guide_supplement as gs, providers, storage, us_stations as us
 from sportsliveinfo.guide import market_key
@@ -154,13 +155,13 @@ class PublishingTests(unittest.TestCase):
     def refresh(self, now=NOW):
         return us.refresh(self.store, self.store.config(), now, document(), fetch=self.fetch)
 
-    def test_once_a_day_and_24_hours_ahead(self):
+    def test_once_a_day_and_20_hours_ahead(self):
         self.assertEqual(self.refresh(), "ok")
         self.assertEqual(self.refresh(NOW + timedelta(hours=8)), "fresh")
         self.assertEqual(self.refresh(NOW + timedelta(hours=21)), "ok")
         self.assertEqual(self.asked, [us.URL] * 2)
         rows = {e["service"]: e for e in us.entries(self.store, self.store.config(), NOW + timedelta(hours=21))}["us.abc.kaaa"]["programmes"]
-        self.assertEqual((len(rows), len(rows[0])), (24, 3))
+        self.assertEqual((len(rows), len(rows[0])), (20, 3))
 
     def test_a_failure_keeps_the_last(self):
         self.refresh()
@@ -202,6 +203,18 @@ class PublishingTests(unittest.TestCase):
             return {"from_utc": gs._stamp(start), "to_utc": gs._stamp(start + gs.WINDOW), "channels": [{"service": "us.abc.kaaa", "names": ["n"], "programmes": rows}]}
         self.assertFalse(gs.changed(file(NOW, 24), file(NOW + timedelta(hours=8), 24)))
         self.assertTrue(gs.changed(file(NOW, 24), file(NOW + timedelta(hours=13), 24)))
+
+
+class SizeTests(unittest.TestCase):
+    def test_a_full_file_keeps_descriptions_for_what_is_on_soon(self):
+        start = int(NOW.timestamp())
+        document = {"market": "US", "from_utc": gs._stamp(NOW), "channels": [{"service": "s%d" % c, "names": ["Invented %d" % c],
+                    "programmes": [[start + 3600 * h, 60, "Show", "word " * 40] for h in range(48)]} for c in range(40)]}
+        with patch.object(gs, "MAX_BYTES", 120_000):
+            data, limit, dropped = gs._fitted(document)
+        rows = document["channels"][0]["programmes"]
+        self.assertLessEqual(len(data), 120_000)
+        self.assertEqual((limit, dropped, [len(row) for row in rows]), (90, 0, [4] * 20 + [3] * 28))
 
 
 class BritishTests(unittest.TestCase):

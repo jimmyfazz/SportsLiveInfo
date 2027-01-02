@@ -32,7 +32,7 @@ MAX_EXPANDED = 900_000_000                  # 539 MB; never held at once
 DEADLINE = 420                              # seconds for the download
 READ_EVERY = timedelta(hours=20)            # the guide reaches four days ahead
 KEEP = timedelta(hours=60)
-AHEAD = timedelta(hours=24)                 # of each station in a file: collections are at most 11 hours apart
+AHEAD = timedelta(hours=20)                 # of each station in a file: collections are at most 11 hours apart
 # Database channel -> how a channel list writes the network.
 NETWORKS = {"ABC.us": "abc", "NBC.us": "nbc", "CBS.us": "cbs", "Fox.us": "fox", "TheCW.us": "cw", "TheCWPlus.us": "cw",
             "PBS.us": "pbs", "Telemundo.us": "telemundo", "Univision.us": "univision"}
@@ -244,7 +244,7 @@ def service_rows(store, conf):
 
 
 def entries(store, conf, now):
-    """``[{"service", "names", "programmes"}]`` for the US guide file: the next 24 hours of each station."""
+    """``[{"service", "names", "programmes"}]`` for the US guide file: the next 20 hours of each station."""
     first, last = int(now.timestamp()), int((now + AHEAD).timestamp())
     out = []
     for sign, one in (_held(store, conf).get("stations") or {}).items():

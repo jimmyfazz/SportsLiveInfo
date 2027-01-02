@@ -5,7 +5,7 @@
 One new free guide, read once a day (about 63 MB). Only the private feed changes. The public feed is unchanged.
 
 - **American local stations.** About 1,400 stations get listings of their own in the US guide file, found by call sign: "ABC 7 (KAAA) Inventown". Never another city's: the call sign must be the same, and the station's own schedule must show that it carries the network the name states. The TVs need no update. Switch: Scheduler, "Add America's local stations".
-- **Room for them.** Descriptions in the US file are shorter, and only for the first day. Stations have titles and times for the next 24 hours.
+- **Room for them.** Stations have titles and times for the next 20 hours, without descriptions. The other American channels keep their descriptions (up to 90 characters), for fewer hours ahead than before; each new file renews them. Any file that is full now shortens this way.
 - **BBC One and ITV regions.** A region was listed apart from the channel the TVs ask for, so it showed nothing. The English regions run the same programmes at the same times, so they now share one entry, and the regional news is called just that.
 - **Ireland.** S4C, STV and UTV are in Ireland's guide file too.
 - **Names.** CBS Reality is found as True Crime, its name today. CGTN, MeTV, Newsmax, Game TV, Chasse et Pêche and others are found under the names public guides use. A channel is also found with or without "TV", "Network" or "The", and as "East" when it has a western feed, where no other channel has that name. "FX" and "E!" can be found although they are so short.

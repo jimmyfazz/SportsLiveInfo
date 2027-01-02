@@ -44,12 +44,14 @@ KEEP_TEXT = timedelta(hours=72)             # a guide that is unchanged upstream
 MAX_BYTES = 4_000_000
 MAX_TEXT = 200
 LATER_TEXT = 80                             # from tomorrow on a shorter one: by then a newer file has the full text
-# Longest description today and from tomorrow on: all are shortened alike until a file fits.
-TEXT_STEPS = ((MAX_TEXT, LATER_TEXT), (150, 80), (120, 60), (100, 40), (90, 0), (70, 0), (50, 0), (35, 0), (0, 0))
+# Longest description for the first hours and after them: all are shortened alike until a file fits. A readable description for
+# what is on soon is worth more than a few words for the whole day; the next file comes at most 11 hours later.
+TEXT_STEPS = ((MAX_TEXT, LATER_TEXT, 24), (150, 80, 24), (120, 60, 24), (100, 40, 24), (90, 0, 24), (90, 0, 20), (90, 0, 16), (90, 0, 12),
+              (70, 0, 12), (50, 0, 12), (35, 0, 12), (0, 0, 0))
 FOCUS = ("GB", "IE", "US", "CA", "FR")      # the owner's countries; the others get shorter descriptions
 MAX_VERSIONS = 4
 SETTLED = timedelta(hours=24)               # a file is replaced when something in the next 24 hours changed ...
-STATIONS_SETTLED = timedelta(hours=12)      # (a US local station's listings reach 24 hours ahead only)
+STATIONS_SETTLED = timedelta(hours=12)      # (a US local station's listings reach 20 hours ahead only)
 MIN_AHEAD = timedelta(hours=30)             # ... or when it reaches less far ahead than this
 MAX_NAMES = 40
 MAX_ROWS = 500                              # readers keep no more for one channel
@@ -849,14 +851,15 @@ def is_baby(channel):
 
 
 def _fitted(document):
-    """Full descriptions for the first 24 hours and short ones after that. The file's bytes within ``MAX_BYTES``: descriptions are shortened first; then the channels with the fewest programmes go."""
-    tomorrow = datetime.fromisoformat(document["from_utc"].replace("Z", "+00:00")).timestamp() + 86400
-    for limit, later in TEXT_STEPS if document["market"] in FOCUS else TEXT_STEPS[4:]:
+    """Full descriptions for the first 24 hours and short ones after that. The file's bytes within ``MAX_BYTES``: descriptions are shortened
+    first, then given for fewer hours; then the channels with the fewest programmes go."""
+    begins = datetime.fromisoformat(document["from_utc"].replace("Z", "+00:00")).timestamp()
+    for limit, later, hours in TEXT_STEPS if document["market"] in FOCUS else TEXT_STEPS[4:]:
         for channel in document["channels"]:
             baby = is_baby(channel)
             for row in channel["programmes"]:
                 if len(row) > 3:
-                    most = 0 if baby else limit if row[0] < tomorrow else later
+                    most = 0 if baby else limit if row[0] < begins + hours * 3600 else later
                     row[3:] = [_text(row[3], most)] if most else []
         data = encode(document)
         if len(data) <= MAX_BYTES:
