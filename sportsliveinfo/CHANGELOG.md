@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.76 — America's Fox stations, and stations named by their city
+
+Private feed only. No new source, and the TVs need no update.
+
+- **Fox, and other stations of mostly local news.** A station now also counts as proven when it has nearly all of the few programmes that every other station of that network has, and hardly any of another's. With half of the known stations hidden, this recognised nine in ten and none wrongly. Stations with listings go from 1,393 to 1,522, among them Fox in New York, Los Angeles and Chicago.
+- **More ways to write a station.** "Inventown, XX KAAA ABC 7" and "ABC (KAAA Inventown)" are read too. A second channel ("KAAA-DT2") still finds nothing.
+- **STV East and STV West** have STV's listings: both are parts of STV Central, whose timetable is STV's own.
+- The station guide is read again once after this update, not only when it is 20 hours old.
+
 ## 0.3.75 — European fixtures, national cup rounds, and college badges
 
 No new source. A few more requests a day to TheSportsDB, inside the limit SportsLiveInfo already keeps.

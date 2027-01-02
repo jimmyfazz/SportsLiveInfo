@@ -448,7 +448,9 @@ ALSO_CALLED = {
            "gb.sky.sports.stories": ("Sky Sports Stories",),
            # Names some channel lists still use (since 0.3.75).
            "GREATmovies.uk": ("Sony Great! Movies",), "GREATaction.uk": ("Sony Great! Action",), "GREATtv.uk": ("Sony Great! TV",),
-           "gb.bbc.one": ("BBC One Yorkshire & North Midlands",)},
+           "gb.bbc.one": ("BBC One Yorkshire & North Midlands",),
+           "gb.stv": ("STV East", "STV West")},      # parts of STV Central, whose timetable is STV's own
+    "IE": {"gb.stv": ("STV East", "STV West")},
     "US": {"us.me.tv.network": ("MeTV", "MeTV Network"), "MeTV.us": ("MeTV", "MeTV Network"), "GameShowNetwork.us": ("Game Show Network", "GSN"),
            "LawCrime.us": ("Law & Crime",), "NewsmaxTV.us": ("Newsmax", "Newsmax TV"), "CSPAN.us": ("C-SPAN",), "Grit.us": ("Grit",),
            "OneAmericaNewsNetwork.us": ("One America News Network",), "SundanceTV.us": ("Sundance TV",),

@@ -92,6 +92,37 @@ class NetworkTests(unittest.TestCase):
     def test_a_network_known_by_few_stations_shows_nothing(self):
         self.assertEqual(us.carried(read({k: v for k, v in stations().items() if k[:4] in ABC[:3]}), us.claims(document())), {})
 
+    def big(self, newsroom=3):
+        """24 stations of each of two networks; five programmes are on all of a network's own."""
+        def titles(network, sign, own):
+            marks = ["%s Mark %d" % (network, n) for n in range(5)]
+            return marks + ["%s Show %d" % (network, n) if (n + ord(sign)) % 5 else "%s Film %d" % (sign, n) for n in range(own)] + ["%s News %d" % (sign, n) for n in range(50 - own)]
+        letters = "ABCDEFGHIJKLMNOPQRSTUVWX"
+        guide = {"KA%sA-DT.us_locals1" % c: titles("Alpha", c, 40) for c in letters}
+        guide.update({"WB%sB-DT.us_locals1" % c: titles("Beta", c, 40) for c in letters})
+        guide["KNEW-DT.us_locals1"] = ["KNEW News %d" % n for n in range(50)] + ["Alpha Mark %d" % n for n in range(4)]
+        guide["KONE-DT.us_locals1"] = ["KONE News %d" % n for n in range(50)] + ["Alpha Mark 1", "Alpha Mark 2"]
+        guide["KTWO-DT.us_locals1"] = (["KTWO News %d" % n for n in range(40)] + ["Alpha Mark %d" % n for n in range(4)]
+                                       + ["Beta Mark %d" % n for n in range(3)])
+        doc = {"channels": [{"id": cid, "feeds": [{"id": s} for s in signs]} for cid, signs in
+                            (("ABC.us", ["KA%sA" % c for c in letters] + ["KTWO"]), ("NBC.us", ["WB%sB" % c for c in letters]))]}
+        return read(guide), us.claims(doc)
+
+    def test_a_station_of_mostly_local_news_is_told_by_what_all_others_have(self):
+        found = us.carried(*self.big())
+        self.assertEqual((found["KAAA"], found["WBAB"]), ("abc", "nbc"))
+        self.assertEqual(found.get("KNEW"), "abc")                    # four of the five, and no others
+        self.assertNotIn("KONE", found)                               # two of the five
+        self.assertNotIn("KTWO", found)                               # and another network's
+
+    def test_few_marks_need_the_database_as_well(self):
+        titles = {"K%d" % n: {"m1", "m2", "m3"} for n in range(20)}
+        titles.update(KNOW={"m1", "m2", "m3"}, KNOT={"m1", "m2", "m3"})
+        known = {"K%d" % n: "abc" for n in range(20)}
+        claimed = dict({sign: {"abc"} for sign in known}, KNOW={"abc"})
+        found = us._by_fingerprint(titles, known, claimed)
+        self.assertEqual((found.get("KNOW"), found.get("KNOT")), ("abc", None))
+
 
 class NameTests(unittest.TestCase):
     """What a TV does: the published rules on the normalised name, then an exact service name."""
@@ -112,13 +143,18 @@ class NameTests(unittest.TestCase):
     def test_found(self):
         for name, service in (("US ABC 7 (KAAA) Inventown", "us.abc.kaaa"), ("US ABC7 (KAAB-DT) Inventown", "us.abc.kaab"),
                               ("US ABC (KAAC - Inventown, XX)", "us.abc.kaac"), ("US NBC 4/12 (WBBA) New Inventown HD", "us.nbc.wbba"),
-                              ("US NBC (KAAH-LD) Inventown", "us.nbc.kaahld"), ("US NBC 9 (WCCC) Inventown", "us.nbc.wcccld")):
+                              ("US NBC (KAAH-LD) Inventown", "us.nbc.kaahld"), ("US NBC 9 (WCCC) Inventown", "us.nbc.wcccld"),
+                              ("US Inventown, XX KAAA ABC 7", "us.abc.kaaa"), ("US St. Inventown, KAAB-DT ABC 12", "us.abc.kaab"),
+                              ("US New Inventown, XX WBBADT NBC 4", "us.nbc.wbba"), ("US ABC (KAAC -Inventown, XX)", "us.abc.kaac"),
+                              ("US ABC (KAAD Inventown)", "us.abc.kaad"), ("CA ABC 7 (KAAA) Inventown", "us.abc.kaaa")):
             self.assertEqual(self.find(name), service, name)
 
     def test_not_found(self):
         for name in ("US NBC 7 (KAAA) Inventown",            # the station carries another network
                      "US ABC 7 (KAAA-DT2) Inventown", "US ABC 7.2 (KAAA) 7.2 Inventown", "US ABC 7 Inventown", "US ABC (WEST)",
-                     "US ABC 7 (KAAZ) Inventown", "US ABC News (KAAA) Inventown", "US ABC 8 (KAAH-LD) Inventown"):
+                     "US ABC 7 (KAAZ) Inventown", "US ABC News (KAAA) Inventown", "US ABC 8 (KAAH-LD) Inventown",
+                     "US Inventown, XX KAAA NBC 7", "US Inventown, XX KAAA-D2 ABC 7", "US Inventown, XX KAAA ABC 7.2",
+                     "US Inventown, XX KAAA ABC 7 News", "US NBC (WBBA ld)", "US ABC (KAAH LD)", "US ABC 7 (KAAA-D2) Inventown", "US ABC 7 (KAAA DT3 Inventown)", "US Inventown KAAA ABC 7"):
             self.assertIsNone(self.find(name), name)
 
     def test_labels(self):
@@ -163,6 +199,14 @@ class PublishingTests(unittest.TestCase):
         rows = {e["service"]: e for e in us.entries(self.store, self.store.config(), NOW + timedelta(hours=21))}["us.abc.kaaa"]["programmes"]
         self.assertEqual((len(rows), len(rows[0])), (20, 3))
 
+    def test_a_new_proof_reads_the_guide_again_at_once(self):
+        self.refresh()
+        held = dict(self.store.snapshot(us.SNAPSHOT)["data"])
+        del held["proof"]                                     # as an earlier version saved it
+        self.store.save_snapshot(us.SNAPSHOT, held)
+        self.assertEqual(self.refresh(NOW + timedelta(hours=8)), "ok")
+        self.assertEqual(self.refresh(NOW + timedelta(hours=9)), "fresh")
+
     def test_a_failure_keeps_the_last(self):
         self.refresh()
         self.guide = b"not a guide"
@@ -185,7 +229,7 @@ class PublishingTests(unittest.TestCase):
         channels = asset("channels")
         self.assertIn({"id": "us.abc.kaaa", "market": "US", "names": ["abc kaaa"], "label": "ABC (KAAA)"}, channels["services"])
         self.assertIn({"id": "FX.us", "market": "US", "names": ["fx"]}, channels["services"])
-        self.assertEqual([r["replacement"] for r in channels["aliases"]["US"]][-3:], [r"\1 \2", r"\1 \2 ld", r"\1 \2 cd"])
+        self.assertEqual([r["replacement"] for r in channels["aliases"]["US"]][-4:], [r"\1 \2", r"\1 \2 ld", r"\1 \2 cd", r"\2 \1"])
         listed = {c["service"]: c for c in asset("guide_supplement:US")["channels"]}
         self.assertEqual(listed["us.abc.kaaa"]["names"], ["ABC (KAAA)"])
         self.assertNotIn("us.abc.kzzz", listed)
@@ -203,6 +247,14 @@ class PublishingTests(unittest.TestCase):
             return {"from_utc": gs._stamp(start), "to_utc": gs._stamp(start + gs.WINDOW), "channels": [{"service": "us.abc.kaaa", "names": ["n"], "programmes": rows}]}
         self.assertFalse(gs.changed(file(NOW, 24), file(NOW + timedelta(hours=8), 24)))
         self.assertTrue(gs.changed(file(NOW, 24), file(NOW + timedelta(hours=13), 24)))
+
+
+class BritishNameTests(unittest.TestCase):
+    def test_parts_of_stv_central_have_stv_s_timetable(self):
+        for market in ("GB", "IE"):
+            chosen, spelled = {(market, "gb.stv"): {}}, {(market, "gb.stv"): ["STV"]}
+            gs._also_called(chosen, spelled)
+            self.assertEqual(spelled[market, "gb.stv"], ["STV", "STV East", "STV West"])
 
 
 class SizeTests(unittest.TestCase):
