@@ -16,7 +16,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import venue_art
+from . import missing_grounds, venue_art
 
 LOGGER = logging.getLogger("sportsliveinfo.pictures")
 FILE_NAME = "sli-venues.json"
@@ -326,19 +326,28 @@ def current(store, conf):
 
 
 # ---- what to add next --------------------------------------------------------------------------------------------
-def gaps(rows, now, limit=60):
+def gaps(rows, now, limit=1500):
     """Upcoming private events whose named ground has no picture: main list first, then the soonest."""
     stamp = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M")
     found = {}
     for row in rows:
         name = row.get("venue")
-        if (not isinstance(name, str) or not venue_art.normalize_venue_name(name) or str(row.get("start_utc")) < stamp
+        if (not isinstance(name, str) or missing_grounds.placeholder(name) or str(row.get("start_utc")) < stamp
                 or row.get("status_normalized") in ("finished", "postponed", "cancelled")
                 or (row.get("venue_art") or {}).get("art_available")):
             continue
         item = found.setdefault((venue_art.normalize_venue_name(name), row.get("sport")), {
-            "ground": name[:120], "sport": row.get("sport"), "events": 0, "core": False, "next": None, "event": ""})
+            "ground": name[:120], "sport": row.get("sport"), "events": 0, "core": False, "next": None, "event": "", "homes": [],
+            "towns": [], "country": "", "competition": "", "priority": 99})
+        about = missing_grounds.describe(row)
         item["events"] += 1
+        item["country"] = item["country"] or about["country"]
+        if about["town"] and about["town"] not in item["towns"] and len(item["towns"]) < 4:
+            item["towns"].append(about["town"])
+        if about["home"] and about["home"] not in item["homes"] and len(item["homes"]) < 4:
+            item["homes"].append(about["home"])
+        if about["priority"] < item["priority"]:
+            item.update(priority=about["priority"], competition=about["competition"])
         item["core"] = item["core"] or row.get("tier") == "core"
         if item["next"] is None or row["start_utc"] < item["next"]:
             item.update(next=row["start_utc"], event=str(row.get("title") or "")[:120])

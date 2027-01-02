@@ -147,6 +147,10 @@ def event_references(event, catalog=None):
     venue, sport, sides = event.get("venue"), event.get("sport"), event.get("participants")
     home, country = sides[0] if isinstance(sides, list) and sides else None, event.get("venue_country")
     art = resolve_venue_art(venue, sport, home, country, catalog)
+    if art is None and sport == "horse_racing" and isinstance(venue, str) and venue.strip():
+        # Racing calendars name a course by its town ("Ayr"). Its picture is called "Ayr Racecourse", so that the town's
+        # football or rugby ground is never given it.
+        art = resolve_venue_art(venue + " Racecourse", sport, None, country, catalog)
     if sport != "motorsport":
         return art, None
     by_circuit = catalog.maps_by_circuit.get(normalize_venue_name(event.get("circuit_id")), {})

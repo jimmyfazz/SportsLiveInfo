@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import __version__, adult_guide, coverage, dictionary, feed, guide_supplement, health, linking, metadata, picture_list, providers, rounds, standings, taxonomy
+from . import __version__, adult_guide, coverage, dictionary, feed, guide_supplement, health, linking, metadata, missing_grounds, picture_list, providers, rounds, standings, taxonomy
 from .storage import utcnow
 
 LOGGER = logging.getLogger(__name__)
@@ -61,7 +61,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 input[type=text],input[type=password],input[type=date],select{width:100%;background:#071627;border:1px solid #376078;color:#f4f9ff;padding:12px 13px;border-radius:8px;font:inherit}
 input[type=checkbox]{accent-color:#88df88;width:18px;height:18px;vertical-align:middle}button{border:0;background:linear-gradient(110deg,#05c6cc,#a2ef59);color:#071524;border-radius:9px;padding:10px 16px;font-size:14px;font-weight:750;cursor:pointer;margin-top:10px}button:hover{filter:brightness(1.08)}button.secondary{background:#234659;color:white}
 button:disabled{background:#2a3a48;color:#8ea3b5;cursor:not-allowed;filter:none}
-form{margin:0 0 15px}.help{font-size:12px;color:#94adbf}.formrow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.formrow>*{flex:1 1 180px}.formrow button{flex:0 0 auto}.formrow label.inline{flex:0 0 auto}
+a.button{display:inline-block;background:linear-gradient(110deg,#05c6cc,#a2ef59);color:#071524;border-radius:9px;padding:10px 16px;font-weight:700;text-decoration:none}form{margin:0 0 15px}.help{font-size:12px;color:#94adbf}.formrow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.formrow>*{flex:1 1 180px}.formrow button{flex:0 0 auto}.formrow label.inline{flex:0 0 auto}
 .divider{height:1px;background:#294258;margin:18px 0}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:9px;text-align:left;border-bottom:1px solid #244054;word-break:break-word;vertical-align:top}th{color:#b8d4e4}
 table.fixed{table-layout:fixed}table.fixed col.time{width:110px}table.fixed col.chan{width:28%}
@@ -205,9 +205,11 @@ class UI(BaseHTTPRequestHandler):
         return (os.environ.get("SLI_DEV") == "1"
                 or self.client_address[0] in trusted)
 
-    def _headers(self, code=200, content_type="text/html; charset=utf-8"):
+    def _headers(self, code=200, content_type="text/html; charset=utf-8", disposition=None):
         self.send_response(code)
         self.send_header("Content-Type", content_type)
+        if disposition:
+            self.send_header("Content-Disposition", disposition)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -259,6 +261,11 @@ class UI(BaseHTTPRequestHandler):
             code, payload = health.healthz(self.store, __version__, urllib.parse.parse_qs(route.query).get("scope", [""])[0])
             self._headers(code, "application/json")
             self.wfile.write(json.dumps(payload).encode())
+            return
+        if route.path == "/missing-grounds.txt":
+            name, text = self._missing_grounds()
+            self._headers(200, "text/plain; charset=utf-8", 'attachment; filename="%s"' % name)
+            self.wfile.write(text.encode("utf-8"))
             return
         if route.path == "/coverage.csv":
             self._headers(200, "text/csv; charset=utf-8")
@@ -565,6 +572,11 @@ class UI(BaseHTTPRequestHandler):
             return "publishing", "Feed preview %s built locally (%d assets); nothing uploaded" % (manifest["revision"], len(manifest["assets"]))
         raise ValueError("Unsupported action")
 
+    def _missing_grounds(self):
+        """(file name, text) of the grounds that still need a picture, with the instruction for making them."""
+        return missing_grounds.text(self.store._get(picture_list.GAPS_KEY) or {},
+                                    picture_list.current(self.store, self.store.config()), datetime.now(timezone.utc))
+
     def _pictures_card(self, config):
         """Settings and state of the owner's own ground pictures and track plans (picture_list.py)."""
         chosen = config.get("pictures") or {}
@@ -589,10 +601,17 @@ class UI(BaseHTTPRequestHandler):
         gaps = self.store._get(picture_list.GAPS_KEY) or {}
         if gaps.get("grounds"):
             lines += ('<details><summary>%d grounds in upcoming events have no picture</summary><table><tr><th>Ground</th><th>Sport</th>'
-                      '<th>Events</th><th>Next</th></tr>%s</table></details>') % (gaps["total"], "".join(
+                      '<th>Events</th><th>Next</th></tr>%s</table>%s</details>') % (gaps["total"], "".join(
                           "<tr><td>%s</td><td>%s</td><td>%d</td><td>%s %s</td></tr>" % (
                               e(row["ground"]), e(str(row["sport"] or "").replace("_", " ")), row["events"], e(when(row["next"])), e(row["event"]))
-                          for row in gaps["grounds"]))
+                          for row in gaps["grounds"][:60]),
+                          "<p>The first 60 are shown. The file below has them all.</p>" if len(gaps["grounds"]) > 60 else "")
+            lines += ('<p><a class="button" href="missing-grounds.txt" download>Save the list for ChatGPT (.txt)</a></p>'
+                      '<p class="help">The file has the instructions for accurate pictures, every missing ground in order of '
+                      'importance, and the exact names that SportsLiveInfo and B1G Player need. Give it to ChatGPT as it is.</p>'
+                      '<details><summary>Cannot save it on this device? Copy the text instead</summary>'
+                      '<textarea readonly rows="12" style="width:100%%" aria-label="Missing grounds">%s</textarea></details>'
+                      ) % e(self._missing_grounds()[1])
         elif gaps.get("at"):
             lines += "<p>Every named ground in the last private feed has a picture.</p>"
         return ('<section class="card" style="margin-top:16px"><h2>Your ground pictures</h2>'
