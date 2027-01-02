@@ -144,10 +144,29 @@ _CODES = {"UK": "GB", "GB": "GB", "IE": "IE", "FR": "FR", "DE": "DE", "AT": "AT"
           "VN": "VN", "PH": "PH", "AU": "AU", "NZ": "NZ", "HK": "HK", "HKG": "HK", "MY": "MY", "MYS": "MY", "SG": "SG", "SGP": "SG", "UAE": "MENA", "IR": "IR", "KU": "KU", "IS": "IS", "BD": "BD", "AF": "AFRICA", "CARIB": "CARIB"}
 _LEADING_CODE = re.compile(r"^\s*(?:\|\s*)?([A-Za-z]{2,5})\s*(?:\||:|-\s|\s\|)")
 
+# A country tag in front of a channel's own name that wins over its section's country: providers put these countries into a
+# neighbour's section ("Scandinavia", "Germany", "Russia", "Bangla"). Only tags that can mean nothing else there: "CH|" in an
+# Arabic section is "Christian", "AR:" in a German one is Austria. Published as ``channels.normalisation.name_countries``.
+NAME_COUNTRIES = {"AT": "AT", "BD": "BD", "DK": "DK", "FI": "FI", "NO": "NO", "SE": "SE", "UA": "UA", "UKR": "UA"}
+NAME_COUNTRY_TAG = r"^\s*\|?\s*([A-Z]{2,3})\s*[|:]"
+# Where the tagged country has no channel of the name, the section's country may still answer: Bangladesh's lists carry India's
+# Bengali channels, and Austria's the German ones without an Austrian feed.
+THEN_THE_SECTION = {"AT": ("DE",), "BD": ("GB", "IN")}
+_NAME_COUNTRY = re.compile(NAME_COUNTRY_TAG)
+
+
+def tagged_market(name):
+    """The country a channel's own name is tagged with, when that tag wins over the section; else None."""
+    tag = _NAME_COUNTRY.match(str(name or ""))
+    return NAME_COUNTRIES.get(tag.group(1)) if tag else None
+
 
 def market_of(category, name):
-    """Market for a lineup channel: a country or language word in the category ("SK: France" -> FR), then
-    a leading code in the category ("UK |"), then the same in the name ("DE | ..."); None when unknown."""
+    """Market for a lineup channel: a tag of ``NAME_COUNTRIES`` in its name; then a country or language word in the category
+    ("SK: France" -> FR), then a leading code in the category ("UK |"), then the same in the name ("DE | ..."); None when unknown."""
+    tagged = tagged_market(name)
+    if tagged:
+        return tagged
     for text in (str(category or ""), str(name or "")):
         for pattern, market in _MARKET_WORDS:
             if pattern.search(text):
@@ -414,6 +433,24 @@ def _folded_channel(resolver, tvg_id):
     return next(iter(ids)) if len(ids) == 1 else None
 
 
+def market_for(category, name, resolver=None):
+    """``market_of``, or the section's country where ``THEN_THE_SECTION`` allows it and the tagged country has no channel of its
+    own by that name."""
+    market = market_of(category, name)
+    section = market_of(category, None)
+    if section != market and section in THEN_THE_SECTION.get(tagged_market(name), ()):
+        hit = resolver.resolve(name, _dictionary_market(market)) if resolver else None
+        found = channel_dictionary.service_identity(hit)
+        country = (resolver.channels.get(found.partition("@")[0]) or {}).get("country") if found else None
+        # An ambiguous name is the tagged country's too: it must not become another country's.
+        own = country == market if found else bool(hit)
+        if not own and not channel_dictionary.registry_service(name, market) and (
+                channel_dictionary.registry_service(name, section)
+                or resolver and channel_dictionary.service_identity(resolver.resolve(name, _dictionary_market(section)))):
+            return section
+    return market
+
+
 def reconcile_channel(entry, *, resolver=None, guide_map=None, enabled=None, now=None, events=()):
     """Reference for B1G: one provider channel through the reconciliation spec, using only what a TV has
     (the published dictionary, guide_map and events, and its own channel list). Columns: ``TV_FIELDS``.
@@ -430,7 +467,7 @@ def reconcile_channel(entry, *, resolver=None, guide_map=None, enabled=None, now
     category, name = str(entry.get("category") or ""), str(entry.get("name") or "")
     tvg = usable_guide_id(name, entry.get("tvg_id"))
     kind = entry.get("kind") or classify_kind(category, name)
-    market = market_of(category, name)
+    market = market_for(category, name, resolver)
     row = dict.fromkeys(TV_FIELDS, "")
     row.update(category=category, name=name, market=market or "", kind=kind, programmes=0)
     if kind in SKIPPED_KINDS:
@@ -605,7 +642,7 @@ def build_report(lineup, *, dictionary_document=None, enabled_indexes=(), survey
     for number, entry in enumerate(lineup):
         if entry.get("kind", "linear") not in ("linear", "event_slot"):
             continue
-        market = market_of(entry["category"], entry["name"])
+        market = market_for(entry["category"], entry["name"], resolver)
         identity, method, categories = None, None, ()
         if resolver and market:
             hit = resolver.resolve(entry["name"], _dictionary_market(market))

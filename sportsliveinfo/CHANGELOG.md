@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.72 — Country tags, cup stages and readable rounds
+
+No new source and no new requests. Channel links, guide files and the rights rules are unchanged.
+
+- **Country tags.** A tag in a channel's own name for Denmark, Norway, Finland, Sweden, Austria, Ukraine or Bangladesh now wins over the country of its section, and is published as a rule (`channels.normalisation.name_countries`, contract 4.0). Where the tagged country has no channel of its own by that name, Bangladesh falls back to India or the UK and Austria to Germany; nothing else does.
+- **Cup stages.** FA Cup, EFL Cup, EFL Trophy and European cup matches carry their `stage` ("THIRD_ROUND") instead of the source's number ("64").
+- **Rounds.** A number that is only a source's code is no longer published as a round ("Round 80" in darts, "Round 0" in basketball). Matchdays stay.
+
 ## 0.3.71 — A guide file for adult sections
 
 No new source. The public feed and the countries' guide files are unchanged.

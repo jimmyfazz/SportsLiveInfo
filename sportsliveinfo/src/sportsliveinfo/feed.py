@@ -549,6 +549,12 @@ def channels_document(spelled=()):
                                    "market, one 'leading_by_market' match; keep the name when nothing would be left",
                            "anywhere": list(NAME_MARKS), "leading": list(NAME_PREFIXES),
                            "leading_by_market": {market: list(rules) for market, rules in MARKET_PREFIXES.items()}},
+            # Since 0.3.72 (contract 4.0 step 1): the tags of a channel's own name that win over its section's country.
+            "name_countries": {"rule": "when 'pattern' finds one of 'markets' at the start of the provider's own name, that is the "
+                                       "channel's market, whatever its section; when that market has no channel of its own by that name and "
+                                       "the section's market is in 'then_section', use the section's",
+                               "pattern": coverage.NAME_COUNTRY_TAG, "markets": dict(coverage.NAME_COUNTRIES),
+                               "then_section": {market: list(others) for market, others in coverage.THEN_THE_SECTION.items()}},
         },
         "display_variants": {
             "rule": "never merge or hide a provider channel for display; show base name plus variant tags in this order; "
@@ -737,10 +743,43 @@ def _private_venue_details(event):
     return out
 
 
+# Round numbers that are a source's own codes (TheSportsDB's; those three checked against the season 2025-26).
+_ROUND_CODES = {125: "QUARTER_FINALS", 150: "SEMI_FINALS", 200: "FINAL"}
+# Knockout competitions where such a number is how many teams are left. The English cups have their own names for the rounds.
+_TEAMS_LEFT = {"football.efl_trophy", "football.domestic_cups_europe", "football.champions_league", "football.europa_league",
+               "football.conference_league"}
+# Sports whose matches have no numbered round a viewer knows: there the number is only the source's own order of sessions.
+_NO_NUMBERED_ROUND = {"boxing", "mma", "wrestling", "darts", "snooker", "tennis", "golf", "horse_racing", "bowling"}
+_LAST_ROUND = 100                    # no league plays this many; baseball's 162 games are never numbered as rounds here
+
+
+def published_round(event):
+    """``(round, stage)`` as a viewer may read them (contract 4.1). A number that is a source's code becomes the stage it stands for,
+    and no number at all when SportsLiveInfo cannot say what it means. Words, and a league's matchday, stay as they are."""
+    number, stage = str(event.get("round") or "").strip(), event.get("stage") or None
+    if not number.isdecimal():
+        return event.get("round") or None, stage
+    value, competition = int(number), event.get("competition_id")
+    named = season_rounds.STAGES.get((competition, value)) if value else None
+    if not named and competition in _TEAMS_LEFT and value in (16, 32, 64, 128):
+        named = "ROUND_OF_%d" % value
+    if not named and "thesportsdb" in (event.get("sources") or [event.get("source_id")]) and event.get("sport") != "baseball":
+        named = _ROUND_CODES.get(value)
+    if named:
+        return None, stage or named
+    if not value or value > _LAST_ROUND or event.get("sport") in _NO_NUMBERED_ROUND or competition in season_rounds.CUPS:
+        return None, stage
+    return event["round"], stage
+
+
 def _event_public(event, private=False, observed_fallback=None, score_sources=frozenset(), crests=False, at=None,
                   policy=None, browse=False, pictures=None):
     row = {k: event[k] for k in EVENT_FIELDS if k != "participant_crests" and k not in metadata.EVENT_FIELDS
            and k in event and event[k] not in (None, "", [])}
+    for field, value in zip(("round", "stage"), published_round(event)):
+        row.pop(field, None)
+        if value:
+            row[field] = value
     contributors = event.get("sources") if isinstance(event.get("sources"), list) else [event.get("source_id")]
     if private:
         venue_details = _private_venue_details(event)

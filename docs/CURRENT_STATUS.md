@@ -1,6 +1,8 @@
 # Current implementation and verification status
 
-**2 January 2027 · 0.3.71 on `main`; the version bump deploys it.** One more guide file in the private feed, `guide_supplement:ADULT`, for the TVs' adult sections (contract 4.11). Measured on the guides of 1 January, EPG Share included: 29 stations and 1,702 programmes, and the 22 countries' files were the same byte for byte with and without it. 1,160 tests pass. Not yet seen: its first collection on Home Assistant, and a TV.
+**2 January 2027 · 0.3.72 on branch `claude/sli-country-tags-and-rounds`, not merged and not installed.** A country tag in a channel's own name wins over its section for seven countries (contract 4.0); cup matches carry a `stage`; source codes are no longer shown as rounds (contract 4.5). On the live feed of 2 January 42 of 3,600 events change, 24 of them to a stage. No TV uses the country rule until the app reads it.
+
+**2 January 2027 · 0.3.71 on `main`; installed the same morning.** One more guide file in the private feed, `guide_supplement:ADULT`, for the TVs' adult sections (contract 4.11). Measured on the guides of 1 January, EPG Share included: 29 stations and 1,702 programmes, and the 22 countries' files were the same byte for byte with and without it. 1,160 tests pass. Not yet seen: its first collection on Home Assistant, and a TV.
 
 **1 January 2027 · 0.3.70 installed at 21:22; its first collection (04:00 on 2 January) put all 22 countries' guide files in the private feed.** They hold about 30 MB and every size and hash was right when read back; the public feed has none. The daily removal of old copies ran at 21:22, and the last ten revisions stayed complete. Also more name marks, and this country's own channel over another country's id. Not checked on a TV.
 

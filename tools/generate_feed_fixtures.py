@@ -652,6 +652,14 @@ CLASSIFIER_NAMES = [
     "UK: ITV 1", "DE | ZDF", "FR: TF1", "|AR| MBC 1", "IN-TM | Sun TV", "USA: FOX 5 New York"]
 
 
+COUNTRY_TAG_NAMES = [("INT | Scandinavia", n) for n in ("DK | Canal6000", "|DK| DR Ultra HD", "NO: Frikanalen", "SE | Broad City",
+                                                         "FI | AlfaTV", "Becker")] + [
+    ("INT | Germany", n) for n in ("AT: Dorf TV HD", "AT: 123.live", "AR: Dorf TV", "123.live")] + [
+    ("INT | Russia", n) for n in ("UKR | Dnipro TV HD", "UA: Avers", "UKR | Arig Us", "Arig Us")] + [
+    ("IN | Bangla", n) for n in ("BD | ABP Sanjha", "ABP Sanjha")] + [
+    ("AR | Concerts", "CH| Dorf TV"), ("UK | Kids", "NO - Frikanalen"), ("UK | Kids", "No: Frikanalen")]
+
+
 def reconcile_cases():
     """The TV's per-channel result (coverage.reconcile_channel) for thousands of provider-style channels over the
     public conformance dictionary and a synthetic guide map built from it. No owner channel list is used."""
@@ -716,6 +724,8 @@ def reconcile_cases():
     entries += [{"category": "MY | Sports", "name": "MY | SPOTV FHD", "tvg_id": "SPOTV.id"},
                 {"category": "MY | Sports", "name": "MY | SPOTV 2 [EVENTS]", "tvg_id": "SPOTV2.id"},
                 {"category": "ID | Sports", "name": "ID | SPOTV", "tvg_id": "SPOTV.id"}]
+    # Since 0.3.72: a country tag in the name wins over the section, and tags that can mean something else do not.
+    entries += [{"category": c, "name": n, "tvg_id": ""} for c, n in COUNTRY_TAG_NAMES]
     cases = []
     for entry in entries:
         for enabled in ([None, ["guide_a", "guide_b"]] if rng.random() < 0.2 else [None]):
