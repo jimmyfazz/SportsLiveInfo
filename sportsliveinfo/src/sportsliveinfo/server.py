@@ -306,7 +306,7 @@ class UI(BaseHTTPRequestHandler):
         page = {"sports": "sources", "bulk_sources": "sources", "options": "sources",
                 "epg": "sources", "test_source": "sources", "dictionary": "sources", "github": "publishing",
                 "test_github": "publishing", "approvals": "publishing", "score_approvals": "publishing", "crest_settings": "publishing", "hint_overrides": "publishing", "publish": "publishing",
-                "private_feed": "publishing", "test_private_github": "publishing", "pictures": "publishing",
+                "private_feed": "publishing", "test_private_github": "publishing", "test_pictures": "publishing", "pictures": "publishing",
                 "preview_feed": "publishing", "schedule": "scheduler", "live_status": "scheduler", "standings": "scheduler", "lineup_upload": "coverage",
                 "lineup_delete": "coverage", "coverage_survey": "coverage", "coverage_rebuild": "coverage",
                 "tv_export_upload": "coverage", "tv_export_delete": "coverage"}.get(action, page)
@@ -511,6 +511,10 @@ class UI(BaseHTTPRequestHandler):
                 return "publishing", "Picture repository saved. It is only read while the private feed is enabled"
             self.engine.start_picture_list()
             return "publishing", "Picture repository saved. Reading its list now: refresh this page in a few seconds"
+        if action == "test_pictures":
+            started = self.engine.start_connection_test(pictures=True)
+            return "publishing", ("Picture repository test started: refresh this page in a few seconds for the result" if started
+                                  else "A picture repository test is already running")
         if action == "test_private_github":
             started = self.engine.start_connection_test(private=True)
             return "publishing", ("Private feed connection test started: refresh this page in a few seconds "
@@ -595,6 +599,8 @@ class UI(BaseHTTPRequestHandler):
                 '<p>Optional. The private repository where you keep ground pictures and track plans. Its list is read at every '
                 'collection, so a new picture reaches your own TVs without an app update. Pictures are never downloaded here, '
                 'and nothing about them goes into the public feed.</p>' + lines + self._form("pictures", form)
+                + (self._test_result("pictures") + self._form(
+                    "test_pictures", '<button class="secondary" type="submit">Test picture repository</button>') if name else "")
                 + '<p class="help">If the GitHub token above cannot read that repository, create a fine-grained token with '
                   '<strong>Contents: Read-only</strong> on it alone and save it here.</p></section>')
 

@@ -815,6 +815,10 @@ def _event_public(event, private=False, observed_fallback=None, score_sources=fr
     row.setdefault("status_normalized", "scheduled")
     # Contract sli/1.6 §1: when the status was last observed (always present) and the typical end.
     row["status_observed_at"] = _z(event.get("status_observed_at")) or _z(observed_fallback) or "1970-01-01T00:00:00Z"
+    if row["status_normalized"] in ("scheduled", "postponed", "cancelled") and str(row.get("start_utc") or "")[:10] > row["status_observed_at"][:10]:
+        # Still to come and not today: the day it was last seen is enough. The exact time changed at every collection and
+        # made every TV download and read each later day again with nothing new in it.
+        row["status_observed_at"] = row["status_observed_at"][:10] + "T00:00:00Z"
     row.pop("expected_end_utc", None)
     ended = event
     if row.get("start_precision") in UNCONFIRMED_START and row.get("start_utc"):

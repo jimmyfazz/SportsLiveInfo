@@ -1,8 +1,16 @@
 # Changelog
 
-## 0.3.72 — Country tags, cup stages and readable rounds
+## 0.3.72 — More channels for more matches, and fewer downloads
 
-No new source and no new requests. Channel links, guide files and the rights rules are unchanged.
+No new source and no new requests. The rights rules are unchanged.
+
+- **Fewer downloads.** A later day's file used to change at every collection only because the "last checked" time in it did, so every TV fetched it again. A match still to come and not today now carries the day it was last checked, not the minute.
+- **National League on DAZN.** Spain's twelve DAZN National League channels are known, so their matches get a channel.
+- **French channels in a Spanish guide.** "FR · Eurosport 1" is read as France's channel, as "FR | Eurosport 1" was. Red Star and Boulogne are matched under both spellings, and "Ligue 2 BKT" under its sponsor's name.
+- **Channels named by their own id.** Where a guide carries another country's channel under that channel's exact database id, and the name agrees, it is that channel. Such a channel only adds to a match SLI already knows; it never makes a new event, and never counts as confirmed.
+- **Canadian local stations.** The Canadian guide file also lists stations with their province ("CTV Calgary Alberta", "CBC Calgary AB") and under their city.
+- **Test your picture repository.** Publishing, "Your ground pictures" has a test button, like the two feeds: it checks that the repository is private and that its list can be read and used. It downloads no picture and writes nothing.
+- **Event channels.** Any numbered or "event only" channel is recognised as one, whichever service it belongs to (`channels.event_channels`, contract 4.0e).
 
 - **Country tags.** A tag in a channel's own name for Denmark, Norway, Finland, Sweden, Austria, Ukraine or Bangladesh now wins over the country of its section, and is published as a rule (`channels.normalisation.name_countries`, contract 4.0). Where the tagged country has no channel of its own by that name, Bangladesh falls back to India or the UK and Austria to Germany; nothing else does.
 - **Cup stages.** FA Cup, EFL Cup, EFL Trophy and European cup matches carry their `stage` ("THIRD_ROUND") instead of the source's number ("64").

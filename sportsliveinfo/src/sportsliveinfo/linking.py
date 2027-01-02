@@ -103,7 +103,7 @@ _PROGRAMME_WORDS = {"live", "ppv", "premier", "league", "football", "rugby", "cr
                     "and", "on", "in", "at", "of", "game", "day", "matchday", "sports", "sport", "tv", "week",
                     # "live" and "matchday" in the guides of other countries.
                     "direto", "directo", "diretta", "direct", "jornada", "spieltag", "giornata", "journee",
-                    "mcdonald", "mcdonalds", "s"}                 # "Ligue 1 McDonald's"
+                    "mcdonald", "mcdonalds", "s", "bkt"}          # "Ligue 1 McDonald's", "Ligue 2 BKT"
 _SIDES = re.compile(r"\b(?:v|vs|versus)\b")
 # Other ways guides join two sides, rewritten to "v" before the text is normalised (which removes "@"): "Giants @ Lions",
 # "Mar\u00edtimo x Braga", "PSG contre Lyon", and "Radford at Maryland" when the text has no other join.
@@ -1107,6 +1107,34 @@ def _dictionary_hit(resolver, source_id, display_name, channel_id=None):
     return service, tuple(channel.get("categories", []))
 
 
+_GUIDE_ID = re.compile(r"[A-Za-z0-9]+\.[a-z]{2}(?:@[A-Za-z0-9]+)?")
+
+
+def _named_by_own_id(resolver, source_id, channel_id, display_name):
+    """The dictionary channel a guide's own id names exactly, when the name on screen is that channel's name as well.
+
+    Some guides carry channels of other countries under exact ids ("TSN2.ca" in a British guide), which the guide's own
+    market can never read. The id alone is not enough: where the two differ ("DAZN 1" under "ZonaDAZN.it") nothing is said."""
+    text = str(channel_id or "")
+    if resolver is None or is_fast_guide(source_id) or not _GUIDE_ID.fullmatch(text):
+        return None
+    base, _, feed = text.partition("@")
+    channel = resolver.channels.get(base)
+    if not channel or channel.get("closed") or "UHD" in feed or _TIMESHIFT_FEED.search(feed) or _TIMESHIFT_FEED.search(str(display_name)):
+        return None
+    region = "" if channel_dictionary._MAIN_FEED.fullmatch(feed) else re.sub(r"(?:HD|SD)$", "", feed)
+    if region and region not in {str(item.get("id")) for item in channel.get("feeds") or [] if isinstance(item, dict)}:
+        return None
+    country = str(channel.get("country") or "")
+    written, known = (channel_dictionary.market_key(value, country).replace(" ", "")
+                      for value in (display_name, channel.get("name") or ""))
+    if not written or written != known or bool(_ULTRA_HD.search(str(display_name))) != bool(
+            _ULTRA_HD.search(str(channel.get("name")))):
+        return None
+    service = channel_dictionary.registry_service(display_name, country) if not region else None
+    return service or base + ("@" + region if region else ""), tuple(channel.get("categories") or [])
+
+
 def guide_channel_map(guides, channel_identities, now, days=7):
     """{source_id: [{"id", "name", "service", "method", "programmes_7d"}]}: what each guide channel is.
 
@@ -1253,6 +1281,10 @@ def _channel_identity_index(epg_guides, dictionary_document=None, identity_docum
                 stable_id = next(iter(dictionary_by_cluster[cluster_id]))
                 index[key] = (alias.get(stable_id, stable_id), "identity_dictionary", "high",
                               category_by_dictionary_id.get(stable_id, ()))
+                continue
+            hit = _named_by_own_id(resolver, source_id, channel_id, name)
+            if hit:
+                index[key] = (alias.get(hit[0], hit[0]), "guide_id", "high", hit[1])
     return index, guides
 
 
@@ -2508,6 +2540,8 @@ def _guide_live_events(by_start, programme_starts, matched_rows, now, timed=()):
     events = []
     for key, start, members in clusters:
         owners = {matched_rows[index] for index, *_ in members if index in matched_rows}
+        if not owners and all(row[8] == "guide_id" for _, row, *_ in members):
+            continue                                      # only on another country's channels: they add to a known match, never a new event
         if owners:
             # The same broadcast already belongs to a fixture. Channels that list it in other words or join it late are kept
             # for that fixture when it is certain which one it is.

@@ -106,6 +106,7 @@ CLUB_FORMS = (
     ("dunfermline athletic", "dunfermline"), ("greenock morton", "morton"), ("raith rovers", "raith"),
     # Europe: official and everyday names that share no word, or that differ by more than a dropped suffix.
     ("brest", "stade brestois", "stade brestois 29"), ("rennes", "stade rennais"), ("troyes", "es troyes", "estac troyes"),
+    ("red star 93", "red star"), ("boulogne", "boulogne sur mer"),
     ("strasbourg", "strasbourg alsace"), ("lille", "lille osc"), ("angers", "angers sco"), ("reims", "stade de reims", "stade reims"),
     ("sassuolo", "us sassuolo", "us sassuolo calcio"), ("fiorentina", "acf fiorentina"), ("lazio", "ss lazio"),
     ("hellas verona", "verona"), ("deportivo la coruna", "deportivo a coruna", "deportivo de a coruna"),

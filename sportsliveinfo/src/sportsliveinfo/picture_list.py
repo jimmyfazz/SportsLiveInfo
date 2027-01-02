@@ -193,6 +193,41 @@ def refresh(store, conf, now=None):
         return False
 
 
+def test_connection(conf):
+    """Read the repository and its list once and say what was found; ValueError with a plain reason when it cannot be used.
+    Stores nothing, downloads no picture and writes nothing. The repository's name is never in the answer."""
+    chosen = target(conf)
+    _require(chosen, "no picture repository is saved yet")
+    owner, repository, token = chosen
+    _require(token, "no GitHub token is saved")
+    headers = {"Accept": "application/vnd.github+json", "Authorization": "Bearer " + token, "User-Agent": "SportsLiveInfo/0.3"}
+    try:
+        with _open(urllib.request.Request("https://api.github.com/repos/%s/%s" % (owner, repository), headers=headers), timeout=12) as response:
+            info = json.loads(response.read(64_000))
+    except urllib.error.HTTPError as exc:
+        code = exc.code
+        exc.close()
+        raise ValueError({401: "GitHub refused the sign-in; the token may be wrong or expired",
+                          404: "the repository was not found, or this token may not read it"}.get(
+                              code, _HTTP_REASONS.get(code, "GitHub answered with error %d" % code))) from None
+    except (OSError, urllib.error.URLError):
+        raise ValueError("GitHub could not be reached") from None
+    except (ValueError, RecursionError) as exc:
+        raise ValueError(str(exc) if "redirect" in str(exc) else "GitHub gave an unexpected answer") from None
+    _require(isinstance(info, dict) and info.get("private") is True, "the picture repository is not private; make it private on GitHub first")
+    raw, _ = _download(owner, repository, token, "")
+    try:
+        document = json.loads(raw)
+    except (ValueError, RecursionError):
+        raise ValueError("its list is not valid JSON") from None
+    checked = check(document)
+    merge(venue_art.built_in(), checked)
+    return "Picture repository confirmed private and its list read with %s: version %d, %d grounds, %d pictures, %d track plans%s" % (
+        "its own token" if (conf.get("pictures") or {}).get("token") else "the GitHub token above", checked["version"],
+        len(checked["venues"]), sum(len(row["images"]) for row in checked["venues"]), len(checked["maps"]),
+        "" if (conf.get("private_feed") or {}).get("enabled") else ". It is only used while the private feed is enabled")
+
+
 def kept(store, conf):
     """The last good copy, when it came from the repository that is set now."""
     state = store._get(STATE_KEY)

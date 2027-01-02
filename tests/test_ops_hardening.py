@@ -331,7 +331,7 @@ class AssetPartsTests(unittest.TestCase):
         with patch.object(feed, "MAX_READER_ASSET_BYTES", cap), patch.object(feed, "dictionary_document", return_value=document):
             return tool.build()
 
-    def mixed(self, per_country=250):
+    def mixed(self, per_country=300):
         rows, n = [], 0
         for country in ("GB", "FR", "DE", "US", "CA", "IN", "AU", "NG"):
             for _ in range(per_country):
@@ -341,7 +341,7 @@ class AssetPartsTests(unittest.TestCase):
 
     def test_parts_are_regional_each_under_the_cap_and_cover_every_channel_once(self):
         rows = self.mixed()
-        cap = 70_000
+        cap = 80_000
         manifest, files = self.build(fake_dictionary(rows, ["north_america", "south_asia", "asia_pacific", "africa"]), cap)
         parts = [a for a in manifest["assets"] if a["kind"].startswith("dictionary:")]
         self.assertTrue(parts)
@@ -372,7 +372,7 @@ class AssetPartsTests(unittest.TestCase):
 
     def test_old_readers_keep_a_uk_eu_dictionary_when_that_part_fits(self):
         rows = [channel(i, "GB") for i in range(40)] + [channel(100 + i, "US", pad=400) for i in range(400)]
-        manifest, files = self.build(fake_dictionary(rows, ["north_america"]), 70_000)
+        manifest, files = self.build(fake_dictionary(rows, ["north_america"]), 80_000)
         by_kind = {a["kind"]: a for a in manifest["assets"]}
         self.assertIn("dictionary", by_kind)
         self.assertEqual(by_kind["dictionary"]["path"], by_kind["dictionary:uk-eu"]["path"])    # same file

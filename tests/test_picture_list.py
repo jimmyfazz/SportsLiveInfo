@@ -354,6 +354,59 @@ class Privacy(Case):
         self.assertEqual(self.github.asked, [])
 
 
+class ConnectionTest(Case):
+    """The test button of the picture repository: read-only, and it never says the repository's name."""
+    def answer(self, *replies):
+        """GitHub's answers in order: a dict or bytes, or an HTTP error number."""
+        asked, left = [], list(replies)
+
+        def reply(request, timeout):
+            asked.append(request)
+            found = left.pop(0)
+            if isinstance(found, int):
+                raise urllib.error.HTTPError(request.full_url, found, "no", {}, io.BytesIO(b""))
+            body = io.BytesIO(found if isinstance(found, bytes) else json.dumps(found).encode())
+            body.headers = {}
+            return body
+        with patch("sportsliveinfo.picture_list._open", reply):
+            try:
+                text = picture_list.test_connection(self.store.config())
+            except ValueError as exc:
+                text = "failed: %s" % exc
+        for secret in SECRETS[:2] + ("github_pat",):
+            self.assertNotIn(secret, text)
+        return text, asked
+
+    def test_passes_and_stores_nothing(self):
+        text, asked = self.answer({"private": True}, listing(7))
+        self.assertIn("confirmed private", text)
+        self.assertIn("with the GitHub token above: version 7, 1 grounds, 1 pictures", text)
+        self.assertEqual([request.get_method() for request in asked], ["GET", "GET"])
+        self.assertEqual({request.get_header("Authorization") for request in asked}, {"Bearer github_pat_publisher"})
+        self.assertIsNone(self.store._get(picture_list.STATE_KEY))
+
+    def test_says_what_is_wrong(self):
+        for replies, expected in (((401,), "wrong or expired"), ((404,), "may not read it"), (({"private": False},), "not private"),
+                                  (({"private": True}, 404), "the list was not found"), (({"private": True}, b"{"), "not valid JSON"),
+                                  ((b"<html>",), "unexpected answer"), (({"private": True}, {"schema": "x"}), "expected format")):
+            text, _ = self.answer(*replies)
+            self.assertTrue(text.startswith("failed: ") and expected in text, (replies, text))
+        self.store.configure({"pictures": {"owner": "", "repository": ""}})
+        self.assertIn("no picture repository", self.answer()[0])
+
+    def test_the_button(self):
+        engine = Engine(self.store)
+        with patch("sportsliveinfo.picture_list.test_connection", return_value="All good"), self.assertLogs("sportsliveinfo", "INFO") as logs:
+            self.assertTrue(engine.start_connection_test(pictures=True))
+            engine._test_threads["pictures"].join(5)
+        self.assertEqual(self.store._get("connection_test:pictures")["state"], "succeeded")
+        self.assertTrue(any("connection test (pictures) succeeded" in line for line in logs.output))
+        with closing(IngressTestClient(self.store, "csrf", memory=True)) as client:
+            page = CollectionAndPage.page(client)
+            self.assertIn("Test picture repository", page)
+            self.assertIn("All good", page)
+
+
 class CollectionAndPage(Case):
     def test_a_collection_reads_the_list_before_it_publishes(self):
         engine, order = Engine(self.store), []

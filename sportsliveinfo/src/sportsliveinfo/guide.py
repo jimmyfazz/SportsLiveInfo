@@ -161,6 +161,14 @@ SERVICES = {
                    "extra 2", "rugby", "cricket", "golf", "tennis", "motorsport", "events", "blitz", "kickoff", "schools", "maximo")},
                "ss maximo 1": "za.supersport.maximo", "ss motorsports": "za.supersport.motorsport",
                "espn": "za.espn", "espn 2": "za.espn.2", "wwe channel": "za.wwe"},
+    # DAZN's channels for the English National League, as a Spanish guide lists them (January 2027). One match each, and the
+    # number says nothing about which, so each is its own service.
+    "ES": {"dazn national league": "es.dazn.national_league.1", "dazn national league 1": "es.dazn.national_league.1",
+           **{f"dazn national league {number}": f"es.dazn.national_league.{number}" for number in range(2, 13)},
+           # The database has each of these twice, plain and UHD, so the plain name alone was read as neither.
+           **{f"{brand} laliga": "LaLigaTVporMovistarPlusPlus.es" for brand in ("m+", "movistar")},
+           **{f"{brand} liga de campeones": "LigadeCampeonesporMovistarPlusPlus.es" for brand in ("m+", "movistar")}},
+    "TR": {f"bein sports max {number}": f"tr.bein.sports.max.{number}" for number in (1, 2)},
     "GE": {"setanta sports 1": "ge.setanta.sports.1", "setanta sports 2": "ge.setanta.sports.2"},
 }
 # Channels of old matches, highlights and documentaries. "Arsenal v Leeds" there is a recording, so their listings never become a
@@ -619,7 +627,7 @@ _FEED_COUNTRIES = {"germany": "DE", "austria": "AT", "switzerland": "CH", "italy
 # "TV3 Sport Denmark (DK,DA)". The Swedish one puts a short code in front: "[VIASPHD] V Sport 1 HD".
 _NAMED_COUNTRY = re.compile(r"^(?P<name>.+?)\s+\((?P<code>[A-Z]{2}),[\w,-]+\)\s*$")
 _CODE_PREFIX = re.compile(r"^\[(?P<code>[A-Z0-9]{3,8})\]\s*(?=\S)")
-_COUNTRY_MARK = re.compile(r"^\s*([A-Z]{2})\s*\|\s*(?=\S)")
+_COUNTRY_MARK = re.compile(r"^\s*([A-Z]{2})\s*[|\u00b7]\s*(?=\S)")
 _MARKED_COUNTRIES = {"UK": "GB", **{code: code for code in ("GB", "IE", "DE", "PT", "ES", "FR", "IT", "NL", "CA", "US", "AU")}}
 _NAMED_COUNTRIES = {"NO": "Norway", "SE": "Sweden", "DK": "Denmark", "FI": "Finland", "GB": "UK"}
 
@@ -627,7 +635,7 @@ _NAMED_COUNTRIES = {"NO": "Norway", "SE": "Sweden", "DK": "Denmark", "FI": "Finl
 def named_country(source_id, name, market):
     """(channel name, market) of a guide channel whose name carries its country; unchanged for every other guide."""
     marked = _COUNTRY_MARK.match(str(name or ""))
-    if marked and marked.group(1) in _MARKED_COUNTRIES:      # "PT | DAZN 3" in a Spanish guide is Portugal's DAZN 3
+    if marked and marked.group(1) in _MARKED_COUNTRIES:      # "PT | DAZN 3" or "FR \u00b7 Eurosport 1" in a Spanish guide
         return str(name)[marked.end():], _MARKED_COUNTRIES[marked.group(1)]
     if source_id not in ("epgshare_no", "epgshare_se", "epgshare_dk", "epgshare_fi"):
         return name, market

@@ -394,10 +394,31 @@ ALSO = {
            "Discovery Family": ("Discovery Family Channel",), "Nat Geo Wild": ("National Geographic Wild",)},
     "CA": {"RDS": ("RDS 1",), "GameTV": ("Game TV",), "Documentary": ("Documentary Channel",), "Game Show Network": ("GSN",),
            "History 2": ("H2",), "E! Entertainment": ("E! Canada",), "APTN": ("Aboriginal Peoples Television Network",),
-           "Crime & Investigation": ("Crime Investigation",), "ICI ARTV": ("ICI ART",)},
+           "Crime & Investigation": ("Crime Investigation",), "ICI ARTV": ("ICI ART",),
+           # Local stations: the same station under its city, its province or its call sign.
+           "CBMT - CBC Montreal": ("CBC Montreal",), "CBCT": ("CBC Charlottetown",), "CBC Saskatchewan": ("CBC Regina",),
+           "CBC Television-Windsor 9": ("CBC Windsor",), "Global BC": ("Global Vancouver",), "Global Manitoba": ("Global Winnipeg",),
+           "Global Maritimes": ("Global Halifax",), "MCTV/CTV North Bay": ("CTV North Bay",), "MCTV/CTV Timmins": ("CTV Timmins",),
+           "MCTV/CTV Sault Ste. Marie": ("CTV Sault Ste. Marie",), "MCTV/CTV Sudbury Ch.5": ("CTV Sudbury",),
+           "CTV Two - Vancouver/Victoria": ("CTV2 Victoria", "CTV2 Vancouver Island")},
     "FR": {"CNews": ("C News",), "franceinfo": ("France Info",), "L'Equipe": ("L'Equipe TV",), "Ushuaia TV": ("Ushuaia",),
            "CGTN Français": ("CGTN FR",), "CGTN Francais": ("CGTN FR",)},
 }
+# Lists often add the province to a Canadian station's city: "CTV Calgary Alberta", "CBC Calgary AB".
+_PROVINCES = {"Alberta": ("AB", "Calgary Edmonton Lethbridge"), "British Columbia": ("BC", "Vancouver Victoria"),
+              "Manitoba": ("MB", "Winnipeg"), "New Brunswick": ("NB", "Moncton Fredericton"), "Nova Scotia": ("NS", "Halifax Sydney"),
+              "Ontario": ("ON", "Toronto Ottawa Windsor Kitchener Sudbury Timmins Kingston Peterborough|North Bay|Thunder Bay"),
+              "Prince Edward Island": ("PE", "Charlottetown"), "Quebec": ("QC", "Montreal"),
+              "Saskatchewan": ("SK", "Regina Saskatoon Yorkton|Prince Albert")}
+_PROVINCE_OF = {city: (province, code) for province, (code, cities) in _PROVINCES.items()
+                for part, words in enumerate(cities.split("|")) for city in (words.split() if part == 0 else [words])}
+_LOCAL_STATION = re.compile(r"(?:CBC|CTV ?(?:2|Two)?|Citytv|City|Global)\s+(?:-\s+)?(?P<city>%s)" % "|".join(_PROVINCE_OF), re.I)
+
+
+def with_province(name):
+    """"CTV Calgary" -> ("CTV Calgary Alberta", "CTV Calgary AB"); () for anything but a local station of a known city."""
+    found = _LOCAL_STATION.fullmatch(name)
+    return tuple("%s %s" % (name, said) for said in _PROVINCE_OF[found["city"].title()]) if found else ()
 
 
 def on_screen(name, market):
@@ -944,6 +965,9 @@ def _spell(chosen, names, rows, heard, now, own=None):
             if compact(main) in found:
                 accepted += [text for text in others if compact(text) not in found and len(claims[market, compact(text)]) == 0
                              and names.service(text, market) in (None, plain)]
+        if market == "CA":
+            accepted += [text for name in list(accepted) for text in with_province(name)
+                         if compact(text) not in found and not claims[market, compact(text)] and names.service(text, market) in (None, plain)]
         if market == "GB":                                # "GB News" loses its "GB" in readers that take a country code off first
             accepted += ["UK " + text for text in accepted if re.match(r"GB\s", text)]
         if market == "US" and accepted and not re.search(r"@(?!East)", service):

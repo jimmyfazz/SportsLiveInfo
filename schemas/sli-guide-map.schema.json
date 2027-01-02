@@ -73,7 +73,8 @@
                     "registry",
                     "identity_registry",
                     "dictionary",
-                    "identity_dictionary"
+                    "identity_dictionary",
+                    "guide_id"
                   ]
                 },
                 "programmes_7d": {

@@ -91,7 +91,7 @@ def classify_kind(category, name):
         return "loop"
     if re.search(r"\b(?:vod|movies? vod|series)\b", c, re.I) and not re.search(r"\b(?:tv|channels?)\b", c, re.I):
         return "vod"
-    if re.search(r"\b(?:ppv|events?)\b", c, re.I) or re.search(r"events? only|live event|ppv event|\bevent \d+", n, re.I):
+    if re.search(r"\b(?:ppv|events?)\b", c, re.I) or re.search(r"events? only|live event|ppv event", n, re.I):
         return "event_slot"
     if _EVENT_SECTION.search(c) or _EVENT_NAME.search(n):
         return "event_slot"
@@ -106,7 +106,9 @@ _EVENT_SECTION = re.compile(
 # Numbered event channels in ordinary sections: one picture per match, named only when there is one.
 _EVENT_NAME = re.compile(
     r"^(?:(?:us|ca|nl|nz)\s*[|:]?\s*)?(?:ncaa[fbmw]{1,2}\s*\d+|wnba\s*\d+|cbc\s*\d+|sports pack\s*\d+|super sports ch\s*\d+|"
-    r"nhl centre ice\b|viaplay xtra\s*\d+|espn college extra\s*\d+|sky sport pop-?up\s*\d+)|^ca-dazn\s*\d+",
+    r"nhl centre ice\b|viaplay xtra\s*\d+|espn college extra\s*\d+|sky sport pop-?up\s*\d+)|^ca-dazn\s*\d+|"
+    # Any service's numbered or "event only" channel. Not "Main Event", "Event 4K" or a year.
+    r"\bevents?\s+only\b|[\[(]\s*(?:live\s+)?events?\s*[\])]|(?<!\bmain )\bevents?\s*\|?\s*#?\d{1,3}(?![\dk])\b",
     re.I)
 
 
