@@ -60,6 +60,9 @@ class RoundTests(unittest.TestCase):
         for code, stage in (("64", "THIRD_ROUND"), ("32", "FOURTH_ROUND"), ("125", "QUARTER_FINALS"), ("200", "FINAL")):
             self.assertEqual(self.said(code, "football.fa_cup"), (None, stage))
         self.assertEqual(self.said("16", "football.efl_cup"), (None, "FOURTH_ROUND"))
+        self.assertEqual(self.said("7", "football.europa_league"), ("7", None))           # a matchday stays one
+        self.assertEqual(self.said("32", "football.europa_league"), (None, "ROUND_OF_32"))
+        self.assertEqual(self.said("9", "football.europa_league"), (None, None))
         self.assertEqual(self.said("0", "football.efl_cup"), (None, None))               # the source's "no round"
         self.assertEqual(self.said("7", "football.fa_cup"), (None, None))
         self.assertEqual(self.said("32", "football.efl_trophy"), (None, "ROUND_OF_32"))

@@ -8,6 +8,10 @@ the collections and keeps what it read, so one refused or interrupted run no lon
 The FA Cup and the EFL Cup are read the same way from their third round on (since 0.3.67): their round numbers are codes,
 not a sequence, and a later round is empty until it is drawn.
 
+The Europa League and the Conference League follow (since 0.3.75): a league phase with matchdays, then knockout rounds. The
+source puts the summer's qualifying ties under the same round numbers, and returns at most 50 matches of a round, so the
+Conference League's first three matchdays cannot be read; they are left out rather than published in part.
+
 Order of work: the current and the next round of every league, rounds whose results are due, then the rest of the season
 nearest first. Rounds near today are added to the normal events at once. The season is published as
 ``fixtures:<competition_id>`` like the football-data.org ones (contract 4.8). Scores: private feed only.
@@ -45,6 +49,15 @@ COMPETITIONS = {
 }
 BY_LEAGUE = {league: cid for cid, (league, _) in COMPETITIONS.items()}
 
+LEAGUE_STAGE = "LEAGUE_STAGE"         # a league phase inside a cup: these rounds keep their matchday
+
+
+def _europe(first, last):
+    """Matchdays ``first`` to ``last``, then the knockout rounds (codes checked against the whole season 2025-26, 2 Jan 2027)."""
+    return (*((number, LEAGUE_STAGE) for number in range(first, last + 1)), (32, "ROUND_OF_32"), (16, "ROUND_OF_16"),
+            (125, "QUARTER_FINALS"), (150, "SEMI_FINALS"), (200, "FINAL"))
+
+
 # competition_id -> (TheSportsDB league id, label, ((round code, stage), ...)) in playing order. Codes checked against the
 # 2025-26 season on 1 Jan 2027. Earlier rounds are left out: the free key returns at most 50 matches of a round. Code 0 is
 # the source's "no round"; only two-legged ties are taken from it, which in the EFL Cup are the semi-finals.
@@ -53,8 +66,11 @@ CUPS = {
                                             (125, "QUARTER_FINALS"), (150, "SEMI_FINALS"), (200, "FINAL"))),
     "football.efl_cup": ("4570", "EFL Cup", ((32, "THIRD_ROUND"), (16, "FOURTH_ROUND"), (125, "QUARTER_FINALS"),
                                              (0, "SEMI_FINALS"), (150, "SEMI_FINALS"), (200, "FINAL"))),
+    "football.europa_league": ("4481", "UEFA Europa League", _europe(1, 8)),
+    "football.conference_league": ("5071", "UEFA Conference League", _europe(4, 6)),
 }
-STAGES = {(cid, number): stage for cid, (_, _, stages) in CUPS.items() for number, stage in stages}
+STAGES = {(cid, number): stage for cid, (_, _, stages) in CUPS.items() for number, stage in stages if stage != LEAGUE_STAGE}
+MATCHDAYS = {"football.europa_league": 8, "football.conference_league": 6}      # numbers that are a matchday, not a code
 DRAWN = timedelta(days=2)            # how often an undrawn round is asked for
 UNDRAWN = 2                          # rounds after the last drawn one that are asked for
 
@@ -232,16 +248,20 @@ def decode_round(league_id, number, data):
     return matches, events
 
 
-def decode_cup(league_id, number, stage, data):
+def decode_cup(league_id, number, stage, now, data):
     """As ``decode_round``, for a cup: a stage instead of a matchday. The source's score of a match that went on after 90
     minutes includes extra time, so only the winner is kept, and after penalties not even that (the source has none)."""
     matches, events = decode_round(league_id, number, data)
+    if stage == LEAGUE_STAGE:
+        autumn = "%d-09-01" % standings.season_start_year(now)
+        matches = [match for match in matches if match["start_utc"] >= autumn]           # the rest are qualifying ties
     status = {"thesportsdb:%s" % row.get("idEvent"): str(row.get("strStatus") or "").upper() for row in rounds._payload_events(data)}
     if not number:
         pairs = [(match["home"]["id"], match["away"]["id"]) for match in matches]
         matches = [match for match, (home, away) in zip(matches, pairs) if (away, home) in pairs]
     for match in matches:
-        match.pop("matchday")
+        if stage != LEAGUE_STAGE:
+            match.pop("matchday")
         match["stage"] = stage
         if status.get(match["id"]) in ("AET", "AP", "PEN"):
             match.pop("score", None)
@@ -299,7 +319,7 @@ def _read(engine, held, now, stamp, limit):
                 address, decode = rounds._url("eventsnextleague.php", id=league_id), rounds.decode_pointer
             else:
                 address = rounds._url("eventsround.php", id=league_id, r=number, s=league["season"])
-                decode = (partial(decode_cup, league_id, number, STAGES[cid, number]) if cid in CUPS
+                decode = (partial(decode_cup, league_id, number, dict(CUPS[cid][2])[number], now) if cid in CUPS
                           else partial(decode_round, league_id, number))
             answer = engine._request(SOURCE, {"url": address, "headers": {}, "decode": decode,
                                               "max_bytes": rounds.MAX_BYTES}, limit)

@@ -339,13 +339,71 @@ def club_key(name):
     return None if not base or base in metadata._PLACEHOLDER else _GROUP.get(base, base)
 
 
+# College basketball has no competition id of its own, and one source writes "Lakeham State", another "Lakeham State Tigers".
+# Its badges are remembered apart from every other club, so a college never takes the badge of a professional side of its town.
+_COLLEGE = re.compile(r"ncaa(?: (?:women|womens|men|mens|division i))*")
+_COLLEGE_NICKNAMES = frozenset((
+    "49ers|aces|aggies|anteaters|aztecs|badgers|beacons|bearcats|bearkats|bears|beavers|bengals|billikens|bison|bisons|blazers|bluejays|"
+    "bobcats|boilermakers|bonnies|braves|broncos|broncs|bruins|buccaneers|buckeyes|buffaloes|bulldogs|bulls|camels|cardinal|cardinals|"
+    "catamounts|cavaliers|chanticleers|chargers|chippewas|colonels|colonials|commodores|cornhuskers|cougars|cowboys|cowgirls|coyotes|"
+    "crimson|crusaders|cyclones|dolphins|dons|dragons|ducks|dukes|eagles|explorers|falcons|flames|flyers|friars|gaels|gamecocks|"
+    "gators|gauchos|governors|greyhounds|griffins|grizzlies|hatters|hawkeyes|hawks|highlanders|hilltoppers|hokies|hoosiers|hornets|hoyas|"
+    "hurricanes|huskies|islanders|jackrabbits|jaguars|jaspers|jayhawks|keydets|knights|lakers|lancers|leathernecks|leopards|lions|lobos|"
+    "longhorns|lopes|lumberjacks|mastodons|mavericks|midshipmen|miners|minutemen|mocs|monarchs|mountaineers|musketeers|mustangs|norse|"
+    "ospreys|owls|paladins|panthers|patriots|peacocks|penguins|phoenix|pilots|pioneers|pirates|pride|privateers|quakers|racers|"
+    "raiders|ramblers|rams|rattlers|razorbacks|rebels|redbirds|redhawks|retrievers|roadrunners|rockets|roos|royals|saints|salukis|"
+    "seahawks|seawolves|seminoles|sharks|shockers|skyhawks|sooners|spartans|spiders|stags|sycamores|terrapins|terriers|texans|"
+    "thunderbirds|tigers|titans|tommies|toreros|trailblazers|tribe|tritons|trojans|utes|vaqueros|vikings|volunteers|warhawks|warriors|"
+    "waves|wildcats|wolfpack|wolverines|wolves|yellowjackets|zips|big green|big red|black bears|black knights|blue demons|blue devils|"
+    "blue hens|blue hose|blue raiders|crimson tide|delta devils|demon deacons|fighting camels|fighting hawks|fighting illini|fighting irish|"
+    "golden bears|golden eagles|golden flashes|golden gophers|golden griffins|golden grizzlies|golden hurricane|golden lions|golden panthers|"
+    "great danes|green wave|horned frogs|lady raiders|lady tigers|lady vols|mean green|mountain hawks|nittany lions|purple aces|"
+    "purple eagles|ragin cajuns|rainbow wahine|rainbow warriors|red flash|red foxes|red raiders|red storm|red wolves|river hawks|"
+    "scarlet knights|screaming eagles|sun devils|tar heels|thundering herd|wolf pack|yellow jackets").split("|"))
+# Several colleges share these names, and the nickname is what tells them apart.
+_COLLEGES_ALIKE = frozenset({"miami", "loyola", "saint francis", "st francis", "concordia", "trinity", "union", "westminster", "augustana",
+                             "columbia", "wheaton", "st thomas", "saint thomas", "st marys", "saint marys", "st johns", "saint johns"})
+
+
+def _college(event):
+    return event.get("sport") == "basketball" and bool(_COLLEGE.fullmatch(norm(event.get("competition"))))
+
+
+def _school(key):
+    """A college's memory key without its nickname; the key itself when that would leave a name several colleges share."""
+    head, _, rest = key.partition("|")
+    words, women = rest.removesuffix("|w").split(), rest.endswith("|w")
+    for count in (2, 1):
+        if len(words) > count and " ".join(words[-count:]) in _COLLEGE_NICKNAMES:
+            school = " ".join(words[:-count])
+            return key if school in _COLLEGES_ALIKE else "%s|%s%s" % (head, school, "|w" if women else "")
+    return key
+
+
+def _schools(memory):
+    """``{school key: reference}`` from the remembered and seeded colleges; None where two references disagree."""
+    known = {key: {"src": "apisports", "ref": ref} for key, ref in crest_seed().items() if key.startswith("college|")}
+    known.update((key, value) for key, value in (memory or {}).items() if key.startswith("college|"))
+    out = {}
+    for key, value in known.items():
+        ref, school = None if value.get("ambiguous") else {"src": value["src"], "ref": value["ref"]}, _school(key)
+        out[school] = ref if out.get(school, ref) == ref else None
+    return out
+
+
+def _college_crest(schools, event, name):
+    """A college's badge: its own side's first, else the same college's other side (they wear the same one)."""
+    key = _school(_crest_key(event, name) or "|")
+    return schools.get(key) or schools.get(key.removesuffix("|w") if key.endswith("|w") else key + "|w")
+
+
 def _crest_key(event, name):
     """``sport|club``, with ``|w`` for a women's side: "Arsenal W", "Arsenal WFC" and "Arsenal Women" are one club."""
     text = norm(name)
     women = (_WOMEN_SIDE.search(text) or _WOMEN.search(norm(event.get("competition")))
              or event.get("competition_id") in _WOMEN_COMPETITIONS)
     key = club_key(_WOMEN_SIDE.sub(" ", norm(plain(name))) if women else name)
-    return "%s|%s%s" % (event.get("sport"), key, "|w" if women else "") if key else None
+    return "%s|%s%s" % ("college" if _college(event) else event.get("sport"), key, "|w" if women else "") if key else None
 
 
 @lru_cache(maxsize=1)
@@ -371,7 +429,7 @@ def remember_crests(memory, events, now):
     stamp, memory = now.date().isoformat(), dict(memory or {})
     for event in events:
         names, refs = event.get("participants") or [], event.get("participant_crests")
-        if not isinstance(refs, list) or len(refs) != len(names) or not event.get("competition_id"):
+        if not isinstance(refs, list) or len(refs) != len(names) or not (event.get("competition_id") or _college(event)):
             continue
         for name, ref in zip(names, refs):
             key = _crest_key(event, name)
@@ -396,15 +454,19 @@ def known_crest(memory, event, name):
 
 def recall_crests(memory, events):
     """Fill missing references on events of a named competition. Returns how many events gained one."""
-    filled = 0
+    filled, schools = 0, None
     for event in events:
         names = event.get("participants") or []
         if len(names) != 2:
             continue
+        college = _college(event)
+        if college and schools is None:
+            schools = _schools(memory)
         refs = event.get("participant_crests")
         refs = list(refs) if isinstance(refs, list) and len(refs) == 2 else [None, None]
         before = list(refs)
-        refs = [ref or known_crest(memory, event, name) for ref, name in zip(refs, names)]
+        refs = [ref or (_college_crest(schools, event, name) if college else known_crest(memory, event, name))
+                for ref, name in zip(refs, names)]
         if refs != before:
             event["participant_crests"] = refs
             filled += 1

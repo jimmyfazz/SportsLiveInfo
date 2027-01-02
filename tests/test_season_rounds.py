@@ -140,6 +140,33 @@ class CupTests(Case):
         docs = season_rounds.documents(self.store, self.store.config(), self.now, public=public, approved=("thesportsdb",))
         return next((doc for doc in docs if doc["competition_id"] == cid), None)
 
+    EL, ECL = ("4481", "football.europa_league"), ("5071", "football.conference_league")
+
+    def european(self, number, code, day, league="4481", **more):
+        return dict(self.row(number, number % 3, 3 + number % 3, code, day, league=league), **more)
+
+    def test_a_european_league_phase_keeps_its_matchday_and_leaves_the_summer_out(self):
+        rows = [self.european(1, 1, "2026-07-09", strStatus="FT", intHomeScore="1", intAwayScore="0"),
+                self.european(2, 1, "2026-09-16", strStatus="FT", intHomeScore="2", intAwayScore="2")]
+        later = {("4481", code): [self.european(10 + code, code, day)] for code, day in
+                 [(n, "2026-%02d-20" % (8 + n // 2)) for n in range(2, 8)] + [(8, "2027-01-28"), (32, "2027-02-18")]}
+        self.serve({("4481", 1): rows, **later})
+        self.run_until_ready()
+        for _ in range(16):
+            self.once()
+        doc = self.document(self.EL[1])
+        validate(doc, SCHEMA, SCHEMA)
+        found = [(m["stage"], m.get("matchday"), m["start_utc"][:10]) for m in doc["matches"]]
+        self.assertEqual(sorted(day for _, day, _ in found if day), list(range(1, 9)))
+        self.assertEqual((found[0], found[-1]), (("LEAGUE_STAGE", 1, "2026-09-16"), ("ROUND_OF_32", None, "2027-02-18")))
+        self.assertFalse(doc["complete"])
+        self.assertNotIn("clubs", doc)
+        self.assertIsNone(self.document(self.ECL[1]))
+
+    def test_the_conference_league_asks_only_for_matchdays_the_source_returns_whole(self):
+        self.assertEqual([n for n, stage in season_rounds.CUPS[self.ECL[1]][2] if stage == "LEAGUE_STAGE"], [4, 5, 6])
+        self.assertNotIn((self.ECL[1], 4), season_rounds.STAGES)            # a matchday is never turned into a stage
+
     def test_a_drawn_round_is_published_with_its_stage_and_later_rounds_wait_for_the_draw(self):
         self.serve({("4482", 64): [self.row(1, 0, 1, 64), self.row(2, 2, 3, 64)]})
         self.run_until_ready()
@@ -170,14 +197,14 @@ class CupTests(Case):
     def test_extra_time_and_penalties_follow_the_contract(self):
         rows = [self.row(1, 0, 1, 64, "2026-12-19", "FT", ("2", "0")), self.row(2, 2, 3, 64, "2026-12-19", "AET", ("2", "1")),
                 self.row(3, 4, 5, 64, "2026-12-19", "PEN", ("1", "1"))]
-        matches, _ = season_rounds.decode_cup("4482", 64, "THIRD_ROUND", json.dumps({"events": rows}).encode())
+        matches, _ = season_rounds.decode_cup("4482", 64, "THIRD_ROUND", self.now, json.dumps({"events": rows}).encode())
         self.assertEqual([(m.get("score"), m.get("result")) for m in matches],
                          [({"home": 2, "away": 0}, "home"), (None, "home"), (None, None)])
 
     def test_only_two_legged_ties_are_taken_from_the_round_without_a_number(self):
         rows = [self.row(1, 0, 1, 0, "2026-08-01", league="4570"), self.row(2, 2, 3, 0, "2027-01-12", league="4570"),
                 self.row(3, 3, 2, 0, "2027-02-02", league="4570")]
-        matches, _ = season_rounds.decode_cup("4570", 0, "SEMI_FINALS", json.dumps({"events": rows}).encode())
+        matches, _ = season_rounds.decode_cup("4570", 0, "SEMI_FINALS", self.now, json.dumps({"events": rows}).encode())
         self.assertEqual([m["id"] for m in matches], ["thesportsdb:2", "thesportsdb:3"])
 
     def test_last_seasons_rounds_are_dropped(self):

@@ -2425,6 +2425,18 @@ def _same_side(a, b):
     return bool(a) and bool(b) and (all(_token_in(t, b) for t in a) or all(_token_in(t, a) for t in b))
 
 
+@lru_cache(maxsize=4096)
+def _club_spellings(name):
+    from . import teams                                  # teams imports this module
+    return frozenset(frozenset(team_key(spelling) - _VARIANT) for spelling in teams.side_names(name, None, "football"))
+
+
+def _listed_side(listed, name, football):
+    """A listing's side is this participant: the names agree or, in football, it is exactly one of the club's other names
+    ("Athletic Club" for Athletic Bilbao)."""
+    return _same_side(listed, frozenset(team_key(name) - _VARIANT)) or (football and bool(listed) and listed in _club_spellings(name))
+
+
 def _feed_event_for(cluster_key, start, timed):
     """The one feed event with the same sport and fixture (names contained) within 3 hours, if any."""
     if not _is_fixture_key(cluster_key):
@@ -2436,9 +2448,9 @@ def _feed_event_for(cluster_key, start, timed):
                 or _sport_family(event.get("sport")) != _sport_family(cluster_key[0].split("|")[0])
                 or set(_event_identity_variants(event)) != set(cluster_key[0].split("|")[1:])):
             continue
-        teams = [frozenset(team_key(name) - _VARIANT) for name in (event.get("participants") or [])[:2]]
-        if len(teams) == 2 and ((_same_side(sides[0], teams[0]) and _same_side(sides[1], teams[1]))
-                                or (_same_side(sides[0], teams[1]) and _same_side(sides[1], teams[0]))):
+        names, football = (event.get("participants") or [])[:2], event.get("sport") == "football"
+        if len(names) == 2 and ((_listed_side(sides[0], names[0], football) and _listed_side(sides[1], names[1], football))
+                                or (_listed_side(sides[0], names[1], football) and _listed_side(sides[1], names[0], football))):
             found.append(event)
     return found[0] if len(found) == 1 else None
 

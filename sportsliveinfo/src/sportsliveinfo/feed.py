@@ -771,7 +771,8 @@ def published_round(event):
         named = _ROUND_CODES.get(value)
     if named:
         return None, stage or named
-    if not value or value > _LAST_ROUND or event.get("sport") in _NO_NUMBERED_ROUND or competition in season_rounds.CUPS:
+    if not value or value > _LAST_ROUND or event.get("sport") in _NO_NUMBERED_ROUND \
+            or (competition in season_rounds.CUPS and value > season_rounds.MATCHDAYS.get(competition, 0)):
         return None, stage
     return event["round"], stage
 

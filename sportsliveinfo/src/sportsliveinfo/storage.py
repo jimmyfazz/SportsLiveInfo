@@ -112,7 +112,7 @@ REQUESTED_GUIDES = ("mjh_dstv_za", "epgshare_no")
 RETIRED_GUIDES = ("fr_xmltv", "mjh_kayo_au")
 # Complete rounds added after an install saved its list of competitions: Primeira Liga and A-League, for their grounds.
 # 0.3.64 added them to the catalogue only, so an existing install never read them.
-REQUESTED_ROUNDS = ("4344", "4356")
+REQUESTED_ROUNDS = ("4344", "4356", "4483", "4506", "4485", "4484")
 
 
 class Store:

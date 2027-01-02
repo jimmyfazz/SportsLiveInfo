@@ -53,6 +53,10 @@ COMPETITIONS = {
     "4331": ("Football · Bundesliga", "league"),
     "4334": ("Football · Ligue 1", "league"),
     "4344": ("Football · Primeira Liga", "league"),              # these two for their grounds (since 0.3.64)
+    "4483": ("Football · Copa del Rey", "cup"),                  # these four for their round and ground (since 0.3.75)
+    "4506": ("Football · Coppa Italia", "cup"),
+    "4485": ("Football · DFB-Pokal", "cup"),
+    "4484": ("Football · Coupe de France", "cup"),
     "4414": ("Rugby union · Premiership Rugby", "league"),
     "4446": ("Rugby union · United Rugby Championship", "league"),
     "4550": ("Rugby union · European Champions Cup", "cup"),
