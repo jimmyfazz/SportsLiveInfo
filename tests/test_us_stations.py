@@ -251,6 +251,12 @@ class BritishTests(unittest.TestCase):
         made = self.build("uk_freeview", {"t": "True Crime"}, self.rows("t"))["GB"]
         self.assertIn("CBS Reality", made["TrueCrime.uk"]["names"])
 
+    def test_older_and_longer_names_of_british_channels(self):
+        made = self.build("uk_freeview", {"b": "BBC One"}, self.rows("b"))["GB"]
+        self.assertIn("BBC One Yorkshire & North Midlands", made["gb.bbc.one"]["names"])
+        self.assertEqual([gs.ALSO_CALLED["GB"]["GREAT%s.uk" % kind] for kind in ("movies", "action", "tv")],
+                         [("Sony Great! Movies",), ("Sony Great! Action",), ("Sony Great! TV",)])
+
     def test_other_ways_to_write_a_name(self):
         self.assertEqual(gs.word_forms("Invented Nature TV", "GB"), ["Invented Nature"])
         self.assertEqual(gs.word_forms("Nature TV", "US"), [])                  # one word says too little

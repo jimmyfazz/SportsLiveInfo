@@ -445,7 +445,10 @@ _PROVINCES = {"Alberta": ("AB", "Calgary Edmonton Lethbridge"), "British Columbi
 # public guide; never add one that was only seen in somebody's playlist.
 ALSO_CALLED = {
     "GB": {"gb.cgtn": ("CGTN", "CGTN News"), "gb.cgtn.documentary": ("CGTN Documentary",), "TrueCrime.uk": ("CBS Reality",),
-           "gb.sky.sports.stories": ("Sky Sports Stories",)},
+           "gb.sky.sports.stories": ("Sky Sports Stories",),
+           # Names some channel lists still use (since 0.3.75).
+           "GREATmovies.uk": ("Sony Great! Movies",), "GREATaction.uk": ("Sony Great! Action",), "GREATtv.uk": ("Sony Great! TV",),
+           "gb.bbc.one": ("BBC One Yorkshire & North Midlands",)},
     "US": {"us.me.tv.network": ("MeTV", "MeTV Network"), "MeTV.us": ("MeTV", "MeTV Network"), "GameShowNetwork.us": ("Game Show Network", "GSN"),
            "LawCrime.us": ("Law & Crime",), "NewsmaxTV.us": ("Newsmax", "Newsmax TV"), "CSPAN.us": ("C-SPAN",), "Grit.us": ("Grit",),
            "OneAmericaNewsNetwork.us": ("One America News Network",), "SundanceTV.us": ("Sundance TV",),

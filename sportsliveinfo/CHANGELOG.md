@@ -7,6 +7,7 @@ No new source. A few more requests a day to TheSportsDB, inside the limit Sports
 - **Europa League and Conference League.** Both have season fixtures, as the Champions League has: every league-phase matchday, then the knockout rounds once they are drawn. Results are in the private feed only. The Conference League starts at matchday 4, because the source does not return the first three whole.
 - **Copa del Rey, Coppa Italia, DFB-Pokal and Coupe de France.** Their current round is read from the source, so a match has its round and ground. Until now most were known from TV guides alone.
 - **One match, two names.** A guide's "Athletic Club v Deportivo" is the source's Athletic Bilbao match, not a second one.
+- **British channel names.** The GREAT! channels are also found as "Sony Great! Movies", "Action" and "TV", and BBC One as "BBC One Yorkshire & North Midlands". The TVs need no update.
 - **College basketball badges.** SportsLiveInfo did not remember them, because college games have no competition of their own. It does now, apart from every other club, so a college never gets a professional side's badge. "Lakeham State" and "Lakeham State Tigers" are one college; names that several colleges share need their nickname. On the feed of 2 January, sides with a badge went from 672 to 1,308 of 1,388.
 
 ## 0.3.74 — America's local stations, and British channels that had no guide
