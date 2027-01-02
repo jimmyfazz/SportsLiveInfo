@@ -135,7 +135,9 @@ Terms read on 1 January 2027. "Nothing found" is not permission. A guide that is
 | Freeview-EPG (dp247) | GPLv3 code; describes personal use; nothing found against it | Yes |
 | M3UPT | MIT licence for its code; nothing about listings | Yes |
 | farleyflex, dobleM | Nothing found | Yes |
-| i.mjh.nz, the French and Arabic grab, iptv-epg.org | No terms to read at the data address | Yes, except iptv-epg.org Spain and France. The Pluto TV, Samsung TV Plus, Plex and Roku files are left out: they list the platform's own channels |
+| i.mjh.nz, the French and Arabic grab, iptv-epg.org | No terms to read at the data address | Yes, except iptv-epg.org Spain and France. The Pluto TV, Samsung TV Plus, Plex and Roku files are left out: they list the platform's own channels, and on 2 January 2027 the platforms mostly ran different programmes under one name. One exception since 0.3.74: Sky Sports Stories, which exists only on Samsung TV Plus |
+
+America's local stations (since 0.3.74) come from one more file of EPG Share, `epg_ripper_US_LOCALS1`, whose site was read again on 2 January 2027: same publisher, same wording, same owner decision (private family use, not a licence). EPGTalk also has local stations and stays unused. Its own switch is `publish_us_stations`.
 
 The file of adult stations (`guide_supplement:ADULT`, since 0.3.71) uses the same guides under the same owner decision: private family use, not a licence. No source was added for it. Its own switch is `publish_adult_guide`.
 

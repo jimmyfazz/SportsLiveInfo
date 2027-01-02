@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import __version__, adult_guide, coverage, dictionary, feed, guide_supplement, health, linking, metadata, missing_grounds, picture_list, providers, rounds, standings, taxonomy
+from . import __version__, adult_guide, coverage, dictionary, feed, guide_supplement, health, linking, metadata, missing_grounds, picture_list, providers, rounds, standings, taxonomy, us_stations
 from .storage import utcnow
 
 LOGGER = logging.getLogger(__name__)
@@ -550,6 +550,7 @@ class UI(BaseHTTPRequestHandler):
                                   "publish_highlights": value("highlights") == "on",
                                   "publish_guide_supplement": value("guide_supplement") == "on",
                                   "publish_adult_guide": value("adult_guide") == "on",
+                                  "publish_us_stations": value("us_stations") == "on",
                                   "trim_private_history": value("trim_private_history") == "on",
                                   "self_repair": value("self_repair") == "on"})
             return "scheduler", "League tables %s" % ("switched on" if enabled else "switched off")
@@ -2602,6 +2603,12 @@ class UI(BaseHTTPRequestHandler):
                             'and the channel database). Last pass: %s · %s</label><button type="submit">' % (
                                 "checked" if config.get("publish_adult_guide", True) else "",
                                 e(when(adult_last.get("time"))), e(adult_last.get("details") or "not run yet")), 1)
+        stations_last = (self.store.recent_jobs(1, provider=us_stations.JOB) or [{}])[0]
+        form = form.replace('<button type="submit">', '<label><input type="checkbox" name="us_stations" value="on" %s> Add America&#39;s '
+                            'local stations by call sign to the US guide file (private feed only; one free guide of about 63 MB, read once '
+                            'a day). Last pass: %s · %s</label><button type="submit">' % (
+                                "checked" if config.get("publish_us_stations", True) else "",
+                                e(when(stations_last.get("time"))), e(stations_last.get("details") or "not run yet")), 1)
         trim_last = (self.store.recent_jobs(1, provider="private_history") or [{}])[0]
         form = form.replace('<button type="submit">', '<label><input type="checkbox" name="trim_private_history" value="on" %s> Once a '
                             'day, remove old copies from the private feed&#39;s history so its repository stays small (never the public '

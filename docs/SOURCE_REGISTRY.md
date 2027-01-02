@@ -93,6 +93,8 @@ Full audit with precise code paths: [B1 forensic EPG and credentials](archive/B1
 
 Since 0.3.70 the free guides also fill the private feed's guide files; which ones, and what their publishers say, is in `RIGHTS_RECORD.md` §4a.
 
+Since 0.3.74 EPG Share's file of American local stations (`epg_ripper_US_LOCALS1.xml.gz`, 62.6 MB, 4,471 channels on 2 January 2027) is read once a day for the private US guide file only. It is never used for sports links or the public feed.
+
 Since 0.3.71 the same guides also supply the private file of adult stations. Every guide is off until it is ticked, and none was switched on for this. Measured on 1 January 2027 with the ten usable guides on GitHub: `fr_mena_grab` (8 stations), `pt_m3upt` (7) and `m3upt_sky` (1) have such stations; `es_doblem` has one, under a name several stations share; `uk_freeview`, `farleyflex`, `m3upt_freeview_uk`, `m3upt_sky_it`, `mjh_dstv_za` and `mjh_skygo_nz` have none with listings. Not measured: the EPG Share files (`epgshare_*`, `iptv_epg_*`). The Czech, Hungarian, Romanian, Polish, Dutch, Portuguese, Russian and Balkan ones are the likeliest to add stations.
 
 ## Required onboarding worksheet (before activating each provider)

@@ -76,6 +76,8 @@ DEFAULT = {
     "publish_guide_supplement": True,
     # One more such file with the adult stations, for the TVs' adult sections only (contract 4.11, private feed only).
     "publish_adult_guide": True,
+    # Listings of America's local stations by call sign, in the US guide file (contract 4.11, private feed only).
+    "publish_us_stations": True,
     "trim_private_history": True,             # once a day, old copies leave the private feed's history
     # Fetch again what a collection left out, instead of waiting for the next one (selfcheck.py).
     "self_repair": True,

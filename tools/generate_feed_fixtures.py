@@ -351,6 +351,16 @@ SLOT_CASES = [
     ("EPL 05 | The Field v Bridgers (Sat 17:30 UK)", "Europe/London"),
     ("WSL Women 05 | The Field v Bridgers (Sat 17:30 UK)", "Europe/London"),
     ("EPL 07 | Harbour Albion vs Redwood FC (Sat 12:30 UK)", "Europe/London"),
+    # Since 2 January 2027: the competition straight in front of the first team, and the kick-off between the teams.
+    ("National League 4 Northtown United vs Southport Rovers // UK Sat 14 Nov 5:30pm // ET Sat 14 Nov 12:30pm", "Europe/London"),
+    ("L1 Pass 03 Northtown United vs Southport Rovers (Sat 17:30 UK)", "Europe/London"),
+    ("Serie A The Field vs Bridgers (Sat 17:30 UK)", "Europe/London"),
+    ("EPL 05 | FA Cup Northtown United vs Southport Rovers (Sat 17:30 UK)", "Europe/London"),
+    ("Serie A Women The Field vs Bridgers (Sat 17:30 UK)", "Europe/London"),
+    ("EFL01: (L1) Northtown United 17:30 Southport Rovers 14/11", "Europe/London"),
+    ("EFL02: (L2) The Field 17:30 Bridgers 14/11", "Europe/London"),
+    ("EFL03: (L2) The Field 17:30 Bridgers 11/12", "Europe/London"),
+    ("National League Goal Rush 15:00 14/11", "Europe/London"),
 ]
 
 

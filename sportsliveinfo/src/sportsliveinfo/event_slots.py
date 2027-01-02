@@ -61,12 +61,12 @@ _NOISE = re.compile(r"//|\bstart\b|\bstop\b|\b(?:and|or)\s*$|\s+-\s*$|\s*[|:,]\s
 
 def default_zone(category, market):
     """Time zone of an event channel's clock when its name states none: US and Canadian sections, and the sections of
-    US streaming services that write local US times without saying so, are Eastern; everything else is UK time."""
+    North American streaming services that write local times without saying so, are Eastern; everything else is UK time."""
     us = market in ("US", "CA") or _US_SERVICE.search(str(category or ""))
     return "America/New_York" if us else "Europe/London"
 
 
-_US_SERVICE = re.compile(r"\bparamount ?\+", re.I)
+_US_SERVICE = re.compile(r"\b(?:paramount|tsn) ?\+", re.I)
 
 
 def _tz(token, default_tz):
@@ -148,6 +148,7 @@ def parse_slot(name, *, now, default_tz="Europe/London"):
     body = text[slot_match.end():] if slot_match else text
     body = re.sub(r"^\s*(?:BBL|\d(?:st|nd|rd|th)\s+(?:Test|ODI|T20I?))\s+(?=\S)", "", body)
     body = _SUPER_LEAGUE_LEAD.sub("", body)                        # "Super League Plus Event 1 …"
+    body = clock_between(body)
     body = re.sub(r"\((mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)\s+", r"(\1 ", body, flags=re.I)
     body = re.sub(r"\[[^\]]{1,12}\]", " ", body)                   # "[4K]", "[EN]"
     zoned = re.search(r"(?://|^|\|)\s*(UK|ET|GMT|CET)\s+(?=(?:mon|tue|wed|thu|fri|sat|sun))", body, re.I)
@@ -188,6 +189,13 @@ def parse_slot(name, *, now, default_tz="Europe/London"):
     lead = re.match(r"^\s*([A-Z][A-Za-z+]{1,9}\s?\d{1,3})\s+(?=\S)", sides[0])
     if lead and not slot:                               # "WNBA 1 Connecticut Sun @ Indiana Fever"
         slot, sides[0] = lead.group(1), sides[0][lead.end():]
+    lead = _COMPETITION_LEAD.match(sides[0])
+    if lead:                                            # "National League 4 Home vs Away", "Serie A Home vs Away"
+        sides[0] = sides[0][lead.end():]
+        if lead.group(2) and not slot:
+            slot = lead.group(1)
+        else:
+            competition = (competition + " | " + lead.group(1)).strip(" |")
     away_at_home = bool(re.search(r"\s@\s", fixture))
     cleaned = []
     for side in sides:
@@ -225,6 +233,26 @@ def _published_names(event, participants, text):
         return False
     first, second = ({teams.norm(p), teams.core(p)} for p in participants)
     return bool(first & set(sides[0]) and second & set(sides[1]) or first & set(sides[1]) and second & set(sides[0]))
+
+
+# The competition written straight in front of the first team: "National League 4 Home vs Away", "Serie A Home vs Away".
+_COMPETITION_LEAD = re.compile(
+    r"^\s*((?:National League(?: (?:North|South))?|Premier League|Championship|League (?:One|Two)|Scottish Premiership|L[12] Pass"
+    r"|Serie [ABC]|La ?Liga|Ligue [12]|Liga Portugal|Bundesliga|Eredivisie|FA Cup|(?:Carabao|EFL|League) Cup"
+    r"|(?:Champions|Europa|Conference) League|Coppa Italia|Copa del Rey|Coupe de France|DFB[ -]Pokal"
+    r"|Prem(?:iership)? Rugby|URC|Top 14|United Cup)(\s+\d{1,3})?)\s+(?=\S)", re.I)
+# "(L1) Home 15:00 Away 02/01": the kick-off stands between the teams, the day (day/month) at the end.
+_CLOCK_BETWEEN = re.compile(r"^\s*(?:\(([^()]{1,12})\)\s*)?([^\W\d][^|/:]*?)\s+(\d{1,2}:\d{2})\s+([^\W\d][^|/:]*?)\s+(\d{1,2})/(\d{1,2})\s*$")
+_MONTH_NAMES = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def clock_between(body):
+    """"(L1) Home 15:00 Away 02/01" as "L1 | Home vs Away 2 Jan 15:00"; any other text as it is."""
+    match = None if _SIDES.search(" " + body + " ") else _CLOCK_BETWEEN.match(body)
+    if not match or not 1 <= int(match.group(6)) <= 12:
+        return body
+    group, home, clock, away, day, month = match.groups()
+    return "%s%s vs %s %d %s %s" % (group + " | " if group else "", home, away, int(day), _MONTH_NAMES[int(month) - 1], clock)
 
 
 _SUPERSCRIPT = re.compile(r"[\u02b0-\u02b8\u1d2c-\u1d6a\u2070-\u209f]+")

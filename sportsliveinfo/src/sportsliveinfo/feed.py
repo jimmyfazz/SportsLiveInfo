@@ -21,7 +21,7 @@ from collections import namedtuple
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, guide_supplement, highlights, hints, link_report, linking, match_details, metadata, nations, picture_list, providers, result_tables, season_fixtures, season_rounds, spellings, standings, taxonomy, teams, venue_art
+from . import __version__, badges, club_channels, coverage, dictionary as channel_dictionary, guide_supplement, highlights, hints, link_report, linking, match_details, metadata, nations, picture_list, providers, result_tables, season_fixtures, season_rounds, spellings, standings, taxonomy, teams, us_stations, venue_art
 from .guide import BARE_MARKET_CODES, CHANNEL_FAMILIES, COUNTRY_BY_SOURCE, MARKET_PREFIXES, NAME_MARKS, NAME_PREFIXES, REGIONAL_PARENTS, REGIONAL_RULES, SERVICES, SOURCE_ID_CROSSWALK
 
 FORMAT_MAJOR, FORMAT_MINOR = 1, 6  # 1.1: optional `identity` asset; 1.2: optional `dictionary` asset;
@@ -503,8 +503,9 @@ def browse_day_document(day, events, state, reason):
             "ordered_event_ids": [row["id"] for row in ranked], "groups": ordered_groups}
 
 
-def channels_document(spelled=()):
-    """``spelled``: further service rows worked out from the public channel dictionary (``spellings.service_rows``)."""
+def channels_document(spelled=(), *, private=(), private_rules=()):
+    """``spelled``: further service rows worked out from the public channel dictionary (``spellings.service_rows``).
+    ``private``, ``private_rules``: service rows and US name rules for the owner's own feed only."""
     services = {}
     for market, table in SERVICES.items():
         for name, cid in table.items():
@@ -520,6 +521,8 @@ def channels_document(spelled=()):
         row = services.setdefault(service_id, {"id": service_id, "market": "GB", "names": []})
         row.update(parent=parent, region=region)
     services = spellings.merged(services, spelled)
+    for row in private:
+        services.setdefault(row["id"], dict(row))
     guides = []
     for gid, (label, url) in providers.EPG.items():
         guides.append({"id": gid, "label": label, "url": url, "market": COUNTRY_BY_SOURCE.get(gid),
@@ -567,7 +570,8 @@ def channels_document(spelled=()):
         },
         "services": sorted(services.values(), key=lambda s: s["id"]),
         # Copied from the dictionary's rules so a reader can name playlist channels from this small file alone.
-        "aliases": {market: [{"pattern": pattern, "replacement": target} for pattern, target in rules]
+        "aliases": {market: [{"pattern": pattern, "replacement": target}
+                             for pattern, target in list(rules) + (list(private_rules) if market == "US" else [])]
                     for market, rules in channel_dictionary.ALIASES.items()},
         "bare_market_codes": {market: sorted(codes) for market, codes in BARE_MARKET_CODES.items()},
         "regional_services": {
@@ -1468,7 +1472,10 @@ def build_feed(store, now=None, previous_revision=None, private=False, report=No
             add("%s:%s" % (guide_supplement.KIND, market), data, guide_supplement.SCHEMA, False, market=market, records=records)
 
     add("taxonomy", taxonomy_document(), "sli.taxonomy/1", True)
-    add("channels", channels_document(service_spellings(store, conf)), "sli.channels/1", True)
+    add("channels", channels_document(
+        service_spellings(store, conf), private=guide_supplement.short_name_rows() + us_stations.service_rows(store, conf),
+        private_rules=us_stations.RULES if us_stations.enabled(conf) else ()) if private and guides and guide_supplement.enabled(conf)
+        else channels_document(service_spellings(store, conf)), "sli.channels/1", True)
     add("channel_hints", hints.channel_hints_document(policy.hint_tables), hints.SCHEMA, False)
     identity_doc = identity_document(store)
     if identity_doc:

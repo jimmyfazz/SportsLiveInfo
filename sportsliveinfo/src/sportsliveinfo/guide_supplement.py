@@ -49,6 +49,7 @@ TEXT_STEPS = ((MAX_TEXT, LATER_TEXT), (150, 80), (120, 60), (100, 40), (90, 0), 
 FOCUS = ("GB", "IE", "US", "CA", "FR")      # the owner's countries; the others get shorter descriptions
 MAX_VERSIONS = 4
 SETTLED = timedelta(hours=24)               # a file is replaced when something in the next 24 hours changed ...
+STATIONS_SETTLED = timedelta(hours=12)      # (a US local station's listings reach 24 hours ahead only)
 MIN_AHEAD = timedelta(hours=30)             # ... or when it reaches less far ahead than this
 MAX_NAMES = 40
 MAX_ROWS = 500                              # readers keep no more for one channel
@@ -169,6 +170,7 @@ class Names:
             self.ids[service].add(dictionary_id)
         self._seen = {}
         self._main = None
+        self._all = None
         self.known = set(self.aliases.values()) | {s for table in SERVICES.values() for s in table.values()}
 
     def service(self, name, market, *, old_names=True):
@@ -279,6 +281,15 @@ class Names:
                     self._main[_spoken(channel.get("name"))].add(channel["id"])
         return bool(self._main[_spoken(name)] - {channel_id})
 
+    def anyone(self, name, channel_id):
+        """Whether another channel of any country has the name, as its own or as another name, closed channels included."""
+        if self._all is None:
+            self._all = defaultdict(set)
+            for channel in self.resolver.channels.values():
+                for other in [channel.get("name") or ""] + list(channel.get("alt_names") or []):
+                    self._all[_spoken(other)].add(channel["id"])
+        return bool(self._all[_spoken(name)] - {channel_id})
+
     def channel(self, service):
         """The dictionary's entry for a service, when there is exactly one."""
         ids = {i.partition("@")[0] for i in self.ids.get(service, ())} or {str(service).partition("@")[0]}
@@ -292,6 +303,12 @@ def identify(source_id, channel_id, name, names):
     home = COUNTRY_BY_SOURCE.get(source_id)
     channel_id, name = str(channel_id or ""), html.unescape(str(name or ""))
     plain, market = named_country(source_id, name, home)
+    only = _ONLY_THERE.get(source_id, {}).get(channel_id)
+    if only and names.service(plain, market) == only:
+        return market, only, False
+    guest = _GUESTS.get(home, {}).get(channel_id.partition("@")[0])
+    if guest and market == home and not is_later(name) and not str(source_id).startswith(_FAST):
+        return home, guest, False
     if not market or str(source_id).startswith(_FAST) or is_later(name) or is_later(channel_id.replace(".", " ")):
         return None
     abroad = re.match(r"([A-Z]{2})#", channel_id)          # M3UPT numbers the other countries' channels "IT#3659"
@@ -421,6 +438,31 @@ _PROVINCES = {"Alberta": ("AB", "Calgary Edmonton Lethbridge"), "British Columbi
               "Ontario": ("ON", "Toronto Ottawa Windsor Kitchener Sudbury Timmins Kingston Peterborough|North Bay|Thunder Bay"),
               "Prince Edward Island": ("PE", "Charlottetown"), "Quebec": ("QC", "Montreal"),
               "Saskatchewan": ("SK", "Regina Saskatoon Yorkton|Prince Albert")}
+# Names that say one channel but cannot be read back with certainty: the name a channel had before (the database's own record:
+# CBS Reality became True Crime), or how another public guide writes it. Every name here is in the channel database or in a
+# public guide; never add one that was only seen in somebody's playlist.
+ALSO_CALLED = {
+    "GB": {"gb.cgtn": ("CGTN", "CGTN News"), "gb.cgtn.documentary": ("CGTN Documentary",), "TrueCrime.uk": ("CBS Reality",),
+           "gb.sky.sports.stories": ("Sky Sports Stories",)},
+    "US": {"us.me.tv.network": ("MeTV", "MeTV Network"), "MeTV.us": ("MeTV", "MeTV Network"), "GameShowNetwork.us": ("Game Show Network", "GSN"),
+           "LawCrime.us": ("Law & Crime",), "NewsmaxTV.us": ("Newsmax", "Newsmax TV"), "CSPAN.us": ("C-SPAN",), "Grit.us": ("Grit",),
+           "OneAmericaNewsNetwork.us": ("One America News Network",), "SundanceTV.us": ("Sundance TV",),
+           "TheAfricaChannel.us": ("The Africa Channel",), "DiscoveryChannel.us": ("Discovery",)},
+    "CA": {"GameTV.ca": ("Game TV",), "TLN.ca": ("TLN",), "PrimeAsiaTV.ca": ("Prime Asia",), "CBCNewsNetwork.ca": ("CBC News",),
+           "GameShowNetwork.us": ("Game Show Network",)},
+    "FR": {"CinePlusFamily.fr": ("Ciné+ Famiz",), "PlanetePlusCrime.fr": ("Planète+ CI", "Planète+ Crime+Investigation"),
+           "PlanetePlusAventure.fr": ("Planète+ A&E",), "ChassePeche.fr": ("Chasse et Pêche",),
+           "RMCSportAccess1.fr": ("RMC Sport Access 1",), "LCP.fr": ("La Chaîne Parlementaire",), "RMCStory.fr": ("Numéro 23",)},
+}
+# One channel under one name in both countries' lists: Ireland's file has the British listings.
+SAME_IN = {"IE": ("gb.s4c", "gb.stv", "gb.utv")}
+# Names with too few letters for a reader to compare ("FX", "E!", "S4C"): they are published as services instead (``short_name_rows``).
+SHORT_NAMES = {("FX.us", "US"): ("FX",), ("FX.ca", "CA"): ("FX",), ("E.us", "US"): ("E!",), ("E.ca", "CA"): ("E!",),
+               ("gb.s4c", "IE"): ("S4C",)}
+# A channel of another country that a country's guide carries under its database id.
+_GUESTS = {"GB": {"CGTN.cn": "gb.cgtn", "CGTNDocumentary.cn": "gb.cgtn.documentary"}}
+# The one channel used from a streaming platform's guide: it exists on no other, and its id there is certain.
+_ONLY_THERE = {"mjh_samsung_gb": {"GB2700013Y7": "gb.sky.sports.stories"}}
 _PROVINCE_OF = {city: (province, code) for province, (code, cities) in _PROVINCES.items()
                 for part, words in enumerate(cities.split("|")) for city in (words.split() if part == 0 else [words])}
 _LOCAL_STATION = re.compile(r"(?:CBC|CTV ?(?:2|Two)?|Citytv|City|Global)\s+(?:-\s+)?(?P<city>%s)" % "|".join(_PROVINCE_OF), re.I)
@@ -836,7 +878,7 @@ def source_names(names_enabled):
         url = providers.EPG[name][1] if name in providers.EPG else name
         if reason:
             left[name] = reason
-        elif str(name).startswith(_FAST):
+        elif str(name).startswith(_FAST) and name not in _ONLY_THERE:
             left[name] = "a streaming platform's own channels, whose names are also those of other broadcasters' channels"
         elif not COUNTRY_BY_SOURCE.get(name):
             left[name] = "a guide for many countries that does not say which one a channel belongs to"
@@ -848,11 +890,12 @@ def source_names(names_enabled):
     return use, left
 
 
-def build(guide_names, load, now, *, document=None, aliases=None, rows=(), also=None):
+def build(guide_names, load, now, *, document=None, aliases=None, rows=(), also=None, stations=()):
     """``({market: (bytes, document)}, report)``. ``load(name)`` returns one stored guide; one is held at a time.
 
     ``rows``: published service rows (``channels.services``), whose names are accepted spellings as well.
-    ``also(name, guide)`` is called with each guide while it is held; it changes nothing here."""
+    ``also(name, guide)`` is called with each guide while it is held; it changes nothing here.
+    ``stations``: ready entries of US local stations (``us_stations.entries``)."""
     start, end = now.replace(microsecond=0), now.replace(microsecond=0) + WINDOW
     names = Names(document, aliases)
     use, left = source_names(guide_names)
@@ -934,17 +977,26 @@ def build(guide_names, load, now, *, document=None, aliases=None, rows=(), also=
     for market, service in copies:
         spelled[market, service] = spelled.get((market, service), []) + [name + tail for name in spelled.get((market, service), [])[:3]
                                                                          for tail in (" UHD", " 4K")]
+    _regions_together(chosen, spelled)
+    for market, services in SAME_IN.items():
+        for service in services:
+            if ("GB", service) in chosen and (market, service) not in chosen:
+                chosen[market, service], spelled[market, service] = chosen["GB", service], list(spelled.get(("GB", service)) or ())
+    _also_called(chosen, spelled)
+    _word_forms(chosen, spelled, names)
     spelled = _one_service_each(spelled)
     files = {}
-    for market in sorted({market for market, _ in chosen}):
+    for market in sorted({market for market, _ in chosen} | ({"US"} if stations else set())):
         channels, kinds = [], Counter()
         for service in sorted(service for m, service in chosen if m == market):
-            accepted = spelled.get((market, service))
+            accepted = spelled.get((market, service)) or [name for name in SHORT_NAMES.get((service, market), ())]
             if not accepted:
                 skipped[market]["no_name_of_its_own"] += 1
                 continue
             channels.append({"service": service, "names": accepted,
                              "programmes": [list(row) for row in chosen[market, service]["rows"]]})
+        local = list(stations) if market == "US" else []
+        channels += local
         if not channels:
             continue
         doc = {"schema": SCHEMA, "market": market, "generated_at": _stamp(now), "from_utc": _stamp(start), "to_utc": _stamp(end),
@@ -958,8 +1010,86 @@ def build(guide_names, load, now, *, document=None, aliases=None, rows=(), also=
         report["markets"][market] = {
             "channels": len(doc["channels"]), "kinds": dict(kinds), "bytes": len(data), "text_limit": limit,
             "programmes": sum(len(channel["programmes"]) for channel in doc["channels"]), "left_out": dict(skipped[market]),
-            "sources": dict(Counter(chosen[market, channel["service"]]["source"] for channel in doc["channels"]))}
+            "sources": dict(Counter(chosen[market, channel["service"]]["source"] if (market, channel["service"]) in chosen
+                                    else "us_stations" for channel in doc["channels"]))}
+        if local:
+            report["markets"][market]["stations"] = len(local)
     return files, report
+
+
+def _regions_together(chosen, spelled):
+    """The English regions of BBC One and ITV1 are read as the national channel (``regional_services``), so a TV asks for that
+    one. Where a region's listings begin at the national channel's times, as they do but for the titles of the regional news, its
+    names go to the national entry and the regional news is called just that. A region with hours of its own stays apart."""
+    for market, service in [key for key in chosen if key[0] == "GB" and key[1] not in REGIONAL_PARENTS]:
+        name = next(iter(spelled.get((market, service)) or ()), "")
+        main = regional_service(market_key(name, market)) if name else None
+        if not main or main == service or main in REGIONAL_PARENTS or (market, main) not in chosen or main not in ("gb.bbc.one", "gb.itv.one"):
+            continue
+        rows, region = chosen[market, main]["rows"], chosen[market, service]["rows"]
+        starts, own = {row[0] for row in rows}, {row[0] for row in region}
+        if len(starts & own) < 0.95 * max(len(starts), len(own)):
+            continue
+        spelled.setdefault((market, main), []).extend(
+            [text for text in spelled.pop((market, service)) if text not in spelled.get((market, main), ())])
+        del chosen[market, service]
+        chosen[market, main] = dict(chosen[market, main], rows=[
+            [row[0], row[1], "ITV Regional News"] if row[2].startswith("ITV News London") else row for row in rows])
+
+
+def _also_called(chosen, spelled):
+    """Add ``ALSO_CALLED``; a name that another channel in the same file has is not taken from it."""
+    used = defaultdict(set)
+    for (market, service), accepted in spelled.items():
+        if (market, service) in chosen:
+            for name in accepted:
+                used[market, reader_key(name)].add(service)
+    for market, table in ALSO_CALLED.items():
+        for service, others in table.items():
+            for copy, tail in ((service, ""), (service + PLUS_ONE, " +1")):
+                if (market, copy) in chosen:
+                    held = spelled.setdefault((market, copy), [])
+                    held += [name + tail for name in others if not used[market, reader_key(name + tail)]]
+
+
+def word_forms(name, market, *, west=False):
+    """Other ways to write a name that say no less: "Invented Nature TV" and "Invented Nature", "Invented Law" and "Invented Law
+    Network", "The Invented Channel" and "Invented Channel". A name that would be one word is left alone: "Nature" says too little.
+    Only American and Canadian lists add a word. ``west``: the channel has a western feed, so the other one is its "East"."""
+    words, out = name.split(), []
+    if words and words[-1] in ("TV", "Network"):
+        out += [" ".join(words[:-1])] if len(words) > 2 else []
+    elif market in ("US", "CA") and len(words) < 4 and not re.search(r"(?i)\b(?:tv|network|channel|international)\b", name):
+        out += [name + " TV", name + " Network"]
+    if words and words[0] == "The" and len(words) > 2:
+        out.append(" ".join(words[1:]))
+    return out + ([name + " East"] if west else [])
+
+
+def _word_forms(chosen, spelled, names):
+    """Add ``word_forms`` in the main countries where nobody else has the name: no channel of the file and none in the database."""
+    used = defaultdict(set)
+    for (market, service), accepted in spelled.items():
+        for name in accepted:
+            used[market, reader_key(name)].add(service)
+    more = defaultdict(set)
+    for (market, service) in chosen:
+        entry = names.channel(service) if market in FOCUS and "@" not in service else None
+        if entry:
+            for name in {entry.get("name") or "", *(ALSO_CALLED.get(market, {}).get(service) or ())} - {""}:
+                for form in word_forms(name, market, west=any(feed.get("id") == "West" for feed in entry.get("feeds") or ())):
+                    if not used[market, reader_key(form)] and not names.anyone(form, entry["id"]):
+                        more[market, reader_key(form)].add((service, form))
+    for (market, _), found in more.items():
+        if len({service for service, _ in found}) == 1:
+            service, form = sorted(found)[0]
+            spelled.setdefault((market, service), []).append(form)
+
+
+def short_name_rows():
+    """Rows for ``channels.services`` of the PRIVATE feed: readers compare names of three letters or more, services by any."""
+    return [{"id": service, "market": market, "names": [market_key(name, market) for name in names]}
+            for (service, market), names in SHORT_NAMES.items()]
 
 
 def an_hour_behind(plain, later):
@@ -1049,12 +1179,17 @@ def _one_service_each(spelled):
             for (market, service), accepted in spelled.items()}
 
 
+_STATION = re.compile(r"us\.[a-z]+\.[kw][a-z]{2,5}")
+
+
 # ---- Keeping and publishing -------------------------------------------------------------------------------------------
 def _still_ahead(document, start, end):
     """What a file says about the programmes that begin in this time: names, starts, lengths and titles."""
     first, last = int(start.timestamp()), int(end.timestamp())
+    soon = min(last, first + int(STATIONS_SETTLED.total_seconds()))
     return {channel["service"]: (channel["names"], rows) for channel in document.get("channels") or []
-            for rows in [[row[:3] for row in channel["programmes"] if first <= row[0] < last]] if rows}
+            for until in [soon if _STATION.fullmatch(channel["service"]) else last]
+            for rows in [[row[:3] for row in channel["programmes"] if first <= row[0] < until]] if rows}
 
 
 def changed(old, new):
@@ -1095,7 +1230,7 @@ def save(store, files, report, now):
     return result
 
 
-def refresh(store, conf, guide_names, now, *, document=None, aliases=None, rows=(), adult=None):
+def refresh(store, conf, guide_names, now, *, document=None, aliases=None, rows=(), adult=None, stations=()):
     """Build and keep the files after a collection. Never raises: the sports feed does not depend on it.
 
     ``adult``: an ``adult_guide.Reader``, or None."""
@@ -1103,7 +1238,7 @@ def refresh(store, conf, guide_names, now, *, document=None, aliases=None, rows=
         return None
     try:
         files, report = build(guide_names, lambda name: (store.snapshot("epg:" + name) or {}).get("data"), now,
-                              document=document, aliases=aliases, rows=rows, also=adult.read if adult else None)
+                              document=document, aliases=aliases, rows=rows, also=adult.read if adult else None, stations=stations)
         countries, channels = len(files), sum(row.get("channels", 0) for row in report["markets"].values())
         made = adult.file({pair.partition(" (")[0] for pair in report["doubtful"]}) if adult else None
         if made:

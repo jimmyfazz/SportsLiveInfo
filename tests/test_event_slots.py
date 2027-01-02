@@ -52,6 +52,32 @@ class EventSlotParserTests(unittest.TestCase):
                 self.assertEqual((parsed["slot"], parsed["participants"], parsed["start_utc"], parsed["precision"]),
                                  (slot, participants, start, precision))
 
+    def test_competition_straight_in_front_of_the_first_team(self):
+        for name, slot, competition in (
+                ("National League 4 Northtown United vs Southport Rovers // UK Sat 14 Nov 5:30pm // ET Sat 14 Nov 12:30pm",
+                 "National League 4", ""),
+                ("L1 Pass 03 Northtown United vs Southport Rovers (Sat 17:30 UK)", "L1 Pass 03", ""),
+                ("Serie A Northtown United vs Southport Rovers (Sat 17:30 UK)", "", "Serie A"),
+                ("EPL 05 | FA Cup Northtown United vs Southport Rovers (Sat 17:30 UK)", "EPL 05", "FA Cup")):
+            found = parse(name)
+            self.assertEqual(["Northtown United", "Southport Rovers"], found["participants"], name)
+            self.assertEqual((slot, competition), (found["slot"], found["competition"]), name)
+            self.assertEqual("a", es.match_slot(found, EVENTS, now=NOW)["id"], name)
+
+    def test_kick_off_between_the_teams(self):
+        found = parse("EFL01: (L1) Northtown United 17:30 Southport Rovers 14/11")
+        self.assertEqual(("2026-11-14T17:30:00Z", "datetime", "L1"),
+                         (found["start_utc"], found["precision"], found["competition"]))
+        self.assertEqual("a", es.match_slot(found, EVENTS, now=NOW)["id"])
+        another_day = parse("EFL01: (L1) Northtown United 17:30 Southport Rovers 11/12")
+        self.assertIsNone(es.match_slot(another_day, EVENTS, now=NOW))
+        for name in ("National League Goal Rush 15:00 14/11", "Example 1 Match of the Day 22:30", "Example: Studio 17:30 Show 14/13"):
+            self.assertIsNone(parse(name), name)
+
+    def test_tsn_plus_writes_eastern_times(self):
+        self.assertEqual("America/New_York", es.default_zone("Invented | TSN+", ""))
+        self.assertEqual("Europe/London", es.default_zone("LIVE | Events", ""))
+
     def test_competition_and_qualifiers(self):
         parsed = parse("Fite TV 1 HD (D): TrillerTV-Example Cricket: Northland vs Southland, 3rd ODI - "
                        "Sat,14 Nov 07:50 ET")

@@ -387,6 +387,148 @@
     "away_at_home": false
    },
    "event_id": "e"
+  },
+  {
+   "name": "National League 4 Northtown United vs Southport Rovers // UK Sat 14 Nov 5:30pm // ET Sat 14 Nov 12:30pm",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "name": "National League 4 Northtown United vs Southport Rovers // UK Sat 14 Nov 5:30pm // ET Sat 14 Nov 12:30pm",
+    "slot": "National League 4",
+    "competition": "",
+    "participants": [
+     "Northtown United",
+     "Southport Rovers"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
+    "precision": "datetime",
+    "away_at_home": false
+   },
+   "event_id": "a"
+  },
+  {
+   "name": "L1 Pass 03 Northtown United vs Southport Rovers (Sat 17:30 UK)",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "name": "L1 Pass 03 Northtown United vs Southport Rovers (Sat 17:30 UK)",
+    "slot": "L1 Pass 03",
+    "competition": "",
+    "participants": [
+     "Northtown United",
+     "Southport Rovers"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
+    "precision": "weekday",
+    "away_at_home": false
+   },
+   "event_id": "a"
+  },
+  {
+   "name": "Serie A The Field vs Bridgers (Sat 17:30 UK)",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "name": "Serie A The Field vs Bridgers (Sat 17:30 UK)",
+    "slot": "",
+    "competition": "Serie A",
+    "participants": [
+     "The Field",
+     "Bridgers"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
+    "precision": "weekday",
+    "away_at_home": false
+   },
+   "event_id": "d"
+  },
+  {
+   "name": "EPL 05 | FA Cup Northtown United vs Southport Rovers (Sat 17:30 UK)",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "name": "EPL 05 | FA Cup Northtown United vs Southport Rovers (Sat 17:30 UK)",
+    "slot": "EPL 05",
+    "competition": "FA Cup",
+    "participants": [
+     "Northtown United",
+     "Southport Rovers"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
+    "precision": "weekday",
+    "away_at_home": false
+   },
+   "event_id": "a"
+  },
+  {
+   "name": "Serie A Women The Field vs Bridgers (Sat 17:30 UK)",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "name": "Serie A Women The Field vs Bridgers (Sat 17:30 UK)",
+    "slot": "",
+    "competition": "Serie A",
+    "participants": [
+     "Women The Field",
+     "Bridgers"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
+    "precision": "weekday",
+    "away_at_home": false
+   },
+   "event_id": null
+  },
+  {
+   "name": "EFL01: (L1) Northtown United 17:30 Southport Rovers 14/11",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "name": "EFL01: (L1) Northtown United 17:30 Southport Rovers 14/11",
+    "slot": "EFL01",
+    "competition": "L1",
+    "participants": [
+     "Northtown United",
+     "Southport Rovers"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
+    "precision": "datetime",
+    "away_at_home": false
+   },
+   "event_id": "a"
+  },
+  {
+   "name": "EFL02: (L2) The Field 17:30 Bridgers 14/11",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "name": "EFL02: (L2) The Field 17:30 Bridgers 14/11",
+    "slot": "EFL02",
+    "competition": "L2",
+    "participants": [
+     "The Field",
+     "Bridgers"
+    ],
+    "start_utc": "2026-11-14T17:30:00Z",
+    "precision": "datetime",
+    "away_at_home": false
+   },
+   "event_id": "d"
+  },
+  {
+   "name": "EFL03: (L2) The Field 17:30 Bridgers 11/12",
+   "default_tz": "Europe/London",
+   "parsed": {
+    "name": "EFL03: (L2) The Field 17:30 Bridgers 11/12",
+    "slot": "EFL03",
+    "competition": "L2",
+    "participants": [
+     "The Field",
+     "Bridgers"
+    ],
+    "start_utc": "2026-12-11T17:30:00Z",
+    "precision": "datetime",
+    "away_at_home": false
+   },
+   "event_id": null
+  },
+  {
+   "name": "National League Goal Rush 15:00 14/11",
+   "default_tz": "Europe/London",
+   "parsed": null,
+   "event_id": null
   }
  ]
 }

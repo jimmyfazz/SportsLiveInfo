@@ -189,7 +189,7 @@ EPG_LIMITS = {
 EPG_LIMITS.update({"epgshare_" + cc.lower(): (40_000_000, 250_000) for cc in EPGSHARE_MARKETS})
 EPG_LIMITS.update({"es_doblem": (15_000_000, 150_000), "fr_mena_grab": (25_000_000, 260_000),
                    "pt_m3upt": (8_000_000, 100_000), "mjh_plex_gb": (3_000_000, 40_000),
-                   "mjh_samsung_gb": (2_000_000, 20_000), "mjh_pluto_gb": (2_000_000, 20_000),
+                   "mjh_samsung_gb": (4_000_000, 60_000), "mjh_pluto_gb": (2_000_000, 20_000),
                    # Measured 14 Nov 2026 (download MB / programmes): Sky xz 7.4/241k, EPGTalk US 14.4/127k,
                    # Latino 10.3/104k, FreeTV 6.9/98k, Roku 3.5/67k, Plex US 2.8/57k, Sky Go NZ 6.7/49k.
                    "m3upt_sky": (12_000_000, 320_000), "m3upt_sky_it": (3_000_000, 50_000),
@@ -197,7 +197,7 @@ EPG_LIMITS.update({"es_doblem": (15_000_000, 150_000), "fr_mena_grab": (25_000_0
                    "epgtalk_us_local": (5_000_000, 50_000), "epgtalk_latino": (16_000_000, 160_000),
                    "epgtalk_freetv": (11_000_000, 150_000), "mjh_roku_us": (6_000_000, 100_000),
                    "mjh_plex_us": (5_000_000, 90_000), "mjh_dstv_za": (2_000_000, 30_000),
-                   "mjh_samsung_in": (1_000_000, 10_000), "mjh_au_all": (4_000_000, 50_000),
+                   "mjh_samsung_in": (3_000_000, 40_000), "mjh_au_all": (4_000_000, 50_000),
                    "mjh_skygo_nz": (10_000_000, 80_000)})
 EPG_DAILY_REQUEST_LIMIT = 4
 DEFAULT_EPG_LIMIT = (14_000_000, 100_000)
@@ -209,11 +209,11 @@ EPG_EXPANDED_LIMITS = {
     "mjh_nz": 25_000_000, "mjh_au_sydney": 15_000_000, "mjh_skysportnow_nz": 10_000_000, "mjh_kayo_au": 5_000_000,
     # Measured 14 Nov 2026 (uncompressed): dobleM 95 MB, Fazzani/grab 130 MB, M3UPT 38 MB, Plex GB 5 MB.
     "es_doblem": 130_000_000, "fr_mena_grab": 170_000_000, "pt_m3upt": 60_000_000,
-    "mjh_plex_gb": 15_000_000, "mjh_samsung_gb": 8_000_000, "mjh_pluto_gb": 10_000_000,
+    "mjh_plex_gb": 15_000_000, "mjh_samsung_gb": 25_000_000, "mjh_pluto_gb": 10_000_000,
     "m3upt_sky": 190_000_000, "m3upt_sky_it": 30_000_000, "m3upt_freeview_uk": 35_000_000,
     "epgtalk_us": 170_000_000, "epgtalk_us_local": 30_000_000, "epgtalk_latino": 140_000_000,
     "epgtalk_freetv": 105_000_000, "mjh_roku_us": 55_000_000, "mjh_plex_us": 30_000_000,
-    "mjh_dstv_za": 15_000_000, "mjh_samsung_in": 3_000_000, "mjh_au_all": 28_000_000, "mjh_skygo_nz": 95_000_000,
+    "mjh_dstv_za": 15_000_000, "mjh_samsung_in": 15_000_000, "mjh_au_all": 28_000_000, "mjh_skygo_nz": 95_000_000,
 }
 # The standard XMLTV prologue names an *external* DTD that the parser never fetches.
 # Remove only that exact marker at the start of the file, for every source; an
@@ -431,10 +431,12 @@ class Deadline:
 
 
 class deadline_scope:
-    """``with deadline_scope(seconds):`` bounds every fetch and XMLTV parse made by this thread inside the block."""
+    """``with deadline_scope(seconds):`` bounds every fetch and XMLTV parse made by this thread inside the block.
+    ``request``: one request may take that long, for a file too large for the usual limit on a slow line."""
 
-    def __init__(self, seconds):
+    def __init__(self, seconds, *, request=None):
         self.deadline = Deadline(seconds)
+        self.deadline.request = request
 
     def __enter__(self):
         self._previous = getattr(_deadline_scope, "deadline", None)
@@ -458,8 +460,8 @@ def out_of_time():
 
 def _request_deadline():
     """The tighter of one request's own limit and the enclosing source collection's remaining time."""
-    own = Deadline(REQUEST_DEADLINE)
     outer = current_deadline()
+    own = Deadline(getattr(outer, "request", None) or REQUEST_DEADLINE)
     return outer if outer is not None and outer.at < own.at else own
 
 
