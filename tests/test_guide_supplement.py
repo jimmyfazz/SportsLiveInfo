@@ -257,6 +257,51 @@ class FileTests(unittest.TestCase):
             self.assertEqual((list(found["GB"]), report["markets"]["GB"]["left_out"]), (["InventedFilm.uk"], {"plus_one_not_an_hour_behind": 1}))
         self.assertEqual(build({"epgshare_uk": guide_of({"b": "Invented Film+1"})})[0], {})       # nothing to compare it with
 
+    AMERICAN = {"channels": [channel("InventedLife.us", "Invented Life", "US", alt_names=["Life Invented"]), channel("USANetwork.us", "USA Network", "US")]}
+
+    def american(self, channels, source="epgshare_us", market="US", **lists):
+        files, report = gs.build([source], {source: guide_of(channels, **lists)}.get, NOW, document=self.AMERICAN)
+        return {c["service"]: c for c in files[market][1]["channels"]} if market in files else {}, report
+
+    def test_a_pacific_feed_is_the_lists_west_channel(self):
+        late = rows("b", start=NOW - timedelta(minutes=30) + timedelta(hours=3))
+        for name in ("Invented Life HD (Pacific)", "Invented Life (Pacific A Feed)", "Invented Life Pacific", "Invented Life (West)", "Invented Life West"):
+            found, _ = self.american({"a": "Invented Life", "b": name}, b=late)
+            self.assertEqual(sorted(found), ["InventedLife.us", "InventedLife.us@West"], name)
+            west = found["InventedLife.us@West"]["names"]
+            for wanted in ("Invented Life West", "Life Invented West", "Invented Life Pacific"):
+                self.assertIn(wanted, west)
+            self.assertFalse([n for n in west if not n.endswith((" West", " Pacific"))])
+            self.assertFalse([n for n in found["InventedLife.us"]["names"] if "West" in n or "Pacific" in n])
+            self.assertIn("Invented Life East", found["InventedLife.us"]["names"])
+
+    def test_a_west_feed_runs_three_hours_behind_or_live(self):
+        names = {"a": "Invented Life", "b": "Invented Life (Pacific)"}
+        self.assertIn("InventedLife.us@West", self.american(names)[0])                    # the same at the same time: live
+        for other in (rows("b", start=NOW + timedelta(minutes=30)), rows("b", title="Other")):
+            found, report = self.american(names, b=other)
+            self.assertEqual((list(found), report["markets"]["US"]["left_out"]), (["InventedLife.us"], {"west_not_three_hours_behind": 1}))
+
+    def test_a_west_feed_never_changes_the_main_channel(self):
+        alone = self.american({"a": "The Life Invented", "c": "Wholly Unheard"})[0]
+        both = self.american({"a": "The Life Invented", "b": "Invented Life (Pacific)", "c": "Wholly Unheard", "d": "Wholly Unheard (Pacific)"})[0]
+        self.assertEqual({k: v["names"] for k, v in both.items() if not k.endswith("@West")}, {k: v["names"] for k, v in alone.items()})
+        self.assertIn("Wholly Unheard West", both["us.wholly.unheard@West"]["names"])     # known by the guide's own name only
+        self.assertIn("Invented Life West", both["InventedLife.us@West"]["names"])
+
+    def test_west_and_pacific_are_two_channels_in_canada(self):
+        found, _ = self.american({"a": "Invented Ice", "b": "Invented Ice (Pacific)", "c": "Invented Ice West"}, "epgshare_ca", "CA")
+        self.assertFalse([s for s in found if s.endswith("@West")])
+        self.assertFalse([n for c in found.values() for n in c["names"] if "Pacific" in n and "West" in n])
+
+    def test_usa_network_keeps_its_name(self):
+        late = rows("b", start=NOW - timedelta(minutes=30) + timedelta(hours=3))
+        found, _ = self.american({"a": "USA Network HD", "b": "USA Network HD (Pacific)"}, b=late)
+        self.assertEqual(sorted(found), ["USANetwork.us", "USANetwork.us@West"])
+        self.assertIn("USA Network", found["USANetwork.us"]["names"])
+        self.assertIn("USA Network West", found["USANetwork.us@West"]["names"])
+        self.assertFalse([n for c in found.values() for n in c["names"] if n.lower().startswith("network")])
+
     def test_a_channel_no_list_knows_counts_under_its_own_name(self):
         found, _, _ = build({"epgshare_uk": guide_of({"a": "Wholly Unheard HD"})})
         self.assertEqual(list(found["GB"]), ["gb.wholly.unheard"])

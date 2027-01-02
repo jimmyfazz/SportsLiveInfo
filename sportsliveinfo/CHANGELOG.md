@@ -1,14 +1,16 @@
 # Changelog
 
-## 0.3.73 — A file of the grounds without a picture
+## 0.3.73 — A file of the grounds without a picture, and America's West channels
 
-No new source and no new requests. Nothing changes in either feed but the racecourses below (private feed only).
+No new source and no new requests. Only the private feed changes: the racecourses and the American guide file below.
 
 - **Save the list for ChatGPT.** Publishing, "Your ground pictures" saves one text file to hand to an image maker as it is: the rules for the pictures, every upcoming ground without one in order of importance (football in the UK first), and the grounds that already have one. The page used to keep only the first 60. The same text can be copied from the page where a device cannot save files.
 - **Accurate or not at all.** The rules ask for at least two real photographs of each ground before it is drawn, a check against them afterwards, and no picture when the ground cannot be confirmed.
 - **Names that match.** For each ground the file gives the exact file name and the exact names and clubs lines, so SportsLiveInfo and the TVs find the picture. A name several grounds have is held back, and a ground that only lacks its name is said to.
 - **Racecourses.** Racing calendars name a course by its town. For horse racing only, "Quillham" now also finds the picture called "Quillham Racecourse"; another sport in that town is never given it.
 - "TBC" is no longer counted as a ground without a picture.
+- **West channels.** The American guide calls a western feed "(Pacific)", channel lists call it "West". The guide file now gives it every name of its main channel with either word. It is published only when its listings really run three hours behind the main channel's, or at the same time as live events do. Canada is unchanged: there, West and Pacific are two channels.
+- **USA Network.** Its name was read as "Network", with "USA" taken for the country, so no TV could find its guide.
 
 ## 0.3.72 — More channels for more matches, and fewer downloads
 

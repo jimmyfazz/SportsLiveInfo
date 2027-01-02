@@ -150,6 +150,14 @@ def is_later(name):
     return bool(_LATER.search(str(name)) or {"ts1", "ts2"} & name_signature(name)[0])
 
 
+# A country's letters that are part of a channel's name: (country, compacted name) -> (dictionary id, the name).
+_WHOLE_NAMES = {("US", "usanetwork"): ("USANetwork.us", "USA Network")}
+
+
+def _whole_name(name, market):
+    return _WHOLE_NAMES.get((market, compact(re.sub(r"(?i)\beast\b|[()]", " ", _QUALITY.sub(" ", str(name))))))
+
+
 class Names:
     """Which one service a name is in a country, read strictly. ``aliases``: dictionary id -> service id."""
 
@@ -172,6 +180,9 @@ class Names:
 
     def _service(self, name, market, old_names):
         """Curated names first, then the dictionary. A regional version is never reported as the national service."""
+        whole = _whole_name(name, market)
+        if whole and not is_later(name) and not is_ultra(name) and self.resolver and whole[0] in self.resolver.channels:
+            return self.aliases.get(whole[0], whole[0])
         key = market_key(name, market)
         if is_later(name) or (market in ("US", "CA") and key in _NETWORKS) \
                 or (market in ("GB", "IE") and key in ("stv north", "stv central")):
@@ -445,6 +456,32 @@ def an_hour_later(source_id, channel_id, name, names):
     return (market, service + PLUS_ONE, display(base, market)) if service and "@" not in service else None
 
 
+_WESTERN = re.compile(r"(?P<base>.*\S)\s+(?:\(Pacific(?: [A-Z] Feed)?\)|\(West\)|Pacific|West)$", re.I)
+WEST = "@West"
+# What a guide writes out in full before "(Pacific)", compacted.
+_WEST_NAMES = {"thediscoverychannel": "Discovery Channel", "thetravelchannel": "Travel Channel", "usanetwork": "USA Network",
+               "unimas": "UniMás", "hbo2": "HBO2", "mtvmusictelevision": "MTV", "galavisioncablenetwork": "Galavisión"}
+
+
+def western(source_id, channel_id, name, names):
+    """(market, service + "@West", the plain service's own name if no list knows it) of the western feed of a national American channel, or None. Guides say "Bravo (Pacific)",
+    lists say "Bravo (West)". Only in the USA: Canada's Sportsnet Pacific and Sportsnet West are two channels."""
+    if COUNTRY_BY_SOURCE.get(source_id) != "US" or str(source_id).startswith(_FAST):
+        return None
+    name = re.sub(r"\s+", " ", html.unescape(str(name or ""))).strip()
+    match = _WESTERN.match(name)
+    if not match or is_later(name) or is_ultra(name) or foreign_guide_channel("US", channel_id):
+        return None
+    base = _WEST_NAMES.get(compact(_QUALITY.sub("", match["base"])), match["base"])
+    base, home = (base, "US") if base in _WEST_NAMES.values() else named_country(source_id, base, "US")
+    if home != "US":
+        return None
+    service, own = names.service(base, "US", old_names=False), None
+    if not service:                                       # "HBO2 (Pacific)", where the guide's "HBO2" goes by its own name too
+        service, own = (own_name(source_id, "", base, names) or (None, None, None))[1:]
+    return ("US", service + WEST, own) if service and "@" not in service else None
+
+
 _COUNTRY_WORD = {"CA": r"canada", "GB": r"uk"}
 
 
@@ -577,6 +614,8 @@ def _aliases_of(key, market):
 
 def display(name, market):
     """A name as it is published: without country marks and quality words. Its lower-case form is always the matching key."""
+    if _whole_name(name, market) and not is_later(name) and not is_ultra(name):
+        return _whole_name(name, market)[1]
     key = market_key(name, market)
     text = re.sub(r"\s+", " ", _QUALITY.sub(" ", channel_variant(html.unescape(str(name)))["base"])).strip(" -|:/")
     if text.lower() != key and compact(text) == market.lower() + compact(key):
@@ -827,9 +866,11 @@ def build(guide_names, load, now, *, document=None, aliases=None, rows=(), also=
         for channel_id, name in (guide.get("channels") or {}).items():
             name = on_screen(name, COUNTRY_BY_SOURCE.get(source_id))
             identity = identify(source_id, channel_id, name, names)
-            later = None if identity else an_hour_later(source_id, channel_id, name, names)
+            later = None if identity else an_hour_later(source_id, channel_id, name, names) or western(source_id, channel_id, name, names)
             if later:
                 channels[str(channel_id)] = (later[0], later[1], False)
+                if later[1].endswith(WEST) and later[2]:
+                    own.setdefault((later[0], later[1][:-len(WEST)]), later[2])
                 continue
             if identity:
                 channels[str(channel_id)] = identity
@@ -873,7 +914,16 @@ def build(guide_names, load, now, *, document=None, aliases=None, rows=(), also=
             copies.add((market, service[:-4]))           # the plain channel's listings serve the 4K copy
             del chosen[market, service]
     later = {key: chosen.pop(key) for key in list(chosen) if key[1].endswith(PLUS_ONE)}
+    west = {(market, service): (market, service[:-len(WEST)]) for market, service in chosen if market == "US" and service.endswith(WEST)}
     spelled = _spell(chosen, names, rows, heard, now, own)
+    absent = _spell([plain for plain in west.values() if plain not in chosen], names, rows, heard, now, own)
+    for key, plain in west.items():                       # every name of the channel, always with "West" or "Pacific"
+        spelled[key] = list(dict.fromkeys((spelled.get(key) or []) + [
+            name + word for word in (" West", " Pacific") for name in spelled.get(plain) or absent.get(plain) or () if not re.search(r"\b(?:east|west|pacific)\b", name, re.I)]))[:MAX_NAMES]
+        spelled[key] = [name for name in spelled[key] if not re.search(r"\beast\b", name, re.I)]
+        if plain in chosen and not hours_behind(chosen[plain]["rows"], chosen[key]["rows"]):
+            skipped["US"]["west_not_three_hours_behind"] += 1
+            del chosen[key]
     for (market, service), best in later.items():         # "+1" is always part of the name
         plain = service[:-len(PLUS_ONE)]
         if not an_hour_behind((chosen.get((market, plain)) or {}).get("rows"), best["rows"]):
@@ -917,6 +967,13 @@ def an_hour_behind(plain, later):
     channel's own listings nobody can tell, so the answer is no."""
     on = {(row[0] + 3600, compact(row[2])) for row in plain or ()}
     return bool(on) and sum((row[0], compact(row[2])) in on for row in later) >= 0.6 * len(later)
+
+
+def hours_behind(east, west, hours=3):
+    """Whether a western feed's listings are its main channel's three hours on, or the same at the same time as live events
+    are, for at least six programmes in ten."""
+    main = {(row[0], compact(row[2])) for row in east}
+    return sum((row[0] - hours * 3600, compact(row[2])) in main or (row[0], compact(row[2])) in main for row in west) >= 0.6 * len(west)
 
 
 def kind_of(channel, names):
@@ -971,7 +1028,7 @@ def _spell(chosen, names, rows, heard, now, own=None):
         if market == "GB":                                # "GB News" loses its "GB" in readers that take a country code off first
             accepted += ["UK " + text for text in accepted if re.match(r"GB\s", text)]
         if market == "US" and accepted and not re.search(r"@(?!East)", service):
-            accepted += [text + " East" for text in accepted[:4] if not re.search(r"\b(?:east|west)\b", text, re.I)]   # the national feed
+            accepted += [text + " East" for text in accepted[:4] if not re.search(r"\b(?:east|west|pacific)\b", text, re.I)]   # the national feed
         known = {reader_key(text) for text in accepted}
         for text in list(accepted):
             for other in also_written(text):
